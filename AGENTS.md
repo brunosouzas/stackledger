@@ -1,6 +1,6 @@
 # stackledger: project context
 
-Open-source software governance tool. It reads a software and licence catalogue (Backstage `catalog-info.yaml` format, kept in a separate Git repository or a local folder) and builds a static website with a metro-map view, a software list and licence reports. Owner: Bruno Souza. Human documentation lives in the brain vault under `10-personal/projects/stackledger/`.
+Open-source software governance tool. It reads a software and licence catalogue (Backstage `catalog-info.yaml` format, kept in a separate Git repository or a local folder) and builds a static website with a metro-map view, a software list and licence reports. Owner: Bruno Souza. Technical documentation lives in `docs/`: start at [docs/architecture.md](docs/architecture.md), and update its module map when a module is added, moved or removed.
 
 ## Technology
 

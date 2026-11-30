@@ -29,6 +29,7 @@ Option 3. One package, one CLI, one site with a Software section and a Skills se
 
 ## Consequences
 
+- The skills pages are the same in the `full` and `staff` sites ([ADR 7](0007-two-views-built-as-separate-sites.md)): skills hold no costs.
 - One install, one site and one place to search for a person or a team; the software catalogue and the skills meet on the same pages ("which skills need this app?", "what breaks if we cancel it?").
 - The map engine stops being software-only: its title, legend and station symbols become data, so a skill map does not show licence markers.
 - The name stays `stackledger`: skills are part of the stack, and a skill adapted from another repository has a licence and an upstream like any software.
