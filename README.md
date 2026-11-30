@@ -64,6 +64,8 @@ The diagram as Mermaid, and the personal and corporate modes: [docs/how-it-works
 6. **Agent skills are a second ledger in the same tool.** The skills, agents, playbooks and rules your AI agents use are read from their own folders, never copied into YAML. `stackledger skills validate` checks them, `stackledger skills map` draws them in the skills repository, and since 0.3.0 the site has a Skills section next to Software; linking each skill to the software it needs is planned. Why: [ADR 10](docs/adr/0010-agent-skills-are-a-second-ledger-read-from-their-folders.md).
 7. **It looks like brunosouzas.com, with an identity of its own.** The map, the diagrams, the favicon and the site's colours come from [`@brunosouzas/design-system`](https://www.npmjs.com/package/@brunosouzas/design-system), a dependency of the published package; stackledger keeps the layout and writes every piece through its own SVG writer. On top of the family it has its own accent (a blue), its wordmark (the site title in Source Serif 4 italic), its mark (a ledger page) and the parent brand's endorsement in the footer. The fonts are the site's: Source Sans 3, Source Serif 4 and Source Code Pro, shipped in the package and delivered by Astro's Fonts API, so no font is fetched from another site. See [the map](docs/map.md#routes-and-themes) and [the site](docs/site.md).
 
+The context, the main flows and the module map are in [the architecture](docs/architecture.md).
+
 [How it works, end to end](docs/how-it-works.md) draws the publication path (a push to `main` of the private catalogue repository, GitHub Actions, Cloudflare Pages behind Cloudflare Access) and explains the personal (one site, one reader) and corporate (two sites) modes.
 
 ## Security
