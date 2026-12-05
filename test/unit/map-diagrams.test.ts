@@ -7,7 +7,7 @@ import { buildMapModel } from '../../src/map/model.js';
 import { neighbourhood, renderNeighbourhood } from '../../src/map/neighbourhood.js';
 import { renderLineBadge, renderStrip, strip } from '../../src/map/strip.js';
 import { themes } from '../../src/map/themes.js';
-import { tokens } from '@brunosouzas/design-system/tokens';
+import { tokens } from '@brunosouzas/signwright/tokens';
 import { component, journey, set, viewOf } from './map-helpers.js';
 import { safe } from './svg-helpers.js';
 

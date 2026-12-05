@@ -2,7 +2,7 @@
  * Run npm test.
  */
 import { expect, test } from 'vitest';
-import { el, toSvg, uiIcon } from '@brunosouzas/design-system';
+import { el, toSvg, uiIcon } from '@brunosouzas/signwright';
 import { iconSvg, siteIcons } from '../../src/site/ui-icons.js';
 
 const COLOURS = { zoomIn: 'currentColor', zoomOut: 'currentColor', reset: 'currentColor', download: 'currentColor', sun: 'color.white', moon: 'color.ink' } as const;

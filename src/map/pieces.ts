@@ -1,4 +1,4 @@
-/** Writes the output of a @brunosouzas/design-system piece through this map's own SVG writer
+/** Writes the output of a @brunosouzas/signwright piece through this map's own SVG writer
  * (metro-map: Design system pieces). Every node goes through tag() of src/map/xml.ts, so the element
  * and attribute allow-lists, the paint check, finite numbers and the escaping apply to it as to every
  * other node: a piece node outside those rules throws instead of reaching a page.
@@ -8,7 +8,7 @@
  * nothing renders differently and only the root carries a font. Call writePiece(stationMarker({ … })).
  * Pure, no I/O.
  */
-import type { Drawn, SvgNode } from '@brunosouzas/design-system';
+import type { Drawn, SvgNode } from '@brunosouzas/signwright';
 import { escapeXml, tag, type Attributes } from './xml.js';
 
 function writeNode(node: SvgNode | string): string {

@@ -17,7 +17,7 @@
  */
 import { incoming, outgoing, type MapNode, type NodeKind, type RelationKind, type SkillGraph } from '../skills/graph.js';
 import { cleanText, stationRef } from '../skills/metro.js';
-import { hexNode, messageArrow, nodeBlock, pillNode } from '@brunosouzas/design-system';
+import { hexNode, messageArrow, nodeBlock, pillNode } from '@brunosouzas/signwright';
 import { textWidth } from './labels.js';
 import { writePiece } from './pieces.js';
 import { checkInk, type Theme } from './themes.js';

@@ -11,7 +11,7 @@
  * data-ref, which the page script turns into links; the page also lists them as text links.
  */
 import { badgeWidth } from './badges.js';
-import { lineBadge, pipe as pipePiece, stationMarker } from '@brunosouzas/design-system';
+import { lineBadge, pipe as pipePiece, stationMarker } from '@brunosouzas/signwright';
 import { textWidth } from './labels.js';
 import type { MapLine, MapModel } from './model.js';
 import { writePiece } from './pieces.js';

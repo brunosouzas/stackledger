@@ -1,4 +1,4 @@
-/** The two themes, built from the tokens of @brunosouzas/design-system (metro-map: Design system
+/** The two themes, built from the tokens of @brunosouzas/signwright (metro-map: Design system
  * tokens): each `surface.<theme>`, the `map` measures, the `color` ink and the `color.state` meanings.
  * Ink outlines (`color.ink` on light, `surface.dark.muted` on dark, where ink vanishes), pipe lines
  * with an ink casing on both surfaces, a sticker shadow only while `map.shadow` is above 0 (0 in the
@@ -10,7 +10,7 @@
  * `'` as `&apos;` (metro-map: Themes, Allowed attribute values). The site ships the faces and points
  * its inline drawings at them with a CSS rule.
  */
-import { tokens } from '@brunosouzas/design-system/tokens';
+import { tokens } from '@brunosouzas/signwright/tokens';
 import type { Box } from './labels.js';
 
 export interface Theme {

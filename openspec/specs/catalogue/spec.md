@@ -589,7 +589,7 @@ The catalogue walk SHALL skip, without a problem and before checking that it can
 - **THEN** it gets an error on `spec.site.home.image`
 
 ### Requirement: Home link icon setting
-A home link's `icon` SHALL be one of `github`, `website`, `linkedin`, `email`, `stackledger` and `brunosouzas`, the link icon names of `@brunosouzas/design-system`; any other value SHALL be an error on its path. A link MAY have both `icon` and `description`, with no problem: the description is not shown (catalogue-site, Home link icons).
+A home link's `icon` SHALL be one of `github`, `website`, `linkedin`, `email`, `stackledger` and `brunosouzas`, the link icon names of `@brunosouzas/signwright`; any other value SHALL be an error on its path. A link MAY have both `icon` and `description`, with no problem: the description is not shown (catalogue-site, Home link icons).
 
 #### Scenario: Link icon
 - **WHEN** `links[0]` has `icon: github`, `links[1]` has `icon: website`, `links[2]` has `icon: stackledger` and `links[3]` has `icon: brunosouzas`

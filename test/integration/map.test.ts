@@ -18,7 +18,7 @@ import { layoutMap } from '../../src/map/layout.js';
 import { renderSvg } from '../../src/map/svg.js';
 import { themes } from '../../src/map/themes.js';
 import { localDate } from '../../src/graph.js';
-import { tokens } from '@brunosouzas/design-system/tokens';
+import { tokens } from '@brunosouzas/signwright/tokens';
 const yaml=(...docs:unknown[])=>docs.map(d=>stringify(d)).join('---\n');
 const fixture=()=>folder({'catalogue.yaml':yaml(component('a'),component('b'),line(),layout())});
 const parse=(svg:string)=>new DOMParser({onError:(level,message)=>{throw new Error(`${level}: ${message}`);}}).parseFromString(svg,'image/svg+xml');

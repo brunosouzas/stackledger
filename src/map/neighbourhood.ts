@@ -17,7 +17,7 @@
  */
 import { compareRefs } from '../identity.js';
 import { dependantsOf, type Graph, type Item } from '../graph.js';
-import { messageArrow, nodeBlock } from '@brunosouzas/design-system';
+import { messageArrow, nodeBlock } from '@brunosouzas/signwright';
 import { textWidth } from './labels.js';
 import { writePiece } from './pieces.js';
 import { checkInk, type Theme } from './themes.js';

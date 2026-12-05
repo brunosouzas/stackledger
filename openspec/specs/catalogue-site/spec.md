@@ -289,7 +289,7 @@ A link with `icon` SHALL be an anchor with no text but whitespace, `aria-label` 
 - **THEN** there are twelve, one per icon and surface, each a 46 × 46 SVG whose shapes equal those of `linkIcon({ icon, x: 0, y: 0, surface })`
 
 ### Requirement: Site tokens from the design system
-The colour, font-size and heading variables of "Look and theme" SHALL read the `site` variables of `@brunosouzas/design-system` (`--ds-site-*`), which the build ships in the site's own stylesheet. The accent, which is also the focus colour, SHALL read `--ds-brand-<theme>-stackledger-accent`, and the colour on primary `--ds-site-<theme>-body`; neither stays a literal.
+The colour, font-size and heading variables of "Look and theme" SHALL read the `site` variables of `@brunosouzas/signwright` (`--ds-site-*`), which the build ships in the site's own stylesheet. The accent, which is also the focus colour, SHALL read `--ds-brand-<theme>-stackledger-accent`, and the colour on primary `--ds-site-<theme>-body`; neither stays a literal.
 
 #### Scenario: Palette from the design system
 - **WHEN** a site is built

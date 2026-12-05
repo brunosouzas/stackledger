@@ -1,7 +1,7 @@
 /* Design tokens: every colour and size of the site (catalogue-site, Look and theme).
    The font variables (--font-primary, --font-secondary, --font-mono) are not defined here: Astro's
    Fonts API defines them in _astro/fonts.css, and a definition here, loaded later, would win.
-   Colours and type scale come from @brunosouzas/design-system (the site tokens of
+   Colours and type scale come from @brunosouzas/signwright (the site tokens of
    brunosouzas.com), copied by the build next to this file as ds-tokens.css; the accent, which is
    also the focus colour, is stackledger's own brand colour in the package
    (--ds-brand-<theme>-stackledger-accent).

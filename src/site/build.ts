@@ -150,7 +150,7 @@ function prepareWorkingCopy(staging: string, view: ViewName, data: SiteData, hoo
   // generates, the font CSS and the pages do not depend on where the working copy is.
   for (const [pkg, file] of FONT_FILES) cpSync(fontSource(pkg, file, hooks), join(work, 'src', 'fonts', file));
   // The design system's variables (--ds-*), read by tokens.css.
-  cpSync(require.resolve('@brunosouzas/design-system/tokens.css'), join(work, 'src', 'styles', 'ds-tokens.css'));
+  cpSync(require.resolve('@brunosouzas/signwright/tokens.css'), join(work, 'src', 'styles', 'ds-tokens.css'));
   return work;
 }
 
