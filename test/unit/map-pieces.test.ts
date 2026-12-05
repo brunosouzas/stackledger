@@ -2,7 +2,7 @@
  * Run npm test. Geometry comes from the real model and layout, as the other map tests.
  */
 import { test, expect } from 'vitest';
-import { licenceMark, renewalRing, stationMarker, suggestedHalo, zone as zonePiece, type Drawn } from '@brunosouzas/design-system';
+import { licenceMark, renewalRing, stationMarker, suggestedHalo, zone as zonePiece, type Drawn } from '@brunosouzas/signwright';
 import { writePiece } from '../../src/map/pieces.js';
 import { renderSvg, renderSymbol } from '../../src/map/svg.js';
 import { themes } from '../../src/map/themes.js';

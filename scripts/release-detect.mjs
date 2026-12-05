@@ -7,7 +7,7 @@
  * and the tag v<version> does not exist yet. So a later merge (a README fix) never releases again,
  * even while the version still waits for the owner's approval. A pushed tag v* always goes on to the
  * tag check: that is how the owner releases by hand or retries (package-release spec, Release on the
- * version merge, Detection errors; the same flow as brunosouzas-design-system). Except the release app's
+ * version merge, Detection errors; the same flow as signwright). Except the release app's
  * own tag (spec, Release app's own tag): the publishing job creates the tag as the app
  * brunosouzas-stackledger-release, a tag made with an app's token starts the workflow again, and the run
  * that made it is already releasing; its actor (the sixth argument) equals RELEASE_APP_BOT.

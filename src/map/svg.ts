@@ -20,7 +20,7 @@ import type { Box } from './labels.js';
 import type { ZoneGeometry } from './zones.js';
 import type { Stroke } from './parallel.js';
 import { badgeWidth } from './badges.js';
-import { countBadge, licenceMark, lineBadge, pipe as pipePiece, renewalRing, stationMarker, suggestedHalo, zone as zonePiece } from '@brunosouzas/design-system';
+import { countBadge, licenceMark, lineBadge, pipe as pipePiece, renewalRing, stationMarker, suggestedHalo, zone as zonePiece } from '@brunosouzas/signwright';
 import { sticker } from './ink.js';
 import { writePiece } from './pieces.js';
 import { tag, escapeXml, number, SVG_NAMESPACE, type Attributes } from './xml.js';

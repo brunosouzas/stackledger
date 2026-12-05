@@ -4,7 +4,7 @@
  * Inline, never an <img> or a CSS background: there the SVG is another document and currentColor
  * would not reach it. The SVG holds no style, script or URL. Pure, no I/O.
  */
-import { el, toSvg, uiIcon } from '@brunosouzas/design-system';
+import { el, toSvg, uiIcon } from '@brunosouzas/signwright';
 
 export type IconName = 'zoomIn' | 'zoomOut' | 'reset' | 'download' | 'sun' | 'moon';
 

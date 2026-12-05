@@ -12,7 +12,7 @@ import { component, journey, positions, set, viewOf } from './map-helpers.js';
 import { licence, settings, checkFiles } from './helpers.js';
 import { applyView, resolveHidden } from '../../src/views.js';
 import { attributes, parseSvg, safe } from './svg-helpers.js';
-import { tokens } from '@brunosouzas/design-system/tokens';
+import { tokens } from '@brunosouzas/signwright/tokens';
 // The only attributes that may carry catalogue text (Safe SVG text).
 const textAttributes=new Set(['data-ref','data-line','data-zone']);
 const docs=()=>[component('a'),component('b'),journey('ship',['a','b']),positions({a:[0,0],b:[4,0]})];

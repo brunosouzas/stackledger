@@ -3,7 +3,7 @@
  * scenario puts it. Run npm test.
  */
 import { test, expect } from 'vitest';
-import { tokens } from '@brunosouzas/design-system/tokens';
+import { tokens } from '@brunosouzas/signwright/tokens';
 import { buildMapModel } from '../../src/map/model.js';
 import { parallelLines, type PathPart, type Stroke } from '../../src/map/parallel.js';
 import { overlapScore, placeLabels, segmentObstacle } from '../../src/map/labels.js';

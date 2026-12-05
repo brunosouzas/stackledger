@@ -3,7 +3,7 @@
 import { test, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { coverTree, ledgerMark, linkIcon, LINK_ICON_NAMES, symbol, toSvg, validateCoverSpec } from '@brunosouzas/design-system';
+import { coverTree, ledgerMark, linkIcon, LINK_ICON_NAMES, symbol, toSvg, validateCoverSpec } from '@brunosouzas/signwright';
 import { HOME_LINK_ICONS } from '../../src/schema.js';
 import { activeParts, parseSvg } from './svg-helpers.js';
 

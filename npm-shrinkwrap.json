@@ -9,7 +9,7 @@
       "version": "0.10.1",
       "license": "Apache-2.0",
       "dependencies": {
-        "@brunosouzas/design-system": "0.11.0",
+        "@brunosouzas/signwright": "0.19.0",
         "@fontsource/source-code-pro": "5.3.1",
         "@fontsource/source-sans-3": "5.3.1",
         "@fontsource/source-serif-4": "5.3.1",
@@ -529,16 +529,16 @@
         "win32"
       ]
     },
-    "node_modules/@brunosouzas/design-system": {
-      "version": "0.11.0",
-      "resolved": "https://registry.npmjs.org/@brunosouzas/design-system/-/design-system-0.11.0.tgz",
-      "integrity": "sha512-HnaLxCQW3jK/vpdRqWq5Hrtbc2CpuxUIcFrX6sa/QbMRS3+AbOzxKfZKnc4hzPKGvGGZE4bt8edNXbRqo6eMmQ==",
+    "node_modules/@brunosouzas/signwright": {
+      "version": "0.19.0",
+      "resolved": "https://registry.npmjs.org/@brunosouzas/signwright/-/signwright-0.19.0.tgz",
+      "integrity": "sha512-lAGiwpGlBXUaoprQYFMvfqLVGYwMh418247wfuUG4J7/A18EX2Y6B9B4BrDG9uZzpPtK1LzmSN8YIydQhKGMCg==",
       "license": "Apache-2.0",
       "dependencies": {
         "harfbuzzjs": "1.6.4"
       },
       "bin": {
-        "brunosouzas-cover": "dist/scripts/cover.js"
+        "signwright-cover": "dist/scripts/cover.js"
       },
       "engines": {
         "node": ">=22.12.0"

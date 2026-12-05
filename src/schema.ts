@@ -62,7 +62,7 @@ const homeUrl = z.string().max(2048, 'Must have maximum 2048 characters').superR
   // must read the page tag by tag; a real URL percent-encodes them anyway.
   else if (/[<>"'`]/.test(value)) context.addIssue({ code: 'custom', message: 'Must not hold <, >, quotes or backticks (percent-encode them)' });
 });
-/** Icons a home link may show (catalogue, Home settings): the link icon names of @brunosouzas/design-system.
+/** Icons a home link may show (catalogue, Home settings): the link icon names of @brunosouzas/signwright.
  * A copy, so validate does not load the design system; test/unit/site-brand.test.ts keeps it equal. */
 export const HOME_LINK_ICONS = ['github', 'website', 'linkedin', 'email', 'stackledger', 'brunosouzas'] as const;
 const home = z.strictObject({

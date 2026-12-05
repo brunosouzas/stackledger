@@ -5,7 +5,7 @@
  * away from stations turns along a circular arc (metro-map: Round bends, Bend candidates, Room for
  * an arc). Every line of a bundle turns around one centre at bendRadius / cos(φ/2) from the node.
  */
-import { tokens } from '@brunosouzas/design-system/tokens';
+import { tokens } from '@brunosouzas/signwright/tokens';
 import type { MapLine, MapModel, Point } from './model.js';
 import { comparePoints, edgeKey, type Routes } from './route.js';
 

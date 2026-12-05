@@ -16,7 +16,7 @@ import { backdropScale, renderSvg, type BackdropName } from '../../src/map/svg.j
 import { inkOf, themes } from '../../src/map/themes.js';
 import { buildSiteData } from '../../src/site/data.js';
 import { london } from '../../src/map/backdrops/london.js';
-import { tokens } from '@brunosouzas/design-system/tokens';
+import { tokens } from '@brunosouzas/signwright/tokens';
 
 const root = join(import.meta.dirname, '../..');
 const fixtures = join(root, 'test/fixtures/map-0.8.1');

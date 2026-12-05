@@ -1,4 +1,4 @@
-// Writes the art @brunosouzas/design-system draws for stackledger (catalogue-site: Home banner art, Home links, Brand
+// Writes the art @brunosouzas/signwright draws for stackledger (catalogue-site: Home banner art, Home links, Brand
 // mark, Parent brand endorsement; catalogue-pipeline: How it works diagram): site/public/home-banner.svg from
 // scripts/home-banner.json, favicon.svg and brand-mark-dark.svg (ledgerMark), link-icons/<icon>-<light|dark>.svg
 // (linkIcon), symbol-<light|dark>.svg (the parent brand's symbol, also copied to docs/images/ for the README), and
@@ -9,8 +9,8 @@
 // test/unit/site-brand.test.ts and test/unit/how-it-works.test.ts fail while a file differs. Not published
 // (package.json files).
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
-import { coverTree, validateCoverSpec, ledgerMark, linkIcon, LINK_ICON_NAMES, symbol, toSvg } from '@brunosouzas/design-system';
-import { embedFonts } from '@brunosouzas/design-system/fonts';
+import { coverTree, validateCoverSpec, ledgerMark, linkIcon, LINK_ICON_NAMES, symbol, toSvg } from '@brunosouzas/signwright';
+import { embedFonts } from '@brunosouzas/signwright/fonts';
 
 const repo = new URL('../', import.meta.url);
 const square = (size, drawn) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">${drawn.body.map(node => toSvg(node)).join('')}</svg>\n`;

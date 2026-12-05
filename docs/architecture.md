@@ -17,7 +17,7 @@ flowchart LR
   pages["Markdown pages<br/>with Mermaid"]
   agent["AI agent<br/>(MCP client)"]
   snapshot["Snapshot file<br/>on that Mac"]
-  ds["@brunosouzas/design-system"]
+  ds["@brunosouzas/signwright"]
 
   catalogue --> tool
   skills --> tool

@@ -7,8 +7,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { XMLSerializer } from '@xmldom/xmldom';
-import { coverTree, toSvg, validateCoverSpec } from '@brunosouzas/design-system';
-import { embedFonts } from '@brunosouzas/design-system/fonts';
+import { coverTree, toSvg, validateCoverSpec } from '@brunosouzas/signwright';
+import { embedFonts } from '@brunosouzas/signwright/fonts';
 import { activeParts, parseSvg } from './svg-helpers.js';
 
 const repo = join(import.meta.dirname, '../..');
@@ -224,8 +224,8 @@ test('Font file unreadable', () => {
     const modules = join(root, 'node_modules');
     mkdirSync(join(modules, '@brunosouzas'), { recursive: true });
     for (const name of readdirSync(join(repo, 'node_modules'))) if (name !== '@brunosouzas') symlinkSync(join(repo, 'node_modules', name), join(modules, name), 'dir');
-    cpSync(join(repo, 'node_modules/@brunosouzas/design-system'), join(modules, '@brunosouzas/design-system'), { recursive: true });
-    rmSync(join(modules, '@brunosouzas/design-system/fonts/SourceSans3-Bold.ttf'));
+    cpSync(join(repo, 'node_modules/@brunosouzas/signwright'), join(modules, '@brunosouzas/signwright'), { recursive: true });
+    rmSync(join(modules, '@brunosouzas/signwright/fonts/SourceSans3-Bold.ttf'));
     mkdirSync(join(root, 'docs/images'), { recursive: true });
     writeFileSync(join(root, 'docs/images/how-it-works.svg'), 'before\n');
     const run = spawnSync(process.execPath, [join(root, 'scripts/site-art.mjs')], { encoding: 'utf8' });

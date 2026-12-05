@@ -499,7 +499,7 @@ On a skills map, the station of a skill or playbook with at least one rule in th
 - **THEN** no station holds a rule count
 
 ### Requirement: Design system tokens
-The `light` and `dark` themes SHALL take their colours and ink measures from the tokens of `@brunosouzas/design-system`, pinned to one exact version: background, text, muted, grid, panel, shadow colour, rim colour and rim width from `surface.<theme>`; outline width, shadow offset, line width, casing and bend radius from `map`; ink, station and badge text from `color`; licence, renewal and accent colours from `color.state`; the font stack from `font.sans` ("Themes").
+The `light` and `dark` themes SHALL take their colours and ink measures from the tokens of `@brunosouzas/signwright`, pinned to one exact version: background, text, muted, grid, panel, shadow colour, rim colour and rim width from `surface.<theme>`; outline width, shadow offset, line width, casing and bend radius from `map`; ink, station and badge text from `color`; licence, renewal and accent colours from `color.state`; the font stack from `font.sans` ("Themes").
 
 #### Scenario: Theme values are the tokens
 - **WHEN** the `dark` theme is read
@@ -690,7 +690,7 @@ The software map SHALL take a backdrop, `neutral` or `london`, with or without i
 - **THEN** its SVG has no backdrop group and no credit
 
 ### Requirement: Backdrop layer
-With `london` the SVG SHALL hold one more group, right after the background layer and right before the grid layer, with exactly two paths: the water, filled with the surface's `backdropWater` and outlined with `backdropWaterEdge`, then the parks, filled with `backdropPark`, from the theme's surface tokens of `@brunosouzas/design-system` ("Design system tokens"). The writer's allow-list ("Allowed attributes") SHALL stay unchanged: no `fill-rule`, `transform`, `clip-path` or new attribute name.
+With `london` the SVG SHALL hold one more group, right after the background layer and right before the grid layer, with exactly two paths: the water, filled with the surface's `backdropWater` and outlined with `backdropWaterEdge`, then the parks, filled with `backdropPark`, from the theme's surface tokens of `@brunosouzas/signwright` ("Design system tokens"). The writer's allow-list ("Allowed attributes") SHALL stay unchanged: no `fill-rule`, `transform`, `clip-path` or new attribute name.
 
 #### Scenario: London layer order
 - **WHEN** the example catalogue is drawn with `london` in either theme, with and without its header and legend
