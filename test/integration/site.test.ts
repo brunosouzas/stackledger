@@ -199,7 +199,7 @@ test('No SVG of the sites holds a style', () => {
   }
 });
 
-// catalogue-site "Brand mark": the templates write img elements only for these files.
+// catalogue-site "Family mark": the templates write img elements only for these files.
 test('No other images', () => {
   const allowed = /^(?:\.\.\/)*(?:favicon\.svg|symbol-light\.svg|symbol-dark\.svg|home-banner\.svg|link-icons\/[a-z]+-(?:light|dark)\.svg)$/;
   for (const site of [iconed.full, iconed.staff]) {
@@ -290,7 +290,7 @@ test("Accent stays stackledger's", () => {
   }
 });
 
-// catalogue-site "Brand mark": the header shows the mark before a custom title.
+// catalogue-site "Family mark": the header shows the mark before a custom title.
 test('Header mark with a custom title', () => {
   for (const site of [main.full, main.staff]) {
     for (const page of ['index.html', 'map/index.html', 'software/editor/index.html']) {
