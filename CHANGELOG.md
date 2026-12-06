@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.12.0](https://github.com/brunosouzas/stackledger/compare/v0.11.0...v0.12.0) (2026-12-06)
+
+
+### Features
+
+* projects declare the skill journeys they follow ([#72](https://github.com/brunosouzas/stackledger/issues/72)) ([40f8faa](https://github.com/brunosouzas/stackledger/commit/40f8faab099ce150e17f9ecab3a9bce5b6d7e639))
+
+
+### Bug Fixes
+
+* zone titles clear of lines and qualified names wrap at the colon ([#73](https://github.com/brunosouzas/stackledger/issues/73)) ([ffa0921](https://github.com/brunosouzas/stackledger/commit/ffa0921e3bbe4592593694162c676b77ab5c74a8))
+
 ## [0.11.0](https://github.com/brunosouzas/stackledger/compare/v0.10.1...v0.11.0) (2026-12-06)
 
 
