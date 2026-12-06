@@ -55,7 +55,7 @@ With a skill set, the site gets the Skills pages ([docs/skills.md](skills.md#ski
 
 All exit-2 checks come before the exit-1 ones, and all of them before anything is written. A `Settings` file that cannot be parsed at all gives no skill set and one report line, so a catalogue that built before still builds.
 
-The report adds, after the map's lines: `Skills: <n> skills, <n> playbooks, <n> agents, <n> rules`; a line with the set's errors and warnings and a hint to run `stackledger skills validate`, when there are any; then the skills map's suggested positions and unrouted hops, each station written as the key to paste into `stackledger-skills.yaml` (`skill:writer: [2, 0]`).
+The report adds, after the map's lines: `Skills: <n> skills, <n> playbooks, <n> agents, <n> rules`; a line with the set's errors and warnings and a hint to run `stackledger skills validate`, when there are any; then the skills map's suggested positions and unrouted hops, each station written as the key to paste into `stackledger-skills.yaml` (`skill:writer: [2, 0]`); then one line for each journey a component declares in `stackledger/journeys` that the skills map does not draw, or, without a skill set, one line saying how many components declare journeys that nothing reads ([Projects and their journeys](skills.md#projects-and-their-journeys)).
 
 ### Restoring after a failed publication
 

@@ -123,6 +123,50 @@ test.concurrent('Journeys in the catalogue', async () => {
   expect(page(out, 'map')).not.toContain('Ship a change');
 }, 180_000);
 
+test.concurrent('Declared journeys: page, followers and report', async () => {
+  const top = fresh('declared');
+  const annotated = (name: string, journeys: string) => set(component(name), 'metadata.annotations', { 'stackledger/journeys': journeys });
+  const cat = writeFolder(join(top, 'cat'), { 'catalog-info.yaml': yaml(annotated('editor', 'ship, ghost'), annotated('forge', 'ship'), component('plain'), stops('ship', ['editor', 'forge']),
+    settings('settings', { skills: { folders: ['../kit'], map: 'journeys/stackledger-skills.yaml' } })), 'journeys/stackledger-skills.yaml': JOURNEY });
+  writeFolder(join(top, 'kit'), kitFiles());
+  const out = fresh('declared-out');
+  const result = await build([cat, '--out', out, '--date', DATE]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stderr).toMatch(/Journey "ghost" of component editor matches no journey/);
+  expect(result.stderr).not.toMatch(/forge matches/);
+  expect(page(out, 'software/editor')).toContain('Skill journeys');
+  expect(page(out, 'software/editor')).toContain('not drawn');
+  expect(page(out, 'software/plain')).not.toContain('Skill journeys');
+  expect(page(out, 'software/forge')).toContain('Skill journeys');
+  expect(page(out, 'skill-map')).toContain('Followed by');
+}, 180_000);
+
+test.concurrent('Hostile journey name', async () => {
+  const top = fresh('hostile');
+  const hostile = set(component('editor'), 'metadata.annotations', { 'stackledger/journeys': 'ship, <script>alert(1)</script>, gh\u001bost' });
+  const cat = writeFolder(join(top, 'cat'), { 'catalog-info.yaml': yaml(hostile, stops('ship', ['editor', 'editor'])),
+    'journeys/stackledger-skills.yaml': JOURNEY });
+  writeFolder(join(top, 'kit'), kitFiles());
+  const out = fresh('hostile-out');
+  const result = await build([cat, '--out', out, '--date', DATE, '--skills', join(top, 'kit'), '--skills', join(top, 'kit')]);
+  const html = page(out, 'software/editor');
+  expect(html).not.toContain('<script>alert');
+  expect(html).toContain('&lt;script&gt;');
+  expect(html).not.toContain('\u001b');
+  expect(result.stderr).not.toContain('\u001b');
+}, 180_000);
+
+test.concurrent('Declared journeys without a skill set', async () => {
+  const top = fresh('declared-none');
+  const annotated = (name: string) => set(component(name), 'metadata.annotations', { 'stackledger/journeys': 'ship' });
+  const cat = writeFolder(join(top, 'cat'), { 'catalog-info.yaml': yaml(annotated('editor'), annotated('forge'), stops('ship', ['editor', 'forge'])) });
+  const out = fresh('declared-none-out');
+  const result = await build([cat, '--out', out, '--date', DATE]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stderr).toContain('2 components declare journeys');
+  expect(page(out, 'software/editor')).not.toContain('Skill journeys');
+}, 180_000);
+
 test.concurrent('Missing map file', async () => {
   const top = fresh('missing-map');
   const cat = writeFolder(join(top, 'cat'), catalogueFiles([settings('settings', { skills: { folders: ['../kit'], map: 'nowhere/stackledger-skills.yaml' } })]));

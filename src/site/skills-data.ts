@@ -21,6 +21,7 @@ import { buildGraph, compareListed, incoming, outgoing, reachedThrough, type Map
 import { KIND_FOLDERS, pageFileName } from '../skills/mermaid.js';
 import { buildSkillsMapModel, cleanText, stationRef } from '../skills/metro.js';
 import type { SkillSet } from '../skills/source.js';
+import type { Follower } from './project-journeys.js';
 
 export interface Themed { light: string; dark: string }
 export interface ItemLink { ref: string; name: string; kind: NodeKind; href: string }
@@ -43,7 +44,7 @@ export interface SkillsData {
   rows: SkillsRow[];
   items: SkillItemPage[];
   rules: RuleIndexRow[];
-  map: Themed & { empty: boolean; lines: (LineChip & { stops: ItemLink[] })[]; zones: { name: string; title: string }[]; zoneLabel: 'Marketplace' | 'Playbook' | 'Zone'; symbols: (Themed & { label: string })[] };
+  map: Themed & { empty: boolean; lines: (LineChip & { stops: ItemLink[]; followedBy?: Follower[] })[]; zones: { name: string; title: string }[]; zoneLabel: 'Marketplace' | 'Playbook' | 'Zone'; symbols: (Themed & { label: string })[] };
 }
 
 const UNSAFE = /[\p{Cc}\p{Cf}]/gu;

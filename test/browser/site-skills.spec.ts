@@ -230,3 +230,27 @@ test.describe('Journeys and marketplace zones', () => {
     await expect(page.locator('#stops')).toBeVisible();
   });
 });
+
+test.describe('Project journeys', () => {
+  test('Skills and marketplaces of a project', async ({ page }) => {
+    await page.goto('/skills-journeys/software/northwind-orders/');
+    const section = page.locator('[data-skill-journeys]');
+    await expect(section.locator('h2')).toHaveText('Skill journeys');
+    // `integration, change` is shown in the order of the map's lines; each item once.
+    expect(await section.locator('[data-skills] li').count()).toBe(new Set(await section.locator('[data-skills] a').allInnerTexts()).size);
+    expect(await section.locator('[data-marketplaces] li').allInnerTexts()).toEqual(['northwind-foundry', 'Loose skills', 'northwind-integration']);
+    await section.locator('[data-skills] a').first().click();
+    await expect(page.locator('h1')).toBeVisible();
+  });
+  test('One journey only', async ({ page }) => {
+    await page.goto('/skills-journeys/software/northwind-wiki/');
+    await expect(page.locator('[data-journeys] li')).toHaveCount(1);
+    await expect(page.locator('[data-journeys] li')).toContainText('Publish an article');
+    expect(await page.locator('[data-marketplaces] li').allInnerTexts()).toEqual(['northwind-studio']);
+  });
+  test('Followed by', async ({ page }) => {
+    await page.goto('/skills-journeys/skill-map/');
+    expect(await page.locator('[data-followed-by]').allInnerTexts()).toEqual([
+      'Followed by Northwind Orders, Northwind Portal', 'Followed by Northwind Orders', 'Followed by Northwind Portal, Northwind Wiki']);
+  });
+});

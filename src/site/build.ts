@@ -41,6 +41,7 @@ import { listFiles, moveFontCss, relativise, scan } from './relative.js';
 import { withLoopbackServers } from './loopback.js';
 import { buildSkillsData } from './skills-data.js';
 import { skillsReport } from './skills-build.js';
+import { withProjectJourneys } from './project-journeys.js';
 import type { SkillSet } from '../skills/source.js';
 
 const require = createRequire(import.meta.url);
@@ -256,11 +257,13 @@ export async function prepareBuild(folder: string | Loaded, stagingPath: string,
   const skills = skillSet ? buildSkillsData(skillSet) : undefined;
   // The site comes from the `full` view only (site-security, One site from the full view).
   const siteData = buildSiteData(catalogue, 'full', version, date, owners);
-  const site = await buildSite(staging, skills ? { ...siteData.data, skills: skills.data } : siteData.data, hooks, siteData.calendar!);
+  // The per-project view needs both the catalogue and the skill set, so it is joined here (project-journeys spec).
+  const joined = withProjectJourneys(siteData.data, skills?.data, catalogue.served.components);
+  const site = await buildSite(staging, joined.skills ? { ...joined.site, skills: joined.skills } : joined.site, hooks, siteData.calendar!);
   writeFileSync(join(staging, ENTRIES_NAME), readdirSync(site.dir).sort().join('\n') + '\n');
   const root = join(staging, ROOT_NAME);
   mkdirSync(root);
   writeFileSync(join(root, MARKER_NAME), MARKER);
-  const notes = [...mapNotes(loaded, catalogue, siteData.geometry), ...(skills && skillSet ? skillsReport(skillSet, skills.geometry) : [])];
+  const notes = [...mapNotes(loaded, catalogue, siteData.geometry), ...(skills && skillSet ? skillsReport(skillSet, skills.geometry) : []), ...joined.notes];
   return { catalogue, site, root, notes };
 }
