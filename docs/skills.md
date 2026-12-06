@@ -1,5 +1,7 @@
 # Agent skills
 
+> **Planned, not built:** [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md) adds reading plugin marketplaces (`plugin:skill`), skills map lines that are journeys, marketplaces as zones, and projects that declare the journeys they follow (changes `skills-marketplaces`, `skill-journeys` and `project-journeys`). This page describes what is built today: folders, with playbooks as zones.
+
 `stackledger skills validate` checks a set of agent skills, playbooks, agents and rules kept in folders: what one agent would see. It reports problems in the same line format as `stackledger validate`, so a person can run it on their own folders and a team can run it in CI on every pull request. It only reads files: it writes nothing, makes no network call and fixes nothing.
 
 `stackledger skills map` draws the same set's declared relations as Markdown pages with Mermaid diagrams in your repository: see [Map in the repository](#map-in-the-repository).

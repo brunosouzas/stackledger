@@ -28,6 +28,8 @@ Choose one before the first deploy.
   ```
 
   You need one Cloudflare Access application that lets in only you. The address `/` takes you to `/full/`.
+> **Planned:** [ADR 13](../../docs/adr/0013-one-private-site-at-the-root.md) replaces the two sites with one at the root. Before that change, the root's Access application must allow only people who may see everything.
+
 - **Corporate** (the default, when `sites` is not set): a company where only some people may see costs. stackledger builds two sites: `full` for finance and `staff`, without costs and contract details, for everyone else. You need two Access applications: finance on `/full/*`, staff on the rest. The address `/` takes people to `/staff/`.
 
 Both modes and the `_redirects` file need stackledger 0.1.0 or later, the version the workflow pins. You can switch later by changing `sites`; the next deploy publishes the new set of sites. Change Cloudflare Access first, so no site is ever open to the wrong people.

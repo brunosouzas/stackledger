@@ -1,5 +1,7 @@
 # The catalogue site
 
+> **Planned, not built:** [ADR 13](adr/0013-one-private-site-at-the-root.md) replaces the two sites below with one private site at the root, where whoever has access sees everything, and `/full/` links redirect to it (change `single-site`). This page describes what the build does today.
+
 `stackledger build` turns a catalogue folder into two static websites: `full/` for the people allowed to see costs and contracts (owners and finance), and `staff/` for everyone else. In the personal mode (`spec.sites: [full]` in the [Settings document](catalogue-format.md#settings-and-views)), when you are the only reader, it builds only `full/`. Each is a complete site built only from its view ([ADR 7](adr/0007-two-views-built-as-separate-sites.md)), meant to be served behind an identity-aware proxy ([ADR 6](adr/0006-authentication-at-an-identity-aware-proxy.md)).
 
 ## Build
