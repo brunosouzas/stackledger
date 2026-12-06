@@ -18,13 +18,15 @@ None.
 ### Modified Capabilities
 
 - `skill-source`: marketplace roots, plugins, qualified names and their resolution, same-named items in two plugins.
-- `skills-map-command`: page file names of qualified names, the plugin and marketplace on item pages.
+- `skills-map-command`: page file names of qualified names, the plugin and marketplace on item pages, the output-folder guard for a plugin's `agents/`.
+- `build-command`: the same output-folder guard.
 - `skills-site`: the plugin and marketplace on skill and agent pages.
 
 ## Out of scope
 
 - Zones by marketplace, journeys, interchanges and the skills map file in the catalogue repository (`skill-journeys`, SW-347); project journeys (SW-348); named maps (SW-349); the catalogue repository's pipeline (SW-350). Nothing is drawn differently on the metro map: stations carry the qualified name.
-- Fetching anything: a remote plugin is never cloned or downloaded, and what a tool has installed (`~/.claude`, a plugin cache) is never read.
+- Fetching anything: a remote plugin is never cloned or downloaded. stackledger never looks up what a tool has installed; a folder given explicitly is read wherever it is.
+- Telling apart two marketplaces that hold a plugin with one name when given together: the identity has no marketplace part, so their items clash by name.
 - A plugin folder given directly (`plugins/<name>`) stays a loose folder: its items have no plugin.
 - Plugin manifest fields other than the plugin's name (`plugin.json` paths for custom `skills` or `agents` folders, hooks, commands, MCP servers), `metadata.pluginRoot` and `strict: false` entries that carry their own components.
 - Reading skills a marketplace root holds outside its plugins.
@@ -32,7 +34,7 @@ None.
 ## Implicit requirements
 
 - **Errors and invalid input:** requirement. A manifest that cannot be read or parsed, a plugin with a bad name or source, a source that leaves the marketplace, a missing plugin folder and a name clash are problems on their own path; the rest of the set is still read.
-- **Limits:** requirement. `marketplace.json` and `plugin.json` share the 1 MiB file limit; a manifest lists at most 500 plugins.
+- **Limits:** requirement. `marketplace.json` and `plugin.json` share the 1 MiB file limit; a manifest lists at most 500 plugins; names are lowercase letters, digits and hyphens.
 - **Repetition and idempotency:** requirement. The same files give the same output; a plugin folder listed twice is read once.
 - **Concurrency:** n/a: one read-only process.
 - **Security:** requirement. Manifests go through the secret rules like every file; a `source` is never followed outside the marketplace root (lexically or through links); remote sources are not contacted.

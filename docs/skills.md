@@ -1,6 +1,6 @@
 # Agent skills
 
-> **Planned, not built:** [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md) adds reading plugin marketplaces (`plugin:skill`), skills map lines that are journeys, marketplaces as zones, and projects that declare the journeys they follow (changes `skills-marketplaces`, `skill-journeys` and `project-journeys`). This page describes what is built today: folders, with playbooks as zones.
+> **Partly planned:** [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md) also adds skills map lines that are journeys, marketplaces as zones, and projects that declare the journeys they follow (changes `skill-journeys` and `project-journeys`); those are not built. Reading plugin marketplaces (`skills-marketplaces`) is: see [Plugin marketplaces](#plugin-marketplaces). The skills map still has playbooks as zones.
 
 `stackledger skills validate` checks a set of agent skills, playbooks, agents and rules kept in folders: what one agent would see. It reports problems in the same line format as `stackledger validate`, so a person can run it on their own folders and a team can run it in CI on every pull request. It only reads files: it writes nothing, makes no network call and fixes nothing.
 
@@ -16,7 +16,7 @@ With no folder it checks the current folder. Several folders are read as one set
 
 - **Skills.** Any folder holding a file named exactly `SKILL.md`, in the [Agent Skills format](https://agentskills.io/specification): a YAML frontmatter between two `---` lines, with `name` and `description`. Each given folder is walked at most five levels deep, entries in code-point order; the walk does not enter a skill folder (its sub-folders are the skill's resources), and skips folders whose name starts with `.` and `node_modules`. A given folder that is itself a skill folder gives that one skill.
 - **Playbooks.** Skills with `stackledger-kind: playbook` in their `metadata`: a skill that orchestrates other skills and agents.
-- **Agents.** Each `.md` file directly in an `agents/` folder at the top of a given folder, in the Claude Code subagent format (frontmatter with `name`, `description`, and optionally `skills`, `tools`, `model`…). A file there without frontmatter, such as a `README.md`, gets a warning and is not an agent.
+- **Agents.** Each `.md` file directly in an `agents/` folder at the top of a given folder (or in a plugin's `agents/`, see [Plugin marketplaces](#plugin-marketplaces)), in the Claude Code subagent format (frontmatter with `name`, `description`, and optionally `skills`, `tools`, `model`…). A file there without frontmatter, such as a `README.md`, gets a warning and is not an agent.
 - **Rules.** An optional `rules.md` next to a `SKILL.md`. A rule is a line starting at column 1 with `- **ID** text`, the ID like `DOC-1`; indented `Why:` and `Check:` lines after it are its reason and check, and the nearest earlier `## ` heading is its group. Lines inside fenced code blocks are never rules.
 
 ```markdown
@@ -38,6 +38,22 @@ A skill folder or agent file reached twice (through a link and directly, or from
 Give the folders one agent loads together, for example a repository and the tool folder that links into it. Check each tool folder on its own: a repository and a tool folder holding copies (not links) of its skills fail with duplicate names, which is right for one agent but not what you want to compare. Comparing tool folders with a repository is a later command (`skills drift`).
 
 Point the command at folders that hold real skills. Templates, examples and deliberately broken test fixtures inside them are read like any skill unless an [ignore file](#ignore-file) skips them.
+
+## Plugin marketplaces
+
+A Claude Code plugin marketplace is a Git repository (or a local folder) with `.claude-plugin/marketplace.json`, listing plugins by relative `source`; each plugin folder may hold `skills/`, `agents/` and `.claude-plugin/plugin.json`. Give the marketplace root to `skills validate`, `skills map` or `build --skills` (or list it in `spec.skills.folders`) and every plugin's skills and agents are read as one set, with no loop per plugin:
+
+```sh
+stackledger skills validate examples/northwind-marketplace
+```
+
+- **How a folder is recognised.** A given folder that is not itself a skill folder and holds a regular file `.claude-plugin/marketplace.json` is a marketplace root. It is read only through its plugins; its other folders (templates, docs) are not walked. Any other folder is a loose folder, read as before, and the two kinds can be given together.
+- **Local plugins.** An entry `{ "name": "writing", "source": "./plugins/writing" }` reads `plugins/writing/skills/` (walked like a given folder) and the `.md` files of `plugins/writing/agents/`. The source must start with `./` and stay inside the marketplace, links included; `./` alone makes the root the plugin. Plugin names are lowercase letters, digits and hyphens, and so is the marketplace name. Plugins are read in manifest order. A `plugin.json` whose `name` differs from the entry gives a warning; the entry's name is used.
+- **Remote plugins.** An entry whose `source` is an object (GitHub repository, Git URL, npm package) is skipped with a warning that names it. stackledger makes no network call and never reads what is installed on a machine, so a marketplace that mixes local and remote plugins still passes CI; to read a remote plugin, check its repository out and give that folder.
+- **Qualified names.** An item of a plugin is named `plugin:name` (`writing:draft`, `review:reviewer`) and records its plugin and marketplace; the pages, lists and diagrams show the qualified name, and the page also names the plugin and the marketplace. A loose item keeps its plain name. Names are unique per plugin, so agents (or skills) with one name in two plugins are both kept, each with its own page (`agents/writing--reviewer.md`, `/agents/writing--reviewer/`).
+- **Writing a name.** In `stackledger-skills`, `stackledger-agents`, an agent's `skills`, a skills map file reference (`skill:writing:draft`) and a zone, a plain or a qualified name works. A plain name is looked up among the items of the kind the field names: first in the writer's own plugin, then an exact name (a loose item, or a qualified name), then the only plugin item with that name. When two plugins match, it is an error that lists them and asks for the qualified name (a warning in an agent's `skills`, which a tool only skips). A set of loose folders resolves exactly as before.
+- **Ignore file and map file.** A `.stackledgerignore` and a `stackledger-skills.yaml` at the top of the marketplace root apply as in any given folder; patterns are relative to the root, so `plugins/legacy/` skips a plugin. Files inside a plugin have no effect.
+- **Limits.** `marketplace.json` and `plugin.json` are limited to 1 MiB and go through the secret rules; a manifest lists at most 500 plugins. A marketplace with an invalid manifest gives that one error, not also "nothing found".
 
 ## Ignore file
 

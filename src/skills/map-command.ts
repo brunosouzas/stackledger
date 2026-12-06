@@ -171,6 +171,11 @@ function checkOutput(out: string, given: string[], set: SkillSet, current: strin
     // The given folder's own name counts: with `~/.claude` given, `~/.claude/commands/map` is in a tool folder.
     if (segments) toolFolder([basename(folder), ...segments].filter(Boolean));
   }
+  // The folder of each agent file too: a plugin's `agents/` is not the top level of a given folder.
+  for (const agent of set.agents) {
+    const holder = dirname(agent.files[0]!.real);
+    if (within(target, holder)) throw new Error('Output folder must not be the agents folder of a given folder or inside it');
+  }
   for (const found of set.found) {
     if (within(found, target)) throw new Error(`Output folder must not hold a skill folder or agent file of the set, or a file the set was read from: ${found}`);
     if (within(target, found)) throw new Error(`Output folder must not be inside a skill folder of the set: ${found}`);

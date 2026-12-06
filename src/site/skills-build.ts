@@ -14,7 +14,7 @@
  * Configured folders are read with the catalogue folder as the current folder, so problems and messages
  * show the paths as written in the Settings; pages show only paths below each folder.
  */
-import { join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { withoutControls } from '../control.js';
 import { CommandStop } from '../errors.js';
 import type { MapGeometry } from '../map/layout.js';
@@ -78,6 +78,10 @@ export function refuseSkillsOutput(target: string, skills: SkillsInUse, ops: FsO
     // As `skills map`: the first folder below the skills folder, in any case (APFS and NTFS ignore case).
     const first = within(target, folder) ? relative(folder, target).split(sep)[0] : undefined;
     if (within(target, agents) || first?.toLowerCase() === AGENTS_FOLDER) throw new Error('Output folder must not be the agents folder of a skills folder or inside it');
+  }
+  // The folder of each agent file too: a plugin's `agents/` is not the top level of a skills folder.
+  for (const agent of skills.set.agents) {
+    if (within(target, dirname(agent.files[0]!.real))) throw new Error('Output folder must not be the agents folder of a skills folder or inside it');
   }
   for (const found of skills.set.found) {
     if (within(found, target)) throw new Error(`Output folder must not hold a skill folder, agent file or file of the skill set: ${found}`);
