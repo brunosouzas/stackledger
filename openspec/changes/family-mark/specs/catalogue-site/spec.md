@@ -1,6 +1,12 @@
-## MODIFIED Requirements
+## REMOVED Requirements
 
 ### Requirement: Brand mark
+**Reason**: the favicon and the header mark are no longer the `ledgerMark` page, and the dark variant is gone.
+**Migration**: see "Family mark", which replaces it.
+
+## ADDED Requirements
+
+### Requirement: Family mark
 The favicon SHALL be the design system's family mark for stackledger: the `favicon` format with `brand: "stackledger"`, built from `scripts/favicon.json`, a cream tile with the product's lowercase `s` and the parent's moon, the same in both themes. The header SHALL show the mark before the site title as one decorative image (`alt=""`) loaded from the site's own folder: `favicon.svg` in both themes. The site's templates SHALL write `img` elements only for the header mark, the footer symbols, the home banner and the home link icons.
 
 #### Scenario: Favicon is the family mark

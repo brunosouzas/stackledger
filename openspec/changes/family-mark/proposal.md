@@ -16,7 +16,7 @@ The marks under brunosouzas are one family (signwright ADR 0013, SW-282): a crea
 
 ### Modified Capabilities
 
-- `catalogue-site`: "Brand mark".
+- `catalogue-site`: "Brand mark" is replaced by "Family mark".
 
 ## Implicit requirements
 
