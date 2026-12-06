@@ -1,0 +1,6 @@
+{
+  "northwind-skills": {
+    "source": { "source": "github", "repo": "northwind/skills" },
+    "lastUpdated": "2026-12-01T09:00:00.000Z"
+  }
+}

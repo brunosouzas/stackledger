@@ -21,7 +21,7 @@ import { writeStdout } from '../stdout.js';
 import { readSkillSet, type SkillSet } from './source.js';
 import { SkillsFolderError } from './walk.js';
 
-const SUBCOMMANDS = ['validate', 'map'];
+const SUBCOMMANDS = ['validate', 'map', 'drift'];
 
 /** The default output: one line per problem, then the counts. */
 export function formatText(set: Pick<SkillSet, 'problems' | 'summary'>): string {
@@ -41,6 +41,11 @@ export async function skillsCommand(args: string[]): Promise<void> {
   // `skills map` parses its own options strictly; the non-strict parse only finds the subcommand, so
   // validate keeps its exact checks and messages below.
   const found = parseArgs({ args, strict: false, allowPositionals: true, options: { json: { type: 'boolean' }, out: { type: 'string' }, check: { type: 'boolean' } } });
+  if (found.positionals[1] === 'drift') {
+    const { skillsDriftCommand } = await import('./drift-command.js');
+    await skillsDriftCommand(args);
+    return;
+  }
   if (found.positionals[1] === 'map') {
     const { skillsMapCommand } = await import('./map-command.js');
     await skillsMapCommand(args);

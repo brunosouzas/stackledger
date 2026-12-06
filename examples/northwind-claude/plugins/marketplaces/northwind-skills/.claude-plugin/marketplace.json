@@ -1,0 +1,10 @@
+{
+  "name": "northwind-skills",
+  "owner": { "name": "Northwind" },
+  "plugins": [
+    { "name": "writing", "source": "./plugins/writing", "version": "1.3.0", "description": "Fictitious writing plugin; its own manifest says 1.4.0 and wins." },
+    { "name": "review", "source": "./plugins/review", "version": "2.1.0", "description": "Fictitious review plugin." },
+    { "name": "notes", "source": "./plugins/notes", "version": "1.0.0", "description": "Fictitious plugin that is not installed." },
+    { "name": "external", "source": { "source": "github", "repo": "northwind/external-plugin" }, "version": "0.3.0", "description": "Fictitious remote plugin; stackledger does not fetch it." }
+  ]
+}
