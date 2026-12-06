@@ -57,6 +57,9 @@ for (const plugin of ['writing', 'review']) {
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(extra, 'catalogue'), '--out', join(extra, 'out'), '--date', '2027-06-01',
   '--skills', join(extra, 'kit'), '--skills', join(extra, 'market')], { stdio: 'inherit' });
 
+// The journeys example (skills-site, Skills map page): three marketplaces and a loose skill as zones, the map file named by the Settings; its full site is served under /journeys/.
+execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root, 'examples', 'northwind-journeys', 'catalogue'), '--out', join(base, 'journeys'), '--date', '2027-06-01'], { stdio: 'inherit' });
+
 /** `_headers` lines under `/*` as [name, value] pairs. */
 const headers = readFileSync(join(out, '_headers'), 'utf8').split('\n').slice(1).filter(Boolean)
   .map(line => {
@@ -77,10 +80,10 @@ function isFolder(path) {
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   const path = decodeURIComponent(url.pathname);
-  const site = /^\/(full|staff|extra-staff|extra)(\/|$)/.exec(path)?.[1];
-  // /extra/ and /extra-staff/ are the small catalogue's full and staff sites.
-  const small = { extra: 'full', 'extra-staff': 'staff' }[site];
-  const top = small ? join(extra, 'out', small) : join(out, site ?? '');
+  const site = /^\/(full|staff|extra-staff|extra|journeys)(\/|$)/.exec(path)?.[1];
+  // /extra/ and /extra-staff/ are the small catalogue's full and staff sites, /journeys/ the journeys example's full site.
+  const small = { extra: 'full', 'extra-staff': 'staff', journeys: 'full' }[site];
+  const top = small ? join(site === 'journeys' ? base : extra, site === 'journeys' ? 'journeys' : 'out', small) : join(out, site ?? '');
   const file = small ? normalize(join(top, path.slice(site.length + 1))) : normalize(join(out, path));
   if (!site || !file.startsWith(top) || file.includes(`${sep}.`)) {
     response.writeHead(404).end('Not found');

@@ -120,7 +120,7 @@ test('Playbook as a zone', async () => {
 });
 test('Zone that is not a playbook', async () => {
   const set = await read(skillSet({ ...team, [MAP]: docs(layout({ 'skill:writer': [0, 0], 'skill:editor': [2, 0] }, zones('writer')), line('publish', ['skill:writer', 'skill:editor'])) }));
-  expect(set.problems).toEqual([expect.objectContaining({ field: 'spec.zones[0].name', message: 'Zone must name a playbook of the set; writer is not one' })]);
+  expect(set.problems).toEqual([expect.objectContaining({ field: 'spec.zones[0].name', message: 'Zone must name a marketplace, a playbook of the set or loose; writer is not one' })]);
   expect(set.map.layout?.spec.stations).toEqual({ 'skill:writer': [0, 0], 'skill:editor': [2, 0] }); expect(zoneMembers(set, 'writer')).toEqual([]);
 });
 test('Only direct members', async () => {

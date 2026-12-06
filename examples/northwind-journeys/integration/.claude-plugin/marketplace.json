@@ -1,0 +1,13 @@
+{
+  "name": "northwind-integration",
+  "owner": {
+    "name": "Northwind"
+  },
+  "plugins": [
+    {
+      "name": "mule",
+      "source": "./plugins/mule",
+      "description": "Fictitious mule plugin."
+    }
+  ]
+}

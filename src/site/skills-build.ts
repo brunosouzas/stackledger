@@ -61,7 +61,10 @@ export async function skillsInUse(option: string[], loaded: Loaded, catalogue: C
   }
   if (!folders.length) return { folders: [], brokenSettings: false, notes: [] };
   let set: SkillSet;
-  try { set = await readSkillSet(folders, { cwd }); } catch (error) {
+  // The catalogue's own skills map file (catalogue, Skills settings), when its Settings has no error.
+  const mapPath = settingsInError(catalogue) ? undefined : catalogue.served.settings[0]?.spec.skills?.map;
+  const mapFile = mapPath === undefined ? {} : { mapFile: { path: mapPath, absolute: resolve(catalogueFolder, mapPath) } };
+  try { set = await readSkillSet(folders, { cwd, ...mapFile }); } catch (error) {
     if (error instanceof SkillsFolderError) throw new Error(configured ? `${error.message} (${SETTINGS_KEY})` : error.message);
     throw error;
   }

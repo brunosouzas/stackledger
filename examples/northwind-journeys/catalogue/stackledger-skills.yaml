@@ -1,0 +1,55 @@
+# Fictitious Northwind journeys. A line is a kind of work; a zone is a marketplace (or `loose`, the skills of none).
+# Stops use qualified names where two plugins share a plain name (the two `reviewer` agents).
+apiVersion: stackledger/v1alpha1
+kind: MapLayout
+metadata:
+  name: northwind-journeys
+spec:
+  stations:
+    "skill:writing:draft": [0, 0]
+    "skill:writing:edit": [2, 0]
+    "agent:writing:reviewer": [4, 0]
+    "skill:publishing:publish": [6, 0]
+    "skill:engineering:spec": [0, 4]
+    "skill:engineering:build": [2, 4]
+    "skill:engineering:review": [4, 4]
+    "agent:engineering:reviewer": [6, 4]
+    "skill:release:ship": [8, 4]
+    "skill:notes": [0, 6]
+    "skill:mule:contract": [2, 6]
+    "skill:mule:munit": [4, 6]
+  zones:
+    - { name: northwind-studio, title: Studio, color: "#F5A623" }
+    - { name: northwind-foundry, title: Foundry, color: "#7B61FF" }
+    - { name: northwind-integration, title: Integration, color: "#00A651" }
+    - { name: loose, title: Loose skills, color: "#808080" }
+---
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: publish
+  title: Publish an article
+spec:
+  code: P
+  color: "#E4002B"
+  stops: ["skill:writing:draft", "skill:writing:edit", "agent:writing:reviewer", "skill:publishing:publish"]
+---
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: change
+  title: Ship a change
+spec:
+  code: C
+  color: "#0072CE"
+  stops: ["skill:engineering:spec", "skill:engineering:build", "skill:engineering:review", "agent:engineering:reviewer", "skill:release:ship"]
+---
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: integration
+  title: Ship an integration change
+spec:
+  code: I
+  color: "#00A651"
+  stops: ["skill:engineering:spec", "skill:notes", "skill:mule:contract", "skill:mule:munit", "skill:engineering:review", "skill:release:ship"]

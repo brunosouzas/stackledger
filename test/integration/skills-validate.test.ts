@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { run } from './helpers.js';
 import { agent, playbook, rules, skill, skillSet } from '../skills-helpers.js';
 
-const USAGE_LINE = 'stackledger skills validate [folder...] [--json]';
+const USAGE_LINE = 'stackledger skills validate [folder...] [--map <file>] [--json]';
 /** A repository with one skill whose description is too long: one warning at 3:14. */
 const longDescription = () => skillSet({ 'repo/skills/writer/SKILL.md': skill('writer', { description: 'd'.repeat(1025) }) });
 
@@ -214,4 +214,26 @@ test('Counts line unchanged', () => {
   const counts = (text: string) => text.trimEnd().split('\n').at(-1)!.replace(/warnings: \d+/, 'warnings: n');
   expect(counts(run(['skills', 'validate'], skillSet({ ...files, 'stackledger-skills.yaml': LINE })).stdout))
     .toBe(counts(run(['skills', 'validate'], skillSet(files)).stdout));
+});
+
+test('Map file of the catalogue', () => {
+  const root = skillSet({ 'kit/skills/writer/SKILL.md': skill('writer'), 'kit/skills/editor/SKILL.md': skill('editor'),
+    'cat/stackledger-skills.yaml': 'apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: publish\nspec:\n  color: "#E4002B"\n  stops: ["skill:writer", "skill:editr"]\n' });
+  const result = run(['skills', 'validate', 'kit', '--map', 'cat/stackledger-skills.yaml'], root);
+  expect(result.status).toBe(1);
+  expect(result.stdout).toContain('cat/stackledger-skills.yaml:');
+  expect(result.stdout).toContain('editr');
+  const fixed = skillSet({ 'kit/skills/writer/SKILL.md': skill('writer'), 'kit/skills/editor/SKILL.md': skill('editor'),
+    'cat/stackledger-skills.yaml': 'apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: publish\nspec:\n  color: "#E4002B"\n  stops: ["skill:writer", "skill:editor"]\n' });
+  expect(run(['skills', 'validate', 'kit', '--map', 'cat/stackledger-skills.yaml'], fixed)).toMatchObject({ status: 0, stderr: '' });
+});
+test('Map option without a value', () => {
+  const root = skillSet({ 'kit/skills/writer/SKILL.md': skill('writer') });
+  const result = run(['skills', 'validate', 'kit', '--map'], root);
+  expect(result.status).toBe(2); expect(result.stdout).toBe(''); expect(result.stderr).toContain('--map');
+});
+test('Map path is a folder', () => {
+  const root = skillSet({ 'kit/skills/writer/SKILL.md': skill('writer'), 'cat/x/y.txt': 'x' });
+  const result = run(['skills', 'validate', 'kit', '--map', 'cat/x'], root);
+  expect(result.status).toBe(1); expect(result.stdout).toContain('cat/x:');
 });

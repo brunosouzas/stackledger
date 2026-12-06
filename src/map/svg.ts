@@ -150,7 +150,7 @@ function labelsLayer(geometry: MapGeometry, drawnZones: ReadonlySet<string>, the
 /** The fixed texts of each kind of map; a skills map depends on no view (metro-map, Skills map drawing). */
 function texts(geometry: MapGeometry): { title: string; subtitle: string; empty: string; description: string } {
   return geometry.kind === 'skills'
-    ? { title: 'Skills map', subtitle: 'stackledger · skill set', empty: 'No skill lines yet', description: 'Skill lines, stations and playbook zones.' }
+    ? { title: 'Skills map', subtitle: 'stackledger · skill set', empty: 'No skill lines yet', description: 'Journeys, stations and zones of the skill set.' }
     : { title: 'Software map', subtitle: `stackledger · ${geometry.view} view`, empty: 'No journeys yet', description: 'Software journeys, stations, licences and zones.' };
 }
 

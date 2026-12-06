@@ -43,7 +43,7 @@ export interface SkillsData {
   rows: SkillsRow[];
   items: SkillItemPage[];
   rules: RuleIndexRow[];
-  map: Themed & { empty: boolean; lines: (LineChip & { stops: ItemLink[] })[]; zones: { name: string; title: string }[]; symbols: (Themed & { label: string })[] };
+  map: Themed & { empty: boolean; lines: (LineChip & { stops: ItemLink[] })[]; zones: { name: string; title: string }[]; zoneLabel: 'Marketplace' | 'Playbook' | 'Zone'; symbols: (Themed & { label: string })[] };
 }
 
 const UNSAFE = /[\p{Cc}\p{Cf}]/gu;
@@ -58,6 +58,12 @@ export const itemHref = (kind: NodeKind, name: string): string => `${KIND_FOLDER
 const link = (node: Pick<MapNode, 'kind' | 'name'>): ItemLink =>
   ({ ref: stationRef(node.kind, node.name), name: cleanText(node.name), kind: node.kind, href: itemHref(node.kind, node.name) });
 const themed = (render: (theme: Theme) => string): Themed => ({ light: render(themes.light), dark: render(themes.dark) });
+
+/** The zone filter's label: Marketplace when every drawn zone is a marketplace or loose (src/skills/lines.ts zoneKey), Playbook when none is, else Zone. */
+function zoneLabel(keys: string[]): 'Marketplace' | 'Playbook' | 'Zone' {
+  const marketplaces = keys.filter(key => key === 'loose' || key.startsWith('marketplace--')).length;
+  return marketplaces === keys.length ? 'Marketplace' : marketplaces === 0 ? 'Playbook' : 'Zone';
+}
 
 /** The page data of a skill set, and the skills map's geometry for the build report. */
 export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: MapGeometry } {
@@ -113,6 +119,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
         empty: model.lines.length === 0,
         lines: model.lines.map(line => ({ ...chip(line), stops: line.stops.map(stopLink) })),
         zones: geometry.zones.map(zone => ({ name: zone.name, title: zone.title })),
+        zoneLabel: zoneLabel(geometry.zones.map(zone => zone.name)),
         symbols: geometry.legend.symbols.map(symbol => ({ label: symbol[0]!.toUpperCase() + symbol.slice(1), ...themed(theme => renderSymbol(symbol, theme)) })),
       },
     },
