@@ -1,0 +1,9 @@
+{
+  "name": "northwind-skills",
+  "owner": { "name": "Northwind" },
+  "plugins": [
+    { "name": "writing", "source": "./plugins/writing", "description": "Fictitious writing plugin." },
+    { "name": "review", "source": "./plugins/review", "description": "Fictitious review plugin." },
+    { "name": "external", "source": { "source": "github", "repo": "northwind/external-plugin" }, "description": "Fictitious remote plugin; stackledger does not fetch it." }
+  ]
+}

@@ -29,6 +29,8 @@ export interface LineChip { ref: string; slug: string; title: string; badge: str
 export interface RuleRow { id: string; group: string; text: string; why: string; check: string }
 export interface SkillItemPage extends ItemLink {
   file: string; description: string;
+  /** The plugin and marketplace of an item of a plugin (skill-source, Qualified names); absent for a loose item. */
+  plugin?: string; marketplace?: string;
   /** Absent when a side has more than MAX_SIDE_ITEMS relations; `relationCount` says how many there are. */
   diagram?: Themed; relationCount: number;
   broughtInBy: RelationLink[]; bringsIn: RelationLink[]; reachedThrough: ItemLink[];
@@ -86,6 +88,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
     const rules = 'rules' in source ? source.rules : [];
     return {
       ...link(node), file: pageFileName(node.name), description: descriptionLine(node.description),
+      ...(source.plugin === undefined ? {} : { plugin: cleanText(source.plugin), marketplace: cleanText(source.marketplace ?? '') }),
       ...(near ? { diagram: themed(theme => renderRelations(near, theme)) } : {}), relationCount: left.length + right.length,
       broughtInBy: left.map(edge => ({ ...link(edge.from), relation: edge.kind })),
       bringsIn: right.map(edge => ({ ...link(edge.to), relation: edge.kind })),

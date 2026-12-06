@@ -29,6 +29,9 @@ export interface MapNode {
   /** Rule IDs in file order (skills and playbooks; none for agents). */
   rules: string[];
   files: SourceFile[];
+  /** The plugin and marketplace of an item of a plugin (skill-source, Qualified names); absent otherwise. */
+  plugin?: string;
+  marketplace?: string;
 }
 export interface MapEdge { from: MapNode; kind: RelationKind; to: MapNode }
 export interface SkillGraph {
@@ -60,11 +63,13 @@ export function buildGraph(set: Pick<SkillSet, 'skills' | 'agents'>): SkillGraph
   const skillsByName = new Map<string, MapNode>(), agentsByName = new Map<string, MapNode>();
   for (const skill of set.skills) {
     const node: MapNode = { key: keyOf(skill.kind, skill.name), kind: skill.kind, name: skill.name, description: skill.description,
-      rules: skill.rules.map(rule => rule.id), files: skill.files };
+      rules: skill.rules.map(rule => rule.id), files: skill.files,
+      ...(skill.plugin === undefined ? {} : { plugin: skill.plugin, marketplace: skill.marketplace ?? '' }) };
     nodes.push(node); skillsByName.set(skill.name, node);
   }
   for (const agent of set.agents) {
-    const node: MapNode = { key: keyOf('agent', agent.name), kind: 'agent', name: agent.name, description: agent.description, rules: [], files: agent.files };
+    const node: MapNode = { key: keyOf('agent', agent.name), kind: 'agent', name: agent.name, description: agent.description, rules: [], files: agent.files,
+      ...(agent.plugin === undefined ? {} : { plugin: agent.plugin, marketplace: agent.marketplace ?? '' }) };
     nodes.push(node); agentsByName.set(agent.name, node);
   }
   const edges: MapEdge[] = [];
