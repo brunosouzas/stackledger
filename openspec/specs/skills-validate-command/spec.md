@@ -21,7 +21,7 @@ Defines how `stackledger skills validate` checks a skill set from the command li
 - **THEN** the set is read once and there is no duplicate-name problem
 
 ### Requirement: Skills usage errors
-When `--help` is among the arguments, the command SHALL print usage on stdout and exit 0. Otherwise `stackledger skills` with no subcommand, an unknown subcommand or an unknown option SHALL print the reason and usage on stderr, nothing on stdout, and exit 2. The global usage SHALL list `stackledger skills validate [folder...] [--json]`.
+When `--help` is among the arguments, the command SHALL print usage on stdout and exit 0. Otherwise `stackledger skills` with no subcommand, an unknown subcommand or an unknown option SHALL print the reason and usage on stderr, nothing on stdout, and exit 2. The global usage SHALL list `stackledger skills validate [folder...] [--map <file>] [--json]`.
 
 #### Scenario: Help wins
 - **WHEN** the command runs as `stackledger skills validate --help --fast`
@@ -116,3 +116,18 @@ Problems of a skills map file SHALL be reported like every other problem of the 
 #### Scenario: Counts line unchanged
 - **WHEN** a set with a valid map file of two lines has 3 skills, 1 playbook, 2 agents, 10 rules and no problem
 - **THEN** stdout is exactly `skills: 3, playbooks: 1, agents: 2, rules: 10, ignored: 0, errors: 0, warnings: 0` and a newline
+
+### Requirement: Map file option
+`stackledger skills validate [folder...] [--map <file>] [--json]` SHALL read `<file>` as an extra skills map file (skill-source, "Extra skills map file"), used as received, and check its stops, stations and zones against the set. A `--map` that is not a file SHALL be an error on its path, exit 1, not a usage error.
+
+#### Scenario: Map file of the catalogue
+- **WHEN** the command runs with `--map catalogue/stackledger-skills.yaml` whose line stops at `skill:editr`, a skill the folders lack
+- **THEN** there is one error naming `editr` on that file and the exit code is 1
+
+#### Scenario: Map option without a value
+- **WHEN** the command runs as `stackledger skills validate --map`
+- **THEN** the exit code is 2 and stderr names `--map`
+
+#### Scenario: Map path is a folder
+- **WHEN** `--map` names a folder
+- **THEN** there is one error on it and the exit code is 1

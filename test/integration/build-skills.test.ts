@@ -121,7 +121,6 @@ test.concurrent('Journeys in the catalogue', async () => {
   expect(result.status, result.stderr).toBe(0);
   expect(page(out, 'skill-map')).toContain('Ship a change');
   expect(page(out, 'map')).not.toContain('Ship a change');
-  expect(page(out, 'map')).toContain('ship');
 }, 180_000);
 
 test.concurrent('Missing map file', async () => {

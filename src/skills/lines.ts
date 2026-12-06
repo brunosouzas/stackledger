@@ -188,7 +188,12 @@ export function resolveZone(written: string, skills: NameIndex<Resolvable & { ki
   const name = explicit ? explicit[2]! : written;
   const playbook = (): { zone: ZoneTarget } | { error: string } | undefined => {
     const hit = resolveName(skills, name);
-    if (hit && 'ambiguous' in hit) return { error: ambiguousMessage('Playbook', name, hit.ambiguous) };
+    // Only playbooks count: an ambiguous plain name of skills is no playbook, so a marketplace of that name still matches.
+    if (hit && 'ambiguous' in hit) {
+      const playbooks = hit.ambiguous.filter(item => item.kind === 'playbook');
+      if (playbooks.length > 1) return { error: ambiguousMessage('Playbook', name, playbooks) };
+      return playbooks.length ? { zone: { kind: 'playbook', name: playbooks[0]!.name } } : undefined;
+    }
     return hit && hit.item.kind === 'playbook' ? { zone: { kind: 'playbook', name: hit.item.name } } : undefined;
   };
   const marketplace = (): { zone: ZoneTarget } | undefined => marketplaces.has(name) ? { zone: { kind: 'marketplace', name } } : undefined;

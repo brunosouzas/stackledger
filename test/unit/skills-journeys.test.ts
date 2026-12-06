@@ -128,6 +128,13 @@ test('Playbook and marketplace with one name', async () => {
   expect(zoneMembers(both, 'marketplace:release')).toEqual(['skill:tools:hammer']);
 });
 
+test('Marketplace named like an ambiguous skill', async () => {
+  const root = skillSet({ [`m/${MANIFEST}`]: manifest('review', 'a', 'b'), 'm/plugins/a/skills/review/SKILL.md': skill('review'), 'm/plugins/b/skills/review/SKILL.md': skill('review'),
+    [`m/${MAP}`]: docs(layout({ 'skill:a:review': [0, 0], 'skill:b:review': [2, 0] }, ['review']), stops('go', ['skill:a:review', 'skill:b:review'])) });
+  const set = await read(root, ['m']);
+  expect(errorsOf(set)).toEqual([]);
+  expect(buildSkillsMapModel(set).zones.map(z => z.name)).toEqual(['marketplace--review']);
+});
 test('Marketplace zones', async () => {
   const root = skillSet({ ...MARKET, [`other/${MANIFEST}`]: manifest('northwind-extra', 'audit'), 'other/plugins/audit/skills/trail/SKILL.md': skill('trail'),
     [`loose/${MAP}`]: docs(layout({ 'skill:draft': [0, 0], 'skill:trail': [2, 0], 'skill:publish': [4, 0] }, ['northwind-skills', 'northwind-extra']), stops('audit', ['skill:draft', 'skill:trail', 'skill:publish'])) });

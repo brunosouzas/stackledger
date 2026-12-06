@@ -12,8 +12,8 @@
 - **THEN** every other line is dimmed, then restored
 
 #### Scenario: Filter by a marketplace zone
-- **WHEN** `draft` is in the zones of the marketplaces `northwind-skills` and `northwind-extra`, `publish` only in the first, and the reader chooses the second
-- **THEN** `publish` is dimmed and `draft` is not; choosing the first leaves both lit
+- **WHEN** `draft` is a station of the marketplace `northwind-skills` and `audit` of `northwind-extra`, and the reader chooses the second
+- **THEN** `draft` is dimmed and `audit` is not; choosing the first reverses it
 
 #### Scenario: Filter by a playbook zone
 - **WHEN** `writer` is in the playbook zones `release` and `review`, `editor` only in `release`, and the reader chooses `review`
