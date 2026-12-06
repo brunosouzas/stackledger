@@ -1,0 +1,82 @@
+## ADDED Requirements
+
+### Requirement: URLs relative to the site
+Every URL SHALL be relative to the file that holds it and resolve inside its site's folder: HTML URL attributes, CSS `url()` and `@import`, JavaScript static and dynamic imports, and asset references through `import.meta.url`. The anchors exempt by "No external requests" are exempt here too. A generated URL form the build does not handle SHALL fail the build before publication.
+
+#### Scenario: Any path prefix
+- **WHEN** the site is served at `/` of one host and again under `/catalogue/` of another, and every page is opened
+- **THEN** no request leaves the site's prefix and none fails
+
+### Requirement: One site from the full view
+The site SHALL be built from the `full` view only, in one Astro build with its own data file and cache, and no file of the output SHALL come from the `staff` view: its allow-lists and its hidden-field list have no effect on the site, which shows every field of every item. Whoever can open the site sees all of it, so `docs/site.md` and `docs/hosting.md` SHALL say that the access policy must name only people allowed to see everything.
+
+#### Scenario: Staff settings have no effect
+- **WHEN** two catalogues differ only in `spec.views.staff.hide` and `spec.sites`, and are built with the same `--date`
+- **THEN** every file of the two sites is identical
+
+#### Scenario: Costs are in the site
+- **WHEN** a licence has `cost: 98765` and `note: ZETA-NOTE`
+- **THEN** both values appear on the licence page and in the Reports page
+
+#### Scenario: Hosting says who may sign in
+- **WHEN** a reader opens `docs/hosting.md`
+- **THEN** it says the Access application covers the root on every address and allows only people who may see everything, including costs, renewal dates, payers, notes and password-manager item names
+
+## MODIFIED Requirements
+
+### Requirement: No inline code
+Pages SHALL contain no inline `script` or `style` element, no `style` attribute and no event-handler attribute; scripts and styles are files of the site. Every page SHALL carry the same Content Security Policy.
+
+#### Scenario: Same policy everywhere
+- **WHEN** the site is built from the example
+- **THEN** every HTML page has the same CSP and none has an inline script, inline style or `style` attribute
+
+### Requirement: No external requests
+No `href`, `src`, `srcset`, `action`, `formaction`, `poster` or `data` attribute and no CSS `url()` or `@import` SHALL hold an absolute or protocol-relative URL. Exempt: the SVG namespace in `xmlns`, an `href` of an `a` element in the site's root `index.html` whose decoded value equals a URL of `spec.site.home.links`, and the anchor of "Map credit link". Any other absolute URL, on any page or attribute, fails the build. There are no analytics.
+
+#### Scenario: Only local URLs
+- **WHEN** the site is built from the example
+- **THEN** no such attribute or CSS value starts with a scheme or `//`
+
+#### Scenario: Home links are the only external URLs
+- **WHEN** the site is built from the example with `spec.site.home.links` listing `https://example.org/articles/`
+- **THEN** the build succeeds, and the only attributes holding an absolute URL are the `href` of that `Links` anchor on each home page
+
+#### Scenario: Link URL outside the home
+- **WHEN** the build's URL scan meets `https://example.org/articles/`, one of the home links, in an `href` of a page other than the root `index.html`, or in a `src` of the root `index.html`
+- **THEN** the scan reports it and the build fails before publication
+
+### Requirement: Map credit link
+When the software map has a city backdrop (catalogue-site, Map backdrop), an `href` of an `a` element in the site's `map/index.html` whose decoded value equals `https://www.openstreetmap.org/copyright` SHALL be exempt from "No external requests" and "Relative URLs". Anywhere else, in any other attribute, or in a site whose map has no city backdrop, that URL SHALL fail the build like any other absolute URL.
+
+#### Scenario: Map credit is the only other external URL
+- **WHEN** the site is built from the example with `spec.site.home.links` and `spec.map.backdrop: london`
+- **THEN** the build succeeds, and apart from the home links the only attribute holding an absolute URL is the `href` of the credit anchor on the map page, `https://www.openstreetmap.org/copyright`
+
+#### Scenario: Credit URL outside the map page
+- **WHEN** the build's URL scan meets `https://www.openstreetmap.org/copyright` in an `href` of a page other than `map/index.html`, in a `src` of `map/index.html`, or in an `href` of `map/index.html` of a site whose map has no city backdrop
+- **THEN** the scan reports it and the build fails before publication
+
+### Requirement: Headers file
+The build SHALL write `_headers` at the root of the output folder, which is the site's root, applying to `/*` the Content Security Policy above plus `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow` and `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+
+#### Scenario: Root headers
+- **WHEN** a build succeeds
+- **THEN** `<out>/_headers` holds those headers for `/*`
+
+### Requirement: Not indexed
+Every page SHALL have `<meta name="robots" content="noindex, nofollow">`. The build SHALL write `robots.txt` with `User-agent: *` and `Disallow: /` at the root of the output folder, which is the site's root.
+
+#### Scenario: Root robots
+- **WHEN** a build succeeds
+- **THEN** `<out>/robots.txt` disallows everything
+
+## REMOVED Requirements
+
+### Requirement: Relative URLs
+**Reason**: ADR 13: one private site at the root: one site, so no two prefixes
+**Migration**: URLs relative to the site, the same requirement under a new name (its scenario changed).
+
+### Requirement: One view per site
+**Reason**: ADR 13: one private site at the root: no staff site is built, so there is no second site to keep clean
+**Migration**: The `staff` view stays in the code for `stackledger mcp` and `stackledger map`, deprecated (catalogue-views).
