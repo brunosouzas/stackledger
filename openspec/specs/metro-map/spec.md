@@ -194,7 +194,11 @@ Labels SHALL be placed interchanges first (more lines first), then by reference,
 - **THEN** the badge takes a later position clear of the arc
 
 ### Requirement: Zones
-Each zone declared in the served `MapLayout` with at least one drawn station SHALL be drawn, in declaration order, by the design system's `zone`: the convex hull of its stations' points, widened by `map.zonePadding` (32) with rounded corners, in the zone's colour at the surface's `zoneOpacity`, with the zone's title at its title box (tinted on the dark surface). A station joins a zone through its component's `stackledger/zone` label. The area may cover stations outside the zone.
+Each zone declared in the served `MapLayout` with at least one drawn station SHALL be drawn, in declaration order, by the design system's `zone`: the convex hull of its stations' points, widened by `map.zonePadding` (32) with rounded corners, in the zone's colour at the surface's `zoneOpacity`, with the zone's title at its title box (tinted on the dark surface). A station joins a zone through its component's `stackledger/zone` label. The area may cover stations outside the zone. A zone's title SHALL NOT be crossed by a line or cover a station marker: it moves up, by its height plus 4, until it is clear (at most 12 times; then it stays at its corner).
+
+#### Scenario: A line over a zone title
+- **WHEN** a line comes down to the only station of a zone, right over the zone's corner title
+- **THEN** the title is moved up until no line passes through its box
 
 #### Scenario: Zone area
 - **WHEN** zone `finance` has stations `xero` and `stripe`
@@ -462,11 +466,15 @@ For the same catalogue, view, theme and map date, the software map SHALL place e
 - **THEN** every label and terminal badge is where 0.2.0 places it, except a label 0.2.0 cut and one moved by a round bend
 
 ### Requirement: Label word breaks
-A word longer than 18 code points SHALL start a new row and break, again and again, after its last `-`, `_`, `.` or `/` that keeps the row within 18 code points, or after 18 code points when there is none. Its last piece SHALL continue the row as a word, so the next words may join it.
+A word longer than 18 code points SHALL start a new row and break, again and again, after its last `-`, `_`, `.`, `/` or `:` that keeps the row within 18 code points, or after 18 code points when there is none. Its last piece SHALL continue the row as a word, so the next words may join it.
 
 #### Scenario: Long hyphenated name
 - **WHEN** a label text is `openspec-archive-change`
 - **THEN** its rows are `openspec-archive-` and `change`
+
+#### Scenario: Qualified name
+- **WHEN** a label text is `engineering:reviewer`
+- **THEN** its rows are `engineering:` and `reviewer`
 
 #### Scenario: Long word after other words
 - **WHEN** a label text is `Run openspec-archive-change now`

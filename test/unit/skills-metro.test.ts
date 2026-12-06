@@ -7,7 +7,7 @@ import { readdir } from 'node:fs/promises';
 import { buildSkillsMapModel } from '../../src/skills/metro.js';
 import { readSkillSet } from '../../src/skills/source.js';
 import { buildMapModel } from '../../src/map/model.js';
-import { layoutMap } from '../../src/map/layout.js';
+import { layoutMap, pathObstacles } from '../../src/map/layout.js';
 import { renderSvg } from '../../src/map/svg.js';
 import { overlapArea, overlapScore, segmentObstacle } from '../../src/map/labels.js';
 import { themes, inkOf, inkBox } from '../../src/map/themes.js';
@@ -217,4 +217,13 @@ test('Corner title next to a placed title', () => {
     lines: [['publish', ['playbook:review', 'skill:writer', 'skill:editor']]], stations: { 'playbook:review': [0, 3], 'skill:writer': [0, 0], 'skill:editor': [2, 0] }, zones: ['release', 'review'] });
   const release = geometry.zones.find(zone => zone.name === 'release')!;
   expect(release.titleBox.y).toBe(-56);
+});
+test('A line never crosses a zone title (SW-353)', () => {
+  // The loose zone holds one skill under a journey: the line comes down to it right over the zone's corner title.
+  const fixture = memorySet({ skills: [['spec', 'skill'], ['notes', 'skill'], ['munit', 'skill']], lines: [['integration', ['skill:spec', 'skill:notes', 'skill:munit']]],
+    stations: { 'skill:spec': [0, 4], 'skill:notes': [0, 6], 'skill:munit': [4, 6] }, zones: ['loose'] });
+  for (const item of [fixture.skills[0]!, fixture.skills[2]!]) Object.assign(item, { plugin: 'forge', marketplace: 'forge' });
+  const geometry = layoutMap(buildSkillsMapModel(fixture), themes.light.lineWidth, inkOf(themes.light));
+  const title = geometry.zones.find(zone => zone.name === 'loose')!.titleBox;
+  for (const line of geometry.lines) for (const obstacle of pathObstacles(line.path, themes.light.lineWidth)) expect(overlapScore(title, [obstacle])).toBe(0);
 });

@@ -8,7 +8,7 @@ import { suggestPositions, type Suggestion } from './suggest.js';
 import { routeMap, type RoutedHop } from './route.js';
 import { parallelLines, GRID, type PathPart, type Stroke } from './parallel.js';
 import { chooseLabel, labelCandidates, placeLabels, segmentObstacle, textWidth, type Box, type Label, type Obstacle } from './labels.js';
-import { stackCornerTitles, zoneGeometry, type ZoneGeometry } from './zones.js';
+import { clearZoneTitles, stackCornerTitles, zoneGeometry, type ZoneGeometry } from './zones.js';
 import { badgeWidth, placeBadges, type Badge } from './badges.js';
 import { inkBox, inkOf, themes, type Ink } from './themes.js';
 
@@ -197,9 +197,15 @@ export function layoutMap(model: MapModel, lineWidth = themes.light.lineWidth, i
   const zones = zoneGeometry(model, pointMap);
   // Labels keep a little air from stickers, so text never touches an outline or shadow.
   const clear = (box: Box): Box => ({ x: box.x - LABEL_CLEARANCE, y: box.y - LABEL_CLEARANCE, w: box.w + LABEL_CLEARANCE * 2, h: box.h + LABEL_CLEARANCE * 2 });
+  const fixed: Obstacle[] = [...markers.map(clear), ...segments];
+  clearZoneTitles(zones, fixed);
   const obstacles: Obstacle[] = [...markers.map(clear), ...badges.map(badge => clear(inkBox(badge.box, ink))), ...zones.map(zone => zone.titleBox), ...segments];
   const labels = placeLabels(stations, obstacles);
-  if (model.kind === 'skills') placeZoneTitles(zones, stations, [...obstacles, ...labels.map(label => label.box)]);
+  if (model.kind === 'skills') {
+    placeZoneTitles(zones, stations, [...obstacles, ...labels.map(label => label.box)]);
+    // The corner titles stacked upwards may have reached a line again.
+    clearZoneTitles(zones, [...fixed, ...labels.map(label => label.box)]);
+  }
 
   const extent: Point[] = [[0, 0], [320, 256], ...lines.flatMap(line => line.points)];
   const addBox = (box: Box): void => {

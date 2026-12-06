@@ -6,7 +6,7 @@
  * is drawn next to that station, then stackCornerTitles moves the other titles up until clear.
  */
 import type { MapModel, Point, MapZone } from './model.js';
-import { overlapArea, textWidth, type Box } from './labels.js';
+import { overlapArea, overlapScore, textWidth, type Box, type Obstacle } from './labels.js';
 
 export interface ZoneGeometry extends MapZone { hull: Point[]; padding: number; titleBox: Box }
 
@@ -53,5 +53,23 @@ export function stackCornerTitles(zones: ZoneGeometry[], corner: ReadonlySet<Zon
     if (!corner.has(zone)) return;
     const earlier = zones.slice(0, index).map(other => other.titleBox);
     while (earlier.some(box => overlapArea(box, zone.titleBox) > 0)) zone.titleBox = { ...zone.titleBox, y: zone.titleBox.y - zone.titleBox.h - 4 };
+  });
+}
+
+const MAX_RAISES = 12;
+
+/** Moves each title up by its height plus 4 while it touches a line, a marker or an earlier zone's title,
+ * so a line never crosses a zone's name (SW-353); a title that finds no clear place within MAX_RAISES
+ * steps stays where it started. `fixed` holds the obstacles that never move (segments, markers). */
+export function clearZoneTitles(zones: ZoneGeometry[], fixed: Obstacle[]): void {
+  zones.forEach((zone, index) => {
+    const others: Obstacle[] = [...fixed, ...zones.slice(0, index).map(other => other.titleBox)];
+    const start = zone.titleBox;
+    let box = start;
+    for (let step = 0; overlapScore(box, others) > 1e-8; step++) {
+      if (step === MAX_RAISES) { box = start; break; }
+      box = { ...box, y: box.y - box.h - 4 };
+    }
+    zone.titleBox = box;
   });
 }

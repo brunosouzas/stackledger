@@ -121,3 +121,4 @@ test('Label placement uses interchange count then reference and exact segment re
  expect(placeLabels([s('component:z',1),s('component:a',1),s('component:slack',3)],[]).map(l=>l.ref)).toEqual(['component:slack','component:a','component:z']);
  const outside={x:0,y:80,w:10,h:10},inside={x:45,y:45,w:10,h:10};expect(chooseLabel([outside,inside],[segmentObstacle([0,0],[100,100],7)])).toEqual(outside);
 });
+test('A qualified name breaks after its colon (SW-353)',()=>{expect(wrapLabel('engineering:reviewer')).toEqual(['engineering:','reviewer']);expect(wrapLabel('engineering:reviewer').join('')).toBe('engineering:reviewer');});

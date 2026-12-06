@@ -31,8 +31,9 @@ export const textWidth = (text: string): number =>
 
 const codePoints = (text: string): number => Array.from(text).length;
 
-/** Characters a long word may break after, as CSS breaks after a hyphen. */
-const BREAKS: ReadonlySet<string> = new Set(['-', '_', '.', '/']);
+/** Characters a long word may break after, as CSS breaks after a hyphen; the colon is the one of a
+ * qualified skills name (`plugin:name`). */
+const BREAKS: ReadonlySet<string> = new Set(['-', '_', '.', '/', ':']);
 
 /** A word longer than a row, in pieces of at most ROW_LENGTH code points: each piece ends after the
  * last break character that keeps it within the row, or after ROW_LENGTH code points when it has none. */
