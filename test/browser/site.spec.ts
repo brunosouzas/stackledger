@@ -67,9 +67,8 @@ async function crawl(page: Page, prefix: string): Promise<string[]> {
   return [...seen].sort();
 }
 
-test('Pages work under the policy and stay in the site (One site on one host)', async ({ page }) => {
+for (const prefix of ['/', '/catalogue/']) test(`Pages work under the policy and stay in ${prefix} (One site on one host, any path prefix)`, async ({ page }) => {
   test.setTimeout(120_000);
-  const prefix = '/';
   const watched = await watch(page, prefix);
   const paths = await crawl(page, prefix);
   // Map, list, journeys list, reports, 17 components, 14 licences and 7 journeys.

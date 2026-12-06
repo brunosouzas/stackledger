@@ -185,6 +185,21 @@ test('Only the publishable entries: the Northwind example publishes the site at 
   expect(readdirSync(join(run.temp, 'site'))).toContain('.stackledger-build');
 }, 240_000);
 
+test('Only the site is published: no full, staff, marker or staging entry, and spec.sites changes nothing', () => {
+  const plain = runSite(repository());
+  const withSites = runSite(repository(repo => writeFileSync(join(repo, 'catalog', 'stackledger.yaml'),
+    'apiVersion: stackledger/v1alpha1\nkind: Settings\nmetadata:\n  name: settings\nspec:\n  sites: [full]\n')));
+  expect(withSites.steps.filter(step => step.status !== 0)).toEqual([]);
+  for (const run of [plain, withSites]) {
+    const entries = publishedEntries(run);
+    expect(entries).not.toContain('full');
+    expect(entries).not.toContain('staff');
+    expect(entries).not.toContain('.stackledger-build');
+    expect(entries.filter(name => name.startsWith('.stackledger-tmp-'))).toEqual([]);
+  }
+  expect(publishedEntries(withSites)).toEqual(publishedEntries(plain));
+}, 240_000);
+
 test('Repository extras are not deployed: the deploy folder holds only site/ with the publishable entries', () => {
   const run = runSite(repository(repo => {
     mkdirSync(join(repo, 'functions'));

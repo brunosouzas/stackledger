@@ -71,7 +71,8 @@ function isFolder(path) {
 
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
-  const path = decodeURIComponent(url.pathname);
+  // The example is also served under /catalogue/, to prove that nothing depends on the site's own path prefix.
+  const path = decodeURIComponent(url.pathname).replace(/^\/catalogue(?=\/)/, '');
   // /extra/ is the small catalogue's site; everything else is the example's, at the root.
   const small = /^\/extra(\/|$)/.test(path);
   const top = small ? join(extra, 'out') : out;
@@ -81,7 +82,7 @@ const server = createServer((request, response) => {
     return;
   }
   if (isFolder(file) && !path.endsWith('/')) {
-    response.writeHead(301, { Location: `${path}/` }).end();
+    response.writeHead(301, { Location: `${url.pathname}/` }).end();
     return;
   }
   const target = isFolder(file) ? join(file, 'index.html') : file;

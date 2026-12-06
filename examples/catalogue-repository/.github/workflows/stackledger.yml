@@ -70,8 +70,12 @@ jobs:
         run: npx --yes "$STACKLEDGER" build catalog --out "$RUNNER_TEMP/site" --date "$BUILD_DATE"
       - name: Keep only what is published
         run: |
-          # The build folder holds the site and its marker file, and nothing else once the build
-          # has succeeded: hand on everything but the marker.
+          # Hand on the whole build folder but its marker file. A staging folder the build could not
+          # remove (a warning, exit 0) would hold the site's working copy: stop instead of uploading it.
+          if compgen -G "$RUNNER_TEMP/site/.stackledger-tmp-*" > /dev/null; then
+            echo "The build left a staging folder in the build folder; not publishing it" >&2
+            exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/handoff/site"
           cp -R "$RUNNER_TEMP/site/." "$RUNNER_TEMP/handoff/site/"
           rm "$RUNNER_TEMP/handoff/site/.stackledger-build"

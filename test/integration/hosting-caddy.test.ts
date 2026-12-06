@@ -137,6 +137,15 @@ describe.runIf(caddy)('Caddy in front of oauth2-proxy (examples/hosting/Caddyfil
     }
   });
 
+  test('Former staff paths and a double slash are not redirected', async () => {
+    const staff = await fetch(`${base}/staff/`, { headers: { 'X-Test-Session': 'reader' }, redirect: 'manual' });
+    expect(staff.status).toBe(404);
+    expect(staff.headers.get('location')).toBeNull();
+    const double = await fetch(`${base}/full//example.org/`, { headers: { 'X-Test-Session': 'reader' }, redirect: 'manual' });
+    const location = double.headers.get('location');
+    expect(location === null || new URL(location, base).origin === new URL(base).origin).toBe(true);
+  });
+
   test('Signed in without the readers group: every path answers 403', async () => {
     for (const session of ['nogroups', 'contractors', 'staff']) {
       for (const path of ['/', '/software/', '/renewals.ics', '/full/']) {

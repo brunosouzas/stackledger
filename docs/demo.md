@@ -9,7 +9,7 @@ It sits behind Cloudflare Access as described in [Hosting](hosting.md#one-site-o
 
 ## Rebuild and deploy
 
-The owner deploys by hand with the released package and the same handoff as the [pipeline template](../examples/catalogue-repository/): every entry of the build folder except its `.stackledger-build` marker is uploaded.
+The owner deploys by hand with the released package and the same handoff as the [pipeline template](../examples/catalogue-repository/): every entry of the build folder except its `.stackledger-build` marker is uploaded (and none if a `.stackledger-tmp-*` staging folder is left in it).
 
 The pinned release must be the first one with the one-site layout: with an older one the build writes `full/` and `staff/`, and the handoff below would upload both. Move the pin (and the template's) when that release is out.
 
@@ -32,6 +32,7 @@ The package is installed into a temporary folder because, inside this repository
   "$bin/stackledger" skills validate examples/northwind-skills
   "$bin/stackledger" build examples/northwind --out "$out/site" --date "$date" --skills examples/northwind-skills
   mkdir -p "$out/deploy/site"
+  ! compgen -G "$out/site/.stackledger-tmp-*" > /dev/null || { echo "The build left a staging folder" >&2; exit 1; }
   cp -R "$out/site/." "$out/deploy/site/" && rm "$out/deploy/site/.stackledger-build"
   cd "$out/deploy"
   WRANGLER_SEND_METRICS=false "$bin/wrangler" pages deploy site --project-name stackledger-demo --branch main \

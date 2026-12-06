@@ -54,7 +54,7 @@ What it does:
 
 ![How stackledger works: the catalogue in a private Git repository, GitHub Actions validates and builds it with stackledger from npm, and publishes the static site to Cloudflare Pages behind Cloudflare Access; discovery stays on your Mac](https://raw.githubusercontent.com/brunosouzas/stackledger/main/docs/images/how-it-works.svg)
 
-The diagram as Mermaid, and the personal and corporate modes: [docs/how-it-works.md](https://github.com/brunosouzas/stackledger/blob/main/docs/how-it-works.md).
+The diagram as Mermaid, and the one private site: [docs/how-it-works.md](https://github.com/brunosouzas/stackledger/blob/main/docs/how-it-works.md).
 
 1. **The catalogue lives in its own repository**, private when it holds real data. stackledger never holds your data. A company that already uses Backstage can point it at the same files. Why: [ADR 2](docs/adr/0002-catalogue-in-backstage-format-in-its-own-repository.md).
 2. **Lines are journeys, not categories.** A journey has an order; a category does not. Categories become zones. Why: [ADR 3](docs/adr/0003-lines-are-journeys.md).
@@ -182,7 +182,7 @@ The skills map is drawn from `stackledger-skills.yaml` at the top of a skills fo
 
 ## Catalogue format
 
-A catalogue is a folder of YAML files: Backstage `Component` documents for software, `Resource` documents with `spec.type: licence` for licences, plus `Line` journeys, one `MapLayout` with station positions and zones, and an optional `Settings` document that chooses the fields the staff view hides. The [format reference](docs/catalogue-format.md) describes every field, how references work, which problems are warnings, and how to share the folder with a Backstage instance. Keep real data in its own private repository; this example is fictitious. Save it as `catalogue.yaml` in an empty folder and run `validate` on that folder:
+A catalogue is a folder of YAML files: Backstage `Component` documents for software, `Resource` documents with `spec.type: licence` for licences, plus `Line` journeys, one `MapLayout` with station positions and zones, and an optional `Settings` document for the site's title, home page, colours and map. The [format reference](docs/catalogue-format.md) describes every field, how references work, which problems are warnings, and how to share the folder with a Backstage instance. Keep real data in its own private repository; this example is fictitious. Save it as `catalogue.yaml` in an empty folder and run `validate` on that folder:
 
 ```yaml
 apiVersion: backstage.io/v1alpha1

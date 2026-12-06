@@ -1,6 +1,6 @@
 # Hosting the catalogue
 
-A catalogue maps its owner's attack surface. The site shows everything, licences included, so it must be behind sign-in on **every address**, assets and calendar file included, and only people who may see everything may pass ([ADR 13](adr/0013-one-private-site-at-the-root.md)). Publish only the site's files after a successful build: every entry of the output folder except its `.stackledger-build` marker. Never serve the build folder while it is being built: staging files hold the whole catalogue ([site publication rules](site.md#publishing-the-output)).
+A catalogue maps its owner's attack surface. The site shows everything, licences included, so it must be behind sign-in on **every address**, assets and calendar file included, and only people who may see everything may pass ([ADR 13](adr/0013-one-private-site-at-the-root.md)). Publish only the site's files after a successful build: every entry of the output folder except its `.stackledger-build` marker and any `.stackledger-tmp-*` folder. Never serve the build folder while it is being built: staging files hold the whole catalogue ([site publication rules](site.md#publishing-the-output)).
 
 The [catalogue repository template](../examples/catalogue-repository/) checks and builds a separate catalogue repository and deploys it to Cloudflare Pages. Its README lists the secrets and variable. Protect the project before its first deployment. [How it works](how-it-works.md) draws the whole path.
 
@@ -93,7 +93,7 @@ oauth2-proxy \
 
 Configure the provider to return the `readers` group claim. Do not use e-mail domains as a replacement for authorisation: Caddy still checks the group. Use your provider's documented scopes (not all providers call the groups scope `groups`). oauth2-proxy must listen only on loopback or a private network reachable by Caddy, never publicly. Protect its client and cookie secrets in the host's secret store. The site's origin must not be reachable directly around Caddy.
 
-Copy the Caddyfile, replace `catalogue.example.org`, `127.0.0.1:4180` and `/srv/stackledger/publish`, and run Caddy with it. Caddy manages HTTPS for the configured domain. Deploy only the site's files into that root (everything in the build folder except `.stackledger-build`), never build in it. The example repeats the security headers from `_headers` and serves `.ics` as `text/calendar`.
+Copy the Caddyfile, replace `catalogue.example.org`, `127.0.0.1:4180` and `/srv/stackledger/publish`, and run Caddy with it. Caddy manages HTTPS for the configured domain. Deploy only the site's files into that root (everything in the build folder except `.stackledger-build` and any `.stackledger-tmp-*`), never build in it. The example repeats the security headers from `_headers` and serves `.ics` as `text/calendar`.
 
 Run the same anonymous checks as above, plus: sign in as a reader and as a signed-in identity outside `readers` (refused everywhere), send a client `X-Auth-Request-Groups: readers` header as that identity (still refused), and stop oauth2-proxy (every site request must fail with no content). The integration test does these with the real example Caddyfile and a small local stand-in for oauth2-proxy; it does not replace checking your identity provider's claims and network boundary.
 

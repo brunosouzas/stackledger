@@ -67,6 +67,8 @@ When a build says a staging folder `<out>/.stackledger-tmp-…` was kept, or ref
 4. Delete the staging folder: `rm -rf "<staging>"` (it removes symbolic links inside without following them).
 5. Run the build again.
 
+A staging folder kept by 0.10.1 or earlier has no `entries` file: it holds `site-full/`, `site-staff/`, `root/_headers`, `root/robots.txt`, `root/_redirects` and maybe `full-only`. For it, delete from `<out>` the entries that came from the failed build (`full`, `staff`, `_headers`, `robots.txt`, `_redirects`) unless their new version is still in `<staging>/` as named above, then do steps 3 to 5.
+
 After step 3, `<out>` holds the previous build byte for byte; the build tests follow these steps to prove it (`test/manual-restore.ts`).
 
 ## Pages

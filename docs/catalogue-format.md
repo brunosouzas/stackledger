@@ -180,9 +180,6 @@ kind: Settings
 metadata:
   name: settings
 spec:
-  views:
-    staff:
-      hide: [cost, currency, renewsOn, paidBy, vaultItem, note]
   site:
     title: Northwind software
     colors:

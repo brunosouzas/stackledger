@@ -44,8 +44,9 @@ catalogue.example.org {
 			@refused not header_regexp X-Auth-Request-Groups (^|,)\s*readers\s*(,|$)
 			respond @refused 403
 
-			# Old two-site addresses: /full and /full/<path> are now /<path>.
-			@old path_regexp old ^/full(?:/(.*))?$
+			# Old two-site addresses: /full and /full/<path> are now /<path>. A path that starts with a
+			# second slash does not match, so the target can never be //other-host.
+			@old path_regexp old ^/full(?:/([^/].*)?)?$
 			redir @old /{re.old.1} 301
 
 			# The same headers stackledger writes into _headers, which Caddy does not read.

@@ -34,7 +34,7 @@ The `site` job:
 1. scans the repository and its whole history for secrets with [gitleaks](https://github.com/gitleaks/gitleaks), a pinned release checked against its SHA-256; a finding fails the job;
 2. runs `stackledger validate catalog`: an error fails the job before the build, a warning does not;
 3. builds the site dated today in UTC, into a folder outside the repository;
-4. hands on the site: every entry of the build folder except its marker file `.stackledger-build` (the pages, `renewals.ics`, `_headers`, `robots.txt` and `_redirects`), with the build date.
+4. hands on the site: every entry of the build folder except its marker file `.stackledger-build` (the job stops if a `.stackledger-tmp-*` staging folder is left there) (the pages, `renewals.ics`, `_headers`, `robots.txt` and `_redirects`), with the build date.
 
 The `deploy` job runs on a fresh runner without a checkout. It installs wrangler with `--ignore-scripts` before any secret is present, then runs it from a folder that holds only the site. Each deployment is labelled with the commit and the build date, for example `stackledger 2026-10-21 <commit>`.
 
