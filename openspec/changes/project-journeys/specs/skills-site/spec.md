@@ -44,11 +44,15 @@ With a skill set, the page of a component that declares the annotation `stackled
 - **THEN** the page holds no raw control character and no element made from the name
 
 ### Requirement: Components following a journey
-On `/skill-map/`, under each journey in "Journeys and their stops", the page SHALL list the components that declare it, in the order of their names, each linked to its page, or say that no component follows it. The list SHALL come from the same computation as the component pages.
+On `/skill-map/`, under each journey in "Journeys and their stops", the page SHALL list the components that declare it, in the order of their names, each linked to its page, or say that no component follows it. The lists SHALL be there when at least one component declares a journey; a catalogue where none does shows no list, as before. The list SHALL come from the same computation as the component pages.
 
 #### Scenario: Followed by two components
 - **WHEN** `editor` and `forge` declare `change`
 - **THEN** under the journey `change` the page links `editor` and `forge`
+
+#### Scenario: Nobody declares journeys
+- **WHEN** no component of the catalogue declares any journey
+- **THEN** the page has no "Followed by" lines
 
 #### Scenario: Followed by nobody
 - **WHEN** no component declares `publish`

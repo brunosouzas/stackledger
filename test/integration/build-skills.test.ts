@@ -137,7 +137,23 @@ test.concurrent('Declared journeys: page, followers and report', async () => {
   expect(page(out, 'software/editor')).toContain('Skill journeys');
   expect(page(out, 'software/editor')).toContain('not drawn');
   expect(page(out, 'software/plain')).not.toContain('Skill journeys');
+  expect(page(out, 'software/forge')).toContain('Skill journeys');
   expect(page(out, 'skill-map')).toContain('Followed by');
+}, 180_000);
+
+test.concurrent('Hostile journey name', async () => {
+  const top = fresh('hostile');
+  const hostile = set(component('editor'), 'metadata.annotations', { 'stackledger/journeys': 'ship, <script>alert(1)</script>, gh\u001bost' });
+  const cat = writeFolder(join(top, 'cat'), { 'catalog-info.yaml': yaml(hostile, stops('ship', ['editor', 'editor'])),
+    'journeys/stackledger-skills.yaml': JOURNEY });
+  writeFolder(join(top, 'kit'), kitFiles());
+  const out = fresh('hostile-out');
+  const result = await build([cat, '--out', out, '--date', DATE, '--skills', join(top, 'kit'), '--skills', join(top, 'kit')]);
+  const html = page(out, 'software/editor');
+  expect(html).not.toContain('<script>alert');
+  expect(html).toContain('&lt;script&gt;');
+  expect(html).not.toContain('\u001b');
+  expect(result.stderr).not.toContain('\u001b');
 }, 180_000);
 
 test.concurrent('Declared journeys without a skill set', async () => {

@@ -49,6 +49,12 @@ test('Name that matches no journey, in another case, and one not drawn', async (
   expect(view.journeys.map(line => line.slug)).toEqual(['change']);
   expect(view.unknown).toEqual(['ghost', 'short', 'evil']);
 });
+test('Order follows the map, and names are cleaned before matching', async () => {
+  const data = await fixture();
+  const view = projectJourneys(data, ['integration', 'chan\u200bge', '\u200b', 'Change']);
+  expect(view.journeys.map(line => line.slug)).toEqual(['change', 'integration']);
+  expect(view.unknown).toEqual([]);
+});
 test('Components, followers and report lines', async () => {
   const data = await fixture();
   const out = withProjectJourneys(siteOf(['editor', 'forge', 'plain']), data, [component('editor', 'change, ghost'), component('forge', 'change'), component('plain')]);
@@ -72,7 +78,8 @@ test('No skill set', () => {
   const site = siteOf(['editor', 'forge']);
   const out = withProjectJourneys(site, undefined, [component('editor', 'change'), component('forge', 'change, publish')]);
   expect(out.site).toBe(site); expect(out.skills).toBeUndefined();
-  expect(out.notes).toHaveLength(1); expect(out.notes[0]).toContain('2 components');
+  expect(out.notes).toHaveLength(1); expect(out.notes[0]).toContain('2 components declare');
+  expect(withProjectJourneys(site, undefined, [component('editor', 'change')]).notes[0]).toContain('1 component declares');
 });
 test('Control character in a declared name never reaches a report line', async () => {
   const data = await fixture();

@@ -39,10 +39,14 @@ export function projectJourneys(skills: SkillsData, declared: readonly string[])
   const lines = skills.map.lines;
   const byName = new Map(lines.map(line => [lower(line.slug), line]));
   const marketOf = new Map(skills.items.map(item => [item.ref, item.plugin === undefined ? LOOSE_TITLE : item.marketplace ?? LOOSE_TITLE]));
-  const followed = new Set<string>(), unknown: string[] = [];
-  for (const name of declared) {
-    const line = byName.get(lower(name));
-    if (line) followed.add(line.ref); else unknown.push(cleanText(name));
+  const followed = new Set<string>(), unknown: string[] = [], seen = new Set<string>();
+  for (const raw of declared) {
+    // Clean before matching, so the name shown is the name matched; a name that is nothing but format characters is skipped.
+    const name = cleanText(raw), key = lower(name);
+    if (!name || seen.has(key)) continue;
+    seen.add(key);
+    const line = byName.get(key);
+    if (line) followed.add(line.ref); else unknown.push(name);
   }
   const journeys = lines.filter(line => followed.has(line.ref));
   const items = new Map<string, ItemLink>(), marketplaces = new Set<string>();
@@ -68,7 +72,7 @@ export function withProjectJourneys(site: SiteData, skills: SkillsData | undefin
     if (names.length) declared.set(component.metadata.name.toLowerCase(), { raw: component.metadata.name, names });
   }
   if (!declared.size) return { site, ...(skills ? { skills } : {}), notes: [] };
-  if (!skills) return { site, notes: [`Journeys: ${plural(declared.size, 'component')} declare journeys (stackledger/journeys) and no skills are read; add --skills or spec.skills.folders`] };
+  if (!skills) return { site, notes: [`Journeys: ${plural(declared.size, 'component')} ${declared.size === 1 ? 'declares' : 'declare'} journeys (stackledger/journeys) and no skills are read`] };
 
   const notes: string[] = [];
   const followers = new Map<string, Follower[]>();

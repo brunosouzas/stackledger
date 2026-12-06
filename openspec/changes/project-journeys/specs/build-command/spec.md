@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Declared journeys in the build report
-For each journey name that a component declares in `stackledger/journeys` and that matches no journey the skills map draws, the report SHALL hold one line naming the component and the name, control characters removed. When the build has no skill set and at least one component declares journeys, the report SHALL instead hold one line giving how many components declare journeys that nothing reads. These lines are notes: they never change the exit code and never stop the build.
+For each journey name that a component declares in `stackledger/journeys` and that matches no journey the skills map draws, the report SHALL hold one line naming the component and the name, control characters removed. When the build has no skill set and at least one component declares journeys, the report SHALL instead hold one line giving how many components declare journeys that nothing reads. These lines come after the skills lines of the report. They are notes: they never change the exit code and never stop the build.
 
 #### Scenario: Unknown journey
 - **WHEN** `editor` declares `change, ghost`, the set draws `change` and no `ghost`

@@ -16,6 +16,6 @@
 | Capability | Scenarios | Test |
 |---|---|---|
 | catalogue | Valid discovery annotations, Unknown discovery source, Empty identifier, Other annotations untouched, Journeys annotation, Empty journey name, Journey written twice, Several components follow one journey, Journeys on a licence | test/unit/annotations.test.ts (unit) |
-| skills-site | Skills and marketplaces of a project, Skill shared by two journeys, Items of two marketplaces, Loose skill, Name that matches no journey, Name in another case, No declaration, No skill set, Hostile journey name | test/unit/project-journeys.test.ts (unit), test/browser/site-skills.spec.ts (e2e) |
-| skills-site | Followed by two components, Followed by nobody | test/unit/project-journeys.test.ts (unit), test/browser/site-skills.spec.ts (e2e) |
+| skills-site | Skills and marketplaces of a project, Skill shared by two journeys, Order follows the map, Items of two marketplaces, Loose skill, Name that matches no journey, Name in another case, No declaration, No skill set, Hostile journey name | test/unit/project-journeys.test.ts (unit), test/browser/site-skills.spec.ts (e2e) |
+| skills-site | Followed by two components, Followed by nobody, Nobody declares journeys | test/unit/project-journeys.test.ts (unit), test/browser/site-skills.spec.ts (e2e) |
 | build-command | Unknown journey, Journey declared but not drawn, No skill set, Nothing declared, Control character in a name | test/unit/project-journeys.test.ts (unit), test/integration/build-skills.test.ts (integration) |
