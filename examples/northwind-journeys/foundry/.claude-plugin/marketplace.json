@@ -1,0 +1,18 @@
+{
+  "name": "northwind-foundry",
+  "owner": {
+    "name": "Northwind"
+  },
+  "plugins": [
+    {
+      "name": "engineering",
+      "source": "./plugins/engineering",
+      "description": "Fictitious engineering plugin."
+    },
+    {
+      "name": "release",
+      "source": "./plugins/release",
+      "description": "Fictitious release plugin."
+    }
+  ]
+}

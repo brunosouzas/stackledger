@@ -258,7 +258,7 @@ export async function readSkillSet(folders: string[], options: WalkOptions = {})
 
   // The map files are checked against the fixed set; their problems never remove an item.
   const items: SetItem[] = [...skills, ...agents].map(item => ({ name: item.name, plain: item.plain, kind: 'kind' in item ? item.kind : 'agent',
-    ...(item.plugin === undefined ? {} : { plugin: item.plugin }) }));
+    ...(item.plugin === undefined ? {} : { plugin: item.plugin, marketplace: item.marketplace ?? '' }) }));
   const map = await readSkillsMap(walked.mapFiles, items, problems);
   sortProblems(problems);
   // Every skill folder and agent file, and every SKILL.md and rules.md in a skill folder, by real path:

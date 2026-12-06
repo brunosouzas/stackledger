@@ -129,6 +129,10 @@ test('Empty list', () => { expect(errors(skills({ folders: [] }))).toMatchObject
 test('Too many folders', () => { expect(errors(skills({ folders: Array.from({ length: 21 }, (_, i) => `f${i}`) }))).toMatchObject([{ field: 'spec.skills.folders' }]); expect(check(skills({ folders: Array.from({ length: 20 }, (_, i) => `f${i}`) })).problems).toEqual([]); });
 test('Repeated folder', () => { expect(errors(skills({ folders: ['../kit', '../kit'] }))).toMatchObject([{ field: 'spec.skills.folders[1]' }]); expect(errors(skills({ folders: ['../kit', '../kit'] }))).toHaveLength(1); });
 test('Unknown skills field', () => { expect(errors(skills({ folder: ['../kit'] }))).toMatchObject([{ field: 'spec.skills.folder', message: 'Unlisted field' }]); });
+test('Map file path', () => { expect(check(skills({ map: 'journeys/stackledger-skills.yaml' })).problems).toEqual([]); expect(check(skills({ map: 'stackledger-skills.yaml', folders: ['../kit'] })).problems).toEqual([]); });
+test('Map file with another name', () => {
+  for (const value of ['journeys/lines.yaml', '/home/northwind/stackledger-skills.yaml', '~/stackledger-skills.yaml', 'my-stackledger-skills.yaml']) expect(errors(skills({ map: value })), value).toMatchObject([{ field: 'spec.skills.map' }]);
+});
 
 // catalogue, Map settings.
 const map = (value: unknown) => settings('settings', { map: value });

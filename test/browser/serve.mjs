@@ -57,6 +57,9 @@ for (const plugin of ['writing', 'review']) {
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(extra, 'catalogue'), '--out', join(extra, 'out'), '--date', '2027-06-01',
   '--skills', join(extra, 'kit'), '--skills', join(extra, 'market')], { stdio: 'inherit' });
 
+// The journeys example (skills-site, Skills map page): three marketplaces and a loose skill as zones, the map file named by the Settings; its site is served under /skills-journeys/.
+execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root, 'examples', 'northwind-journeys', 'catalogue'), '--out', join(base, 'journeys'), '--date', '2027-06-01'], { stdio: 'inherit' });
+
 /** `_headers` lines under `/*` as [name, value] pairs. */
 const headers = readFileSync(join(out, '_headers'), 'utf8').split('\n').slice(1).filter(Boolean)
   .map(line => {
@@ -78,10 +81,10 @@ const server = createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   // The example is also served under /catalogue/, to prove that nothing depends on the site's own path prefix.
   const path = decodeURIComponent(url.pathname).replace(/^\/catalogue(?=\/)/, '');
-  // /extra/ is the small catalogue's site; everything else is the example's, at the root.
-  const small = /^\/extra(\/|$)/.test(path);
-  const top = small ? join(extra, 'out') : out;
-  const file = normalize(join(top, small ? path.slice('/extra'.length) : path));
+  // /extra/ is the small catalogue's site and /skills-journeys/ the journeys example's; everything else is the example's, at the root.
+  const prefix = /^\/(extra|skills-journeys)(\/|$)/.exec(path)?.[1];
+  const top = prefix === 'extra' ? join(extra, 'out') : prefix ? join(base, 'journeys') : out;
+  const file = normalize(join(top, prefix ? path.slice(prefix.length + 1) : path));
   if (!file.startsWith(top) || file.includes(`${sep}.`)) {
     response.writeHead(404).end('Not found');
     return;

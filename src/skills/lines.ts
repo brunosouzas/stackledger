@@ -18,7 +18,7 @@ import { lineSchema, layoutSchema, name as nameSchema, type Line, type MapLayout
 import { scanSecrets } from '../secrets.js';
 import { schemaProblems } from '../validate.js';
 import { readBounded } from './read.js';
-import { ambiguousMessage, indexNames, resolveName } from './resolve.js';
+import { ambiguousMessage, indexNames, resolveName, type NameIndex, type Resolvable } from './resolve.js';
 
 export type ItemKind = 'skill' | 'playbook' | 'agent';
 export const ITEM_KINDS: readonly ItemKind[] = ['skill', 'playbook', 'agent'];
@@ -28,7 +28,7 @@ export interface SkillsMap {
   layout?: MapLayout;
 }
 /** What the checks need to know about one item of the set: its name (qualified for a plugin item), plain name, plugin and kind. */
-export interface SetItem { name: string; plain: string; plugin?: string; kind: ItemKind }
+export interface SetItem { name: string; plain: string; plugin?: string; marketplace?: string; kind: ItemKind }
 /** The items of a set, split into the namespaces a reference names: skills and playbooks, and agents. */
 export interface SetIndex { skills: ReturnType<typeof indexNames<SetItem>>; agents: ReturnType<typeof indexNames<SetItem>> }
 export function indexItems(items: readonly SetItem[]): SetIndex {
@@ -104,6 +104,7 @@ export function checkSkillsMap(sources: Source[], items: readonly SetItem[], pro
 
 function crossCheck(unique: Document[], items: readonly SetItem[], problems: Problem[]): void {
   const setIndex = indexItems(items);
+  const marketplaces = new Set(items.flatMap(item => item.marketplace ? [item.marketplace] : []));
   const add = (document: Document, path: FieldPath, message: string, severity: Problem['severity'] = 'error', key = false) => {
     problems.push(problem(document.source, path, message, severity, key));
   };
@@ -165,27 +166,69 @@ function crossCheck(unique: Document[], items: readonly SetItem[], problems: Pro
       const value = object(zone).name;
       if (typeof value !== 'string') return;
       const path: FieldPath = ['spec', 'zones', index, 'name'];
-      const hit = resolveName(setIndex.skills, value);
-      // Two spellings of one playbook are one zone.
-      const identity = hit && 'item' in hit ? hit.item.name : value;
+      const resolved = resolveZone(value, setIndex.skills, marketplaces);
+      // Two spellings of one zone are one zone.
+      const identity = 'zone' in resolved ? zoneIdentity(resolved.zone) : value;
       if (zones.has(identity)) { add(layout, path, 'Duplicate zone name'); return; }
       zones.add(identity);
-      if (hit && 'ambiguous' in hit) add(layout, path, ambiguousMessage('Playbook', value, hit.ambiguous));
-      else if (!hit || hit.item.kind !== 'playbook') add(layout, path, `Zone must name a playbook of the set; ${value} is not one`);
+      if ('error' in resolved) add(layout, path, resolved.error);
     });
   }
   for (const [ref, stop] of firstStops) if (!stations.has(ref)) add(stop.document, stop.path, 'No position; the map will place this item', 'warning');
   for (const [ref, station] of stations) if (!firstStops.has(ref)) add(station.document, station.path, 'No line stops here; the map will not show this item', 'warning', true);
 }
 
-/** The members of a playbook zone (skill-source, Playbook zones), as `kind:name` references: the playbook,
- * then what its `stackledger-skills` and `stackledger-agents` name in the set, as written. Only direct
- * relations: a playbook that loads another would otherwise take that one's whole zone. Empty when the
- * name is no playbook of the set. */
-export function zoneMembers(set: { skills: { name: string; plain?: string; plugin?: string; kind: 'skill' | 'playbook'; skills: string[]; agents: string[] }[]; agents: { name: string; plain?: string; plugin?: string }[] }, zone: string): string[] {
-  const hit = resolveName(indexNames(set.skills), zone);
-  const playbook = hit && 'item' in hit && hit.item.kind === 'playbook' ? hit.item : undefined;
-  if (!playbook) return [];
+/** What a zone of a skills layout is: a playbook, a marketplace or the items of no marketplace. */
+export type ZoneTarget = { kind: 'playbook' | 'marketplace'; name: string } | { kind: 'loose' };
+/** The zone a `spec.zones[].name` means (skill-source, Zones): `loose`, `playbook:<name>`, `marketplace:<name>`,
+ * or a plain name that is a playbook, else a marketplace; both, or neither, is an error message. */
+export function resolveZone(written: string, skills: NameIndex<Resolvable & { kind: ItemKind }>, marketplaces: ReadonlySet<string>): { zone: ZoneTarget } | { error: string } {
+  if (written === 'loose') return { zone: { kind: 'loose' } };
+  const explicit = /^(playbook|marketplace):(.+)$/s.exec(written);
+  const name = explicit ? explicit[2]! : written;
+  const playbook = (): { zone: ZoneTarget } | { error: string } | undefined => {
+    const hit = resolveName(skills, name);
+    // Only playbooks count: an ambiguous plain name of skills is no playbook, so a marketplace of that name still matches.
+    if (hit && 'ambiguous' in hit) {
+      const playbooks = hit.ambiguous.filter(item => item.kind === 'playbook');
+      if (playbooks.length > 1) return { error: ambiguousMessage('Playbook', name, playbooks) };
+      return playbooks.length ? { zone: { kind: 'playbook', name: playbooks[0]!.name } } : undefined;
+    }
+    return hit && hit.item.kind === 'playbook' ? { zone: { kind: 'playbook', name: hit.item.name } } : undefined;
+  };
+  const marketplace = (): { zone: ZoneTarget } | undefined => marketplaces.has(name) ? { zone: { kind: 'marketplace', name } } : undefined;
+  if (explicit) return (explicit[1] === 'playbook' ? playbook() : marketplace()) ?? { error: `No ${explicit[1]} named ${name} in the set` };
+  const first = playbook(), second = marketplace();
+  if (first && 'zone' in first && second) return { error: `Zone ${written} is both a playbook and a marketplace; write playbook:${written} or marketplace:${written}` };
+  return first ?? second ?? { error: `Zone must name a marketplace, a playbook of the set or loose; ${written} is not one` };
+}
+const zoneIdentity = (zone: ZoneTarget): string => zone.kind === 'loose' ? 'loose' : `${zone.kind}:${zone.name}`;
+
+type ZoneSet = { skills: { name: string; plain?: string; plugin?: string; marketplace?: string; kind: 'skill' | 'playbook'; skills: string[]; agents: string[] }[]; agents: { name: string; plain?: string; plugin?: string; marketplace?: string }[] };
+const zoneTarget = (set: ZoneSet, zone: string): ZoneTarget | undefined => {
+  const items = [...set.skills, ...set.agents];
+  const resolved = resolveZone(zone, indexNames(set.skills.map(skill => ({ ...skill, kind: skill.kind as ItemKind }))), new Set(items.flatMap(item => item.marketplace ? [item.marketplace] : [])));
+  return 'zone' in resolved ? resolved.zone : undefined;
+};
+/** The key of a zone in `data-zone` and in the map's zones: a playbook's page file name (as before), `marketplace--<name>`, or `loose`.
+ * Undefined when the zone names nothing in the set. */
+export function zoneKey(set: ZoneSet, zone: string, pageFileName: (name: string) => string): string | undefined {
+  const target = zoneTarget(set, zone);
+  if (!target) return;
+  return target.kind === 'loose' ? 'loose' : target.kind === 'marketplace' ? `marketplace--${target.name}` : pageFileName(target.name);
+}
+/** The members of a zone (skill-source, Zones), as `kind:name` references. A playbook: the playbook, then what its
+ * `stackledger-skills` and `stackledger-agents` name in the set, as written; only direct relations, since a playbook that
+ * loads another would otherwise take that one's whole zone. A marketplace: every skill, playbook and agent of its
+ * plugins. `loose`: every item of no plugin. Empty when the name is no zone of the set. */
+export function zoneMembers(set: ZoneSet, zone: string): string[] {
+  const target = zoneTarget(set, zone);
+  if (!target) return [];
+  if (target.kind !== 'playbook') {
+    const wanted = (item: { plugin?: string; marketplace?: string }) => target.kind === 'loose' ? item.plugin === undefined : item.marketplace === target.name;
+    return [...set.skills.filter(wanted).map(item => `${item.kind}:${item.name}`), ...set.agents.filter(wanted).map(item => `agent:${item.name}`)];
+  }
+  const playbook = set.skills.find(candidate => candidate.name === target.name)!;
   const members = [`playbook:${playbook.name}`];
   // The relations of a playbook already hold the names they resolved to (src/skills/source.ts).
   for (const name of playbook.skills) {

@@ -1,4 +1,4 @@
-/** `stackledger skills validate [folder...] [--json]` (skills-validate-command spec), and the dispatch
+/** `stackledger skills validate [folder...] [--map <file>] [--json]` (skills-validate-command spec), and the dispatch
  * of `stackledger skills map` to src/skills/map-command.ts (skills-map-command spec). Called by
  * src/cli.ts; run `node dist/cli.js skills validate /path/to/skills`.
  *
@@ -13,6 +13,7 @@
  * Text lines lose their control characters and JSON has U+007F–U+009F as `\u` escapes (src/control.ts),
  * because folder and file names come from outside and may hold ESC or U+009B. Only reads; no network.
  */
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { escapeJsonControls, withoutControls } from '../control.js';
 import { internal } from '../errors.js';
@@ -46,12 +47,12 @@ export async function skillsCommand(args: string[]): Promise<void> {
     return;
   }
   // An unknown option (named in parseArgs' message) is a usage error, thrown before anything is read.
-  const { values, positionals } = parseArgs({ args, strict: true, allowPositionals: true, options: { json: { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ args, strict: true, allowPositionals: true, options: { json: { type: 'boolean' }, map: { type: 'string' } } });
   const [, subcommand, ...folders] = positionals;
   if (subcommand === undefined) throw new Error(`A skills subcommand is required; expected ${SUBCOMMANDS.join(', ')}`);
   if (!SUBCOMMANDS.includes(subcommand)) throw new Error(`Unknown skills subcommand '${subcommand}'; expected ${SUBCOMMANDS.join(', ')}`);
   let set: SkillSet;
-  try { set = await readSkillSet(folders); } catch (error) {
+  try { set = await readSkillSet(folders, values.map === undefined ? {} : { mapFile: { path: values.map, absolute: resolve(values.map) } }); } catch (error) {
     if (error instanceof SkillsFolderError) throw new Error(error.message);
     throw internal('skills validate', error);
   }

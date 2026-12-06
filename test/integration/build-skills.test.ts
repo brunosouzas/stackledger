@@ -109,6 +109,39 @@ test.concurrent('Folders from the settings', async () => {
   expect(existsSync(join(out, 'skills', 'writer', 'index.html'))).toBe(true);
 }, 180_000);
 
+const JOURNEY = 'apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: ship\n  title: Ship a change\nspec:\n  color: "#E4002B"\n  stops: ["skill:writer", "agent:reviewer"]\n';
+const page = (out: string, path: string) => readFileSync(join(out, path, 'index.html'), 'utf8');
+
+test.concurrent('Journeys in the catalogue', async () => {
+  const top = fresh('journeys');
+  const cat = writeFolder(join(top, 'cat'), { ...catalogueFiles([settings('settings', { skills: { folders: ['../kit'], map: 'journeys/stackledger-skills.yaml' } })]), 'journeys/stackledger-skills.yaml': JOURNEY });
+  writeFolder(join(top, 'kit'), kitFiles());
+  const out = fresh('journeys-out');
+  const result = await build([cat, '--out', out, '--date', DATE]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(page(out, 'skill-map')).toContain('Ship a change');
+  expect(page(out, 'map')).not.toContain('Ship a change');
+}, 180_000);
+
+test.concurrent('Missing map file', async () => {
+  const top = fresh('missing-map');
+  const cat = writeFolder(join(top, 'cat'), catalogueFiles([settings('settings', { skills: { folders: ['../kit'], map: 'nowhere/stackledger-skills.yaml' } })]));
+  writeFolder(join(top, 'kit'), kitFiles());
+  const out = fresh('missing-map-out');
+  const result = await build([cat, '--out', out, '--date', DATE]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(result.stderr).toMatch(/Skill set: 1 error/);
+  expect(page(out, 'skill-map')).not.toContain('Ship a change');
+}, 180_000);
+
+test.concurrent('Map setting without folders', async () => {
+  const cat = writeFolder(fresh('map-only'), { ...catalogueFiles([settings('settings', { skills: { map: 'stackledger-skills.yaml' } })]), 'stackledger-skills.yaml': JOURNEY });
+  const out = fresh('map-only-out');
+  const result = await build([cat, '--out', out, '--date', DATE]);
+  expect(result.status, result.stderr).toBe(0);
+  expect(existsSync(join(out, 'skill-map'))).toBe(false);
+}, 180_000);
+
 test.concurrent('The option replaces the settings', async () => {
   const cat = writeFolder(fresh('replace'), catalogueFiles([settings('settings', { skills: { folders: ['../missing'] } })]));
   const out = fresh('replace-out');

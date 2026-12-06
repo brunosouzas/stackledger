@@ -8,11 +8,11 @@
  *   ASCII and unique per kind. Labels and titles carry the name, cleaned of control and format characters.
  * - The served lines and layout (src/skills/lines.ts) are resolved against the set again here: a stop or
  *   zone whose check failed simply names no item of its kind and is skipped, so nothing is drawn twice.
- * - Zones are the layout's playbook zones; a station joins every zone whose members hold its item.
+ * - Zones are the layout's zones (playbooks, marketplaces, loose); a station joins every zone whose members hold its item.
  */
 import { compareText } from '../identity.js';
 import type { MapLine, MapModel, MapStation, MapZone, Point } from '../map/model.js';
-import { splitReference, zoneMembers, type ItemKind } from './lines.js';
+import { splitReference, zoneKey, zoneMembers, type ItemKind } from './lines.js';
 import { pageFileName } from './mermaid.js';
 import { indexNames, resolveName } from './resolve.js';
 import type { SkillSet } from './source.js';
@@ -57,13 +57,13 @@ export function buildSkillsMapModel(set: Pick<SkillSet, 'skills' | 'agents' | 'm
     stops: line.spec.stops.flatMap(value => resolve(value) ?? []).filter((stop, index, stops) => index === 0 || stop !== stops[index - 1]),
   })).filter(line => line.stops.length >= 2);
 
-  // Playbook zones in declaration order, each keyed by its playbook's page file name.
+  // Zones in declaration order (playbook, marketplace or loose), keyed as zoneKey says.
   const zones: MapZone[] = [];
   const zoneOf = new Map<string, string[]>();
   for (const zone of set.map.layout?.spec.zones ?? []) {
     const members = zoneMembers(set, zone.name);
     if (!members.length) continue;
-    const key = pageFileName(members[0]!.slice('playbook:'.length));
+    const key = zoneKey(set, zone.name, pageFileName)!;
     if (zones.some(earlier => earlier.name === key)) continue;
     zones.push({ name: key, title: cleanText(zone.title) || cleanText(zone.name) || key, color: zone.color });
     for (const member of members) {

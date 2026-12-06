@@ -96,7 +96,7 @@ Kept by hand: update it in the pull request that adds, moves or removes a module
 | `site/` | Astro project shipped in the package; its pages read the site data only |
 | `src/mcp.ts` | Read-only MCP server |
 | `src/discovery/`, `discover-command.ts`, `drift*.ts`, `scaffold.ts` | Read the Mac, write the snapshot, compare, draft entries |
-| `src/skills/` | Read and check a skill set (`marketplace.ts` reads a plugin marketplace's manifest, `resolve.ts` resolves plain and `plugin:name` names), its map files, Mermaid pages and the skills metro model |
+| `src/skills/` | Read and check a skill set (`marketplace.ts` reads a plugin marketplace's manifest, `resolve.ts` resolves plain and `plugin:name` names, `lines.ts` reads the map files of journeys and resolves zones: marketplaces, `loose` and playbooks), its map files, Mermaid pages and the skills metro model |
 | `src/errors.ts`, `control.ts`, `stdout.ts` | Shared output handling |
 | `src/index.ts` | Library entry |
 | `scripts/` | Release steps, backdrop data and the repository art |
@@ -119,5 +119,5 @@ Status is in the [ADR index](adr/README.md).
 - [ADR 8](adr/0008-read-only-mcp-early-no-ai-in-the-core.md): a read-only MCP server and no AI model in the core.
 - [ADR 9](adr/0009-typescript-end-to-end.md): TypeScript end to end.
 - [ADR 10](adr/0010-agent-skills-are-a-second-ledger-read-from-their-folders.md): agent skills are a second ledger in the same tool.
-- [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md): plugin marketplaces are read (`skills-marketplaces`); its journeys and zones are planned. [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md): planned, not built; see the [roadmap](roadmap.md).
+- [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md): plugin marketplaces are read (`skills-marketplaces`), and the skills map's lines are journeys with marketplaces as zones (`skill-journeys`); project journeys are planned. [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md): planned, not built; see the [roadmap](roadmap.md).
 - [ADR 13](adr/0013-one-private-site-at-the-root.md): one private site at the root, built (the `staff` view stays in the code, deprecated).

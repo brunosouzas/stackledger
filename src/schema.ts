@@ -94,7 +94,10 @@ export const MAX_SKILLS_FOLDERS = 20;
 // must be relative: an absolute path, `~` (no shell expands it) or a drive would tie the catalogue to one machine.
 const relativeFolder = text.refine(value => !/^[/\\~]/.test(value) && !/^[A-Za-z]:/.test(value),
   'Path must be relative to the catalogue folder: no leading /, \\, ~ or drive letter');
+// The skills map file of a catalogue keeps the name the catalogue loader skips (skill-source, Skills map file).
+const skillsMapFile = relativeFolder.refine(value => /(^|\/)stackledger-skills\.yaml$/.test(value), 'File name must be stackledger-skills.yaml');
 const skillsSettings = z.strictObject({
+  map: skillsMapFile.optional(),
   folders: z.array(relativeFolder).min(1, 'Must list at least one folder').max(MAX_SKILLS_FOLDERS, `Must list at most ${MAX_SKILLS_FOLDERS} folders`)
     .superRefine((list, context) => list.forEach((value, index) => {
       if (list.indexOf(value) < index) context.addIssue({ code: 'custom', message: 'Folder is already listed', path: [index] });

@@ -205,3 +205,28 @@ test.describe('Skills map shown size', () => {
     expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(1);
   });
 });
+
+test.describe('Journeys and marketplace zones', () => {
+  const svg = (page: Page) => page.locator('[data-map] svg').first();
+  test.beforeEach(async ({ page }) => { await page.goto('/skills-journeys/skill-map/'); });
+  test('Filter label and options', async ({ page }) => {
+    await expect(page.locator('label.map-zone')).toContainText('Marketplace');
+    await expect(page.locator('[data-zone-filter] option').first()).toHaveText('All marketplaces');
+    expect(await page.locator('[data-zone-filter] option').allInnerTexts()).toEqual(['All marketplaces', 'Studio', 'Foundry', 'Integration', 'Loose skills']);
+    await expect(page.locator('.lead')).toContainText('journey');
+    await expect(page.locator('#stops')).toHaveText('Journeys and their stops');
+  });
+  test('Filter by a marketplace zone', async ({ page }) => {
+    // writing:draft is a Studio station only; engineering:spec is in Foundry only.
+    await page.locator('[data-zone-filter]').selectOption('marketplace--northwind-foundry');
+    await expect(svg(page).locator('g[data-ref="skill:writing--draft"]')).toHaveClass(/is-dimmed/);
+    await expect(svg(page).locator('g[data-ref="skill:engineering--spec"]')).not.toHaveClass(/is-dimmed/);
+    await page.locator('[data-zone-filter]').selectOption('marketplace--northwind-studio');
+    await expect(svg(page).locator('g[data-ref="skill:writing--draft"]')).not.toHaveClass(/is-dimmed/);
+    await expect(svg(page).locator('g[data-ref="skill:engineering--spec"]')).toHaveClass(/is-dimmed/);
+  });
+  test('Journeys as chips and a list', async ({ page }) => {
+    await expect(page.locator('[data-line]').filter({ hasText: 'Ship an integration change' }).first()).toBeVisible();
+    await expect(page.locator('#stops')).toBeVisible();
+  });
+});
