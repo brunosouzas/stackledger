@@ -7,7 +7,8 @@ import { readdir } from 'node:fs/promises';
 import { buildSkillsMapModel } from '../../src/skills/metro.js';
 import { readSkillSet } from '../../src/skills/source.js';
 import { buildMapModel } from '../../src/map/model.js';
-import { layoutMap } from '../../src/map/layout.js';
+import { layoutMap, pathObstacles } from '../../src/map/layout.js';
+import { clearZoneTitles } from '../../src/map/zones.js';
 import { renderSvg } from '../../src/map/svg.js';
 import { overlapArea, overlapScore, segmentObstacle } from '../../src/map/labels.js';
 import { themes, inkOf, inkBox } from '../../src/map/themes.js';
@@ -217,4 +218,27 @@ test('Corner title next to a placed title', () => {
     lines: [['publish', ['playbook:review', 'skill:writer', 'skill:editor']]], stations: { 'playbook:review': [0, 3], 'skill:writer': [0, 0], 'skill:editor': [2, 0] }, zones: ['release', 'review'] });
   const release = geometry.zones.find(zone => zone.name === 'release')!;
   expect(release.titleBox.y).toBe(-56);
+});
+test('A line never crosses a zone title (SW-353)', () => {
+  // The loose zone holds one skill under a journey: the line comes down to it right over the zone's corner title.
+  const fixture = memorySet({ skills: [['spec', 'skill'], ['notes', 'skill'], ['munit', 'skill']], lines: [['integration', ['skill:spec', 'skill:notes', 'skill:munit']]],
+    stations: { 'skill:spec': [0, 4], 'skill:notes': [0, 6], 'skill:munit': [4, 6] }, zones: ['loose'] });
+  for (const item of [fixture.skills[0]!, fixture.skills[2]!]) Object.assign(item, { plugin: 'forge', marketplace: 'forge' });
+  const geometry = layoutMap(buildSkillsMapModel(fixture), themes.light.lineWidth, inkOf(themes.light));
+  const zone = geometry.zones.find(item => item.name === 'loose')!;
+  const title = zone.titleBox;
+  const ink = inkOf(themes.light);
+  for (const line of geometry.lines) for (const obstacle of pathObstacles(line.path, themes.light.lineWidth + ink.casing)) expect(overlapScore(title, [obstacle])).toBe(0);
+  for (const station of geometry.stations) expect(overlapArea(title, station.marker.box)).toBe(0);
+  for (const badge of geometry.badges) expect(overlapArea(title, badge.box)).toBe(0);
+  // Still next to its own zone: not further than 100 units from the area's top or bottom edge.
+  const ys = zone.hull.map(point => point[1]);
+  expect(Math.min(Math.abs(title.y + title.h - (Math.min(...ys) - zone.padding)), Math.abs(title.y - (Math.max(...ys) + zone.padding)))).toBeLessThan(100);
+});
+test('A zone title with no clear place stays where it started (SW-353)', () => {
+  const zone = { name: 'loose', title: 'Loose', color: '#808080', hull: [[0, 0]] as [number, number][], padding: 32, titleBox: { x: -24, y: -56, w: 40, h: 17 } };
+  clearZoneTitles([zone], [{ x: -1000, y: -1000, w: 2000, h: 2000 }]);
+  expect(zone.titleBox).toEqual({ x: -24, y: -56, w: 40, h: 17 });
+  clearZoneTitles([zone], [{ x: -24, y: -56, w: 40, h: 17 }]);
+  expect(zone.titleBox.y).toBe(-56 - 21);
 });

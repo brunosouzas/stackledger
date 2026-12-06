@@ -3,10 +3,11 @@
  * Zone title boxes are layout obstacles; zones without drawn members are omitted.
  * Software zones are matched by their lower-cased name and never share a station; skills zones are
  * zone keys (playbook page file names, `marketplace--<name>`, `loose`) and may share stations: layout.ts moves the title of a zone whose playbook
- * is drawn next to that station, then stackCornerTitles moves the other titles up until clear.
+ * is drawn next to that station, then stackCornerTitles moves the other titles up until clear; clearZoneTitles
+ * then keeps them off lines and markers (layout.ts calls it before the labels and again for the corner titles).
  */
 import type { MapModel, Point, MapZone } from './model.js';
-import { overlapArea, textWidth, type Box } from './labels.js';
+import { overlapArea, overlapScore, textWidth, type Box, type Obstacle } from './labels.js';
 
 export interface ZoneGeometry extends MapZone { hull: Point[]; padding: number; titleBox: Box }
 
@@ -53,5 +54,29 @@ export function stackCornerTitles(zones: ZoneGeometry[], corner: ReadonlySet<Zon
     if (!corner.has(zone)) return;
     const earlier = zones.slice(0, index).map(other => other.titleBox);
     while (earlier.some(box => overlapArea(box, zone.titleBox) > 0)) zone.titleBox = { ...zone.titleBox, y: zone.titleBox.y - zone.titleBox.h - 4 };
+  });
+}
+
+const MAX_RAISES = 12;
+
+/** Skills maps (SW-353): a title that touches a line, a marker or an earlier zone's title moves to the
+ * first clear place of: one or two steps up (its height plus 4), just below the zone's area, then further
+ * up, so it stays next to its own zone when it can. A title with no clear place stays where it started.
+ * `fixed` holds the obstacles that never move (segments, markers, badges); `only` limits the zones moved. */
+export function clearZoneTitles(zones: ZoneGeometry[], fixed: Obstacle[], only?: ReadonlySet<ZoneGeometry>): void {
+  zones.forEach((zone, index) => {
+    if (only && !only.has(zone)) return;
+    const others: Obstacle[] = [...fixed, ...zones.slice(0, index).map(other => other.titleBox)];
+    const start = zone.titleBox;
+    const step = start.h + 4;
+    const hullBottom = Math.max(...zone.hull.map(point => point[1])) + zone.padding + 4;
+    const candidates: Box[] = [
+      start,
+      { ...start, y: start.y - step },
+      { ...start, y: start.y - 2 * step },
+      { ...start, y: hullBottom },
+      ...Array.from({ length: MAX_RAISES - 2 }, (_, i) => ({ ...start, y: start.y - (i + 3) * step })),
+    ];
+    zone.titleBox = candidates.find(box => overlapScore(box, others) <= 1e-8) ?? start;
   });
 }

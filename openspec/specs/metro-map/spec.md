@@ -208,6 +208,17 @@ Each zone declared in the served `MapLayout` with at least one drawn station SHA
 - **WHEN** zone `finance` has one drawn station
 - **THEN** its area is a circle of radius 32 around that station, as `zone` draws a one-point hull
 
+### Requirement: Zone titles clear of lines
+On a skills map, a zone's title SHALL NOT touch a line, a station marker, a terminal badge or an earlier zone's title. A title that does moves to the first clear place of one or two steps up (its height plus 4), just below the zone's area, then up to twelve steps; with none clear it stays where it started. A title next to its playbook keeps its place. Software maps are unchanged.
+
+#### Scenario: A line over a zone title
+- **WHEN** a line comes down to the only station of a zone, right over the zone's corner title
+- **THEN** no line, marker or badge touches the title, and the title is within 100 units of its zone's area
+
+#### Scenario: No clear place
+- **WHEN** every place a title may move to is touched
+- **THEN** the title stays where it started
+
 ### Requirement: Legend
 A software map SHALL have a legend listing every drawn line in line order with its badge, colour and title (or name), followed by a fixed set of symbols per view: interchange, licence, licence to buy and suggested position in both views, and renewal within 30 days in `full` only.
 
@@ -462,11 +473,15 @@ For the same catalogue, view, theme and map date, the software map SHALL place e
 - **THEN** every label and terminal badge is where 0.2.0 places it, except a label 0.2.0 cut and one moved by a round bend
 
 ### Requirement: Label word breaks
-A word longer than 18 code points SHALL start a new row and break, again and again, after its last `-`, `_`, `.` or `/` that keeps the row within 18 code points, or after 18 code points when there is none. Its last piece SHALL continue the row as a word, so the next words may join it.
+A word longer than 18 code points SHALL start a new row and break, again and again, after its last `-`, `_`, `.`, `/` or `:` that keeps the row within 18 code points, or after 18 code points when there is none. Its last piece SHALL continue the row as a word, so the next words may join it.
 
 #### Scenario: Long hyphenated name
 - **WHEN** a label text is `openspec-archive-change`
 - **THEN** its rows are `openspec-archive-` and `change`
+
+#### Scenario: Qualified name
+- **WHEN** a label text is `engineering:reviewer`
+- **THEN** its rows are `engineering:` and `reviewer`
 
 #### Scenario: Long word after other words
 - **WHEN** a label text is `Run openspec-archive-change now`
