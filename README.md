@@ -87,6 +87,18 @@ stackledger does not call any AI model. Instead, a read-only [MCP](https://model
 
 - [docs/mcp.md](docs/mcp.md): the tools, the views, and configuration for Claude Code, Codex and Hermes.
 - [skills/stackledger/SKILL.md](skills/stackledger/SKILL.md): an agent skill for maintaining a catalogue (add an item, link a licence, add a line, place a station, run `validate`).
+- [skills/stackledger-skill-sets/SKILL.md](skills/stackledger-skill-sets/SKILL.md): an agent skill for checking and mapping a set of agent skills (`skills validate`, `skills map`, CI).
+
+### Install the skills as a Claude Code plugin
+
+This repository is also a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) with one plugin, `stackledger`, whose two skills are the ones above. It needs Claude Code 2.1.275 or later:
+
+```sh
+claude plugin marketplace add brunosouzas/stackledger
+claude plugin install stackledger@stackledger
+```
+
+Or inside a session: `/plugin marketplace add brunosouzas/stackledger`, then `/plugin install stackledger@stackledger`. The plugin is the repository root, so Claude Code copies the whole repository into its plugin cache; the skills link to files in `docs/`. The plugin files are not part of the npm package (`files` in `package.json` lists `skills` but not `.claude-plugin/`), and a test (`test/integration/plugin-manifest.test.ts`) keeps both manifests valid and the set passing `stackledger skills validate .`. The plugin has no version of its own: it follows the repository's default branch.
 
 ## Usage
 
