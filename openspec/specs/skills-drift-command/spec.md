@@ -1,7 +1,7 @@
 # skills-drift-command Specification
 
 ## Purpose
-TBD - created by archiving change skills-drift. Update Purpose after archive.
+Defines `stackledger skills drift`, the command that compares the Claude Code plugins installed on this machine with the marketplace clones Claude Code keeps beside them, and prints each plugin's installed version, the declared version and a status. It only reads files: no program, no network, no write.
 
 ## Requirements
 
