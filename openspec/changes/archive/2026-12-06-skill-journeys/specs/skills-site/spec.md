@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Skills map page
-`/skill-map/` SHALL show the skills map of the set in the page theme, with zoom, pan, reset, line highlight and, when a zone is drawn, the zone filter as on the software map page, reading `data-zone` as a space-separated list. The filter SHALL be labelled Marketplace when every zone is a marketplace or loose, Playbook when every zone is a playbook, and Zone otherwise. The lead SHALL say that a line is a journey, and the list of lines and their stops SHALL follow the map as its text alternative. Each station SHALL be a link to its item page.
+`/skill-map/` SHALL show the skills map in the page theme, with zoom, pan, reset, line highlight and, when a zone is drawn, the zone filter of the software map page, reading `data-zone` as a space-separated list. The filter SHALL read Marketplace (all zones marketplaces or loose), Playbook (all playbooks) or Zone. The lead SHALL say a line is a journey; the lines and their stops SHALL follow as links. Each station SHALL link to its item page.
 
 #### Scenario: Station link
 - **WHEN** the reader clicks station `skill:writer`, or focuses it and presses Enter
