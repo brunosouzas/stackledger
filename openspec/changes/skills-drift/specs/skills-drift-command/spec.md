@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Command and options
-`stackledger skills drift [--claude-dir <folder>] [--format text|json]` SHALL compare the Claude Code plugins installed on this machine with the marketplaces they come from. The Claude folder is `--claude-dir`, else `CLAUDE_CONFIG_DIR`, else `~/.claude`. The format is `text` by default. A usage problem (an unknown option or format, a positional argument, an empty `--claude-dir`), a Claude folder that is not found and an `installed_plugins.json` that is not found SHALL exit 2 with a fixed message and the usage, with stdout empty. `--help` prints the usage.
+`stackledger skills drift [--claude-dir <folder>] [--format text|json]` SHALL compare the Claude Code plugins installed on this machine with their marketplaces. The folder is `--claude-dir`, else `CLAUDE_CONFIG_DIR`, else `~/.claude`; the format is `text` by default. A usage problem, a missing Claude folder or a missing `installed_plugins.json` SHALL exit 2 with a fixed message and the usage, stdout empty.
 
 #### Scenario: Default folder
 - **WHEN** `CLAUDE_CONFIG_DIR` names a folder with installed plugins and `--claude-dir` is absent
@@ -28,7 +28,7 @@
 - **THEN** the exit code is 2
 
 ### Requirement: Reading installed plugins
-The command SHALL read `<claude-dir>/plugins/installed_plugins.json`: an object whose `plugins` member maps `plugin@marketplace` to one install or a list of installs, each with a string `version` and optionally a string `scope`. Both layouts of Claude Code (a single object per key and a list per key) SHALL be accepted. The key splits at its last `@`; a plugin name or marketplace name that is not lowercase letters and digits with single hyphens, a key without `@` and an install without a string version SHALL be skipped with a warning naming the key, and the other entries SHALL still be compared. A file that is not JSON, not an object, over 1 MiB or not a regular file SHALL exit 2 with a fixed message. At most 1000 installs are read; the excess SHALL be counted in a warning.
+The command SHALL read `plugins/installed_plugins.json` of the Claude folder: `plugins` maps `plugin@marketplace` to one install or a list, each with a string `version` and an optional `scope` (default `user`). A key that is not `plugin@marketplace` with lowercase names, or an install without a version, SHALL be skipped with a warning naming it. An unusable file (not JSON, over 1 MiB, not a regular file) SHALL exit 2 with a fixed message. At most 1000 installs are read.
 
 #### Scenario: List of installs
 - **WHEN** a key holds two installs, scopes `user` and `project`
@@ -51,7 +51,7 @@ The command SHALL read `<claude-dir>/plugins/installed_plugins.json`: an object 
 - **THEN** the exit code is 2 and the message does not show the file's content
 
 ### Requirement: Reading the marketplace clones
-For each marketplace of an installed plugin the command SHALL find its clone from `<claude-dir>/plugins/known_marketplaces.json` (the entry's `installLocation`, else `<claude-dir>/plugins/marketplaces/<name>`) and read `.claude-plugin/marketplace.json` there. The clone's real path SHALL be inside the real path of `<claude-dir>/plugins`, else the marketplace is not read. For each listed plugin whose `source` is a folder of the marketplace, the version SHALL be the `version` of that plugin's `.claude-plugin/plugin.json`, else the `version` of the marketplace entry; a plugin with a remote source has the entry's `version` only. Nothing is fetched and no program runs.
+For each marketplace of an installed plugin the command SHALL read its clone: the `installLocation` of `known_marketplaces.json`, else `plugins/marketplaces/<name>`. Every path read (clone, manifests, plugin folders) SHALL have a real path inside the real path of `plugins/`, else it is not read. A plugin's version is its `plugin.json` `version`, else its marketplace entry's `version`. Nothing is fetched.
 
 #### Scenario: Version from the plugin manifest
 - **WHEN** a plugin's `plugin.json` says `1.4.0` and the marketplace entry says `1.3.0`
@@ -74,7 +74,7 @@ For each marketplace of an installed plugin the command SHALL find its clone fro
 - **THEN** its `plugin.json` is not read and the entry's version, if any, is used
 
 ### Requirement: Statuses
-Each installed plugin SHALL get exactly one status. `current`: the installed and the declared version are equal. `behind` and `ahead`: both are `major.minor.patch` versions (an optional `-pre-release` sorts below its release and `+build` is ignored) and the installed one is lower or higher. `different`: they differ and are not both so. `unversioned`: the marketplace lists the plugin and declares no version. `unlisted`: the marketplace is read and does not list the plugin. `marketplace-missing`: the marketplace has no entry in `known_marketplaces.json` or no `marketplace.json` in its clone. `marketplace-unreadable`: the clone or its manifest cannot be read, or is outside the plugins folder. Plugins a read marketplace lists that have no install SHALL be counted as `available`.
+Each installed plugin SHALL get one status: `current` (equal versions), `behind` or `ahead` (both `major.minor.patch`, pre-release below its release, build ignored), `different` (unequal, not both so), `unversioned` (listed, no version), `unlisted` (marketplace read, plugin not listed), `marketplace-missing` (not added or no clone) or `marketplace-unreadable`. Listed plugins with no install SHALL be counted as `available`.
 
 #### Scenario: Current
 - **WHEN** both versions are `1.2.0`
@@ -121,7 +121,7 @@ Each installed plugin SHALL get exactly one status. `current`: the installed and
 - **THEN** it is counted as available and listed in the JSON output, and is not a row of the comparison
 
 ### Requirement: Output
-Text output SHALL be one line per install, sorted by marketplace, plugin and scope: `<plugin>@<marketplace> <scope> <installed> -> <declared|-> <status>`, then a counts line `plugins: N, current: N, behind: N, ahead: N, different: N, unversioned: N, unlisted: N, marketplace-missing: N, marketplace-unreadable: N, available: N`. JSON output SHALL be one object with `plugins` (the rows with `plugin`, `marketplace`, `scope`, `installed`, `declared`, `status`), `available` (`plugin`, `marketplace`, `declared`), `warnings` and `summary`, with U+007F to U+009F written as `\u` escapes. Names, versions and scopes SHALL lose control characters in text. The exit code SHALL be 0 whenever the comparison was made, whatever the statuses. Warnings go on stderr, one line each.
+Text output SHALL be one line per install, sorted by marketplace, plugin and scope, `<plugin>@<marketplace> <scope> <installed> -> <declared|-> <status>`, then a counts line. JSON SHALL be one object with `plugins`, `available`, `warnings` and `summary`, U+007F to U+009F escaped. Control and format characters SHALL be removed from text. The exit code SHALL be 0 whenever the comparison was made. Warnings go on stderr, one line each, at most 50.
 
 #### Scenario: Text lines
 - **WHEN** two plugins are installed
