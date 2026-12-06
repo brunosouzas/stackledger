@@ -14,6 +14,11 @@ export function getStaticPaths() {
 const { page } = Astro.props;
 const root = rootFor(Astro.url.pathname);
 const near = page.neighbourhood;
+// The per-project view of the skills (project-journeys): present only when the component declares journeys and skills are read.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const skillJourneys = (page as any).skillJourneys as
+  | { journeys: { ref: string; title: string; badgeSvg: string }[]; skills: { ref: string; name: string; kind: string; href: string }[]; marketplaces: string[]; unknown: string[] }
+  | undefined;
 ---
 
 <Base title={page.title} current="software" exact={false}>
@@ -67,6 +72,51 @@ const near = page.neighbourhood;
         }
       </section>
     </div>
+
+    {
+      skillJourneys && (
+        <section aria-labelledby="skill-journeys" data-skill-journeys>
+          <h2 id="skill-journeys">Skill journeys</h2>
+          <p class="muted">The kinds of work this project follows, and the skills and marketplaces they pass through.</p>
+          <ul class="line-chips" data-journeys>
+            {skillJourneys.journeys.map((line) => (
+              <li><a class="btn" href={href(root, 'skill-map/')}><span class="badge" set:html={line.badgeSvg} />{line.title}</a></li>
+            ))}
+            {skillJourneys.unknown.map((name) => (
+              <li><span class="muted"><code>{name}</code> (not drawn)</span></li>
+            ))}
+          </ul>
+          <div class="columns">
+            <div>
+              <h3>Marketplaces</h3>
+              {
+                skillJourneys.marketplaces.length === 0 ? (
+                  <p>None.</p>
+                ) : (
+                  <ul class="plain-list" data-marketplaces>
+                    {skillJourneys.marketplaces.map((name) => <li>{name}</li>)}
+                  </ul>
+                )
+              }
+            </div>
+            <div>
+              <h3>Skills and agents</h3>
+              {
+                skillJourneys.skills.length === 0 ? (
+                  <p>None.</p>
+                ) : (
+                  <ul class="plain-list" data-skills>
+                    {skillJourneys.skills.map((item) => (
+                      <li><a href={href(root, item.href)}>{item.name}</a> <span class="muted">({item.kind})</span></li>
+                    ))}
+                  </ul>
+                )
+              }
+            </div>
+          </div>
+        </section>
+      )
+    }
 
     <section aria-labelledby="licences">
       <h2 id="licences">Licences</h2>

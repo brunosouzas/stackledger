@@ -1,6 +1,6 @@
 # Agent skills
 
-> **Partly planned:** [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md) also adds projects that declare the journeys they follow (change `project-journeys`); that is not built. Reading plugin marketplaces (`skills-marketplaces`) and the journeys and marketplace zones of the skills map (`skill-journeys`) are: see [Plugin marketplaces](#plugin-marketplaces) and [The skills map file](#the-skills-map-file).
+> [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md) is built: reading plugin marketplaces (`skills-marketplaces`), the journeys and marketplace zones of the skills map (`skill-journeys`) and the projects that declare the journeys they follow (`project-journeys`). See [Plugin marketplaces](#plugin-marketplaces), [The skills map file](#the-skills-map-file) and [Projects and their journeys](#projects-and-their-journeys).
 
 `stackledger skills validate` checks a set of agent skills, playbooks, agents and rules kept in folders: what one agent would see. It reports problems in the same line format as `stackledger validate`, so a person can run it on their own folders and a team can run it in CI on every pull request. It only reads files: it writes nothing, makes no network call and fixes nothing.
 
@@ -332,11 +332,33 @@ A plain name is a playbook when one matches, else a marketplace; a name that is 
 | Page | Path | Shows |
 | --- | --- | --- |
 | Skills | `/skills/` | The counts, and every skill, playbook and agent with its kind, description and number of rules; search and a kind filter |
-| Skill map | `/skill-map/` | The skills metro map, sized as the software map (never larger than drawn, so both show the same line thickness on a wide screen), with zoom, pan, journey highlight and a zone filter (Marketplace, Playbook, or Zone when both are drawn; a station in two zones stays lit for both), then each journey's stops as links. A skill or playbook with rules shows their number on its station (`99+` above 99), explained in the legend as "Number of rules"; the rules themselves are on the item's page and in `/rules/` |
+| Skill map | `/skill-map/` | The skills metro map, sized as the software map (never larger than drawn, so both show the same line thickness on a wide screen), with zoom, pan, journey highlight and a zone filter (Marketplace, Playbook, or Zone when both are drawn; a station in two zones stays lit for both), then each journey's stops as links, and the components that follow it (see [Projects and their journeys](#projects-and-their-journeys)). A skill or playbook with rules shows their number on its station (`99+` above 99), explained in the legend as "Number of rules"; the rules themselves are on the item's page and in `/rules/` |
 | Rules | `/rules/` | Every rule with its ID, text, group and the skill or playbook that defines it; search |
+| Component | `/software/<name>/` | With a skill set and a `stackledger/journeys` annotation, the **Skill journeys** section: see [Projects and their journeys](#projects-and-their-journeys) |
 | Skill, playbook, agent | `/skills/<file>/`, `/playbooks/<file>/`, `/agents/<file>/` | Name, kind, description, a diagram of what brings it in and what it brings in, the same as lists, "Reached through", the journeys that stop at it, its rules and its source files |
 
 `<file>` is the page name `skills map` uses, so `writer` is `/skills/writer/` and `Writer` is `/skills/_577269746572/`. Descriptions are shown on one line, cut at 1,024 characters; the body of `SKILL.md` is not published. Source files are shown as their path below the skills folder, never as an absolute path.
+
+### Projects and their journeys
+
+A project of the catalogue says which journeys it follows, never which skills it uses ([ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md)). Add the annotation `stackledger/journeys` to the component: a list of journey names separated by commas, spaces ignored. A name is the `metadata.name` of a `Line` of the skills map file (not its title), compared ignoring ASCII case.
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: northwind-orders
+  annotations:
+    stackledger/journeys: integration, change
+```
+
+`stackledger build` with a skill set computes the rest from the journeys, so nothing per skill is kept by hand and nothing goes stale when a journey gains a stop:
+
+- The component's page gets **Skill journeys**: the declared journeys the skills map draws, in the map's line order; the skills and agents on them, each once, in order of first appearance; and the marketplaces they come from, each once (the items of a loose folder are listed as Loose skills). A name that matches no drawn journey is listed as text, marked "not drawn".
+- `/skill-map/` lists, under each journey, the components that follow it.
+- The build report names every declared journey that matches no drawn journey (`Journey "ghost" of component editor matches no journey the skills map draws`), or, without a skill set, says how many components declare journeys that nothing reads. These are notes: the build never fails for them.
+
+`stackledger validate` accepts the key and warns about an empty name (`change,,publish`) and a name written twice (`change, Change`). It cannot check the names against the journeys, because the skills map file is read only with a skill set. Only a component can follow journeys; the annotation on a licence is not read. The worked example is [`examples/northwind-journeys/`](../examples/northwind-journeys/): its three components follow journeys, so their pages show the skills and marketplaces each passes through.
 
 ### In CI
 

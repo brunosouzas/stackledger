@@ -8,7 +8,7 @@ export { reference, type Reference } from './identity.js';
 import { isMap, isScalar, type Node } from 'yaml';
 import { name, schemas, type Entity, type Component, type Licence, type Line, type MapLayout, type Settings } from './schema.js';
 import { scanSecrets } from './secrets.js';
-import { ANNOTATION_KEYS, ANNOTATION_PREFIX, annotationSource, identifiers, normaliseId } from './discovery/annotations.js';
+import { ALLOWED_KEYS, ANNOTATION_PREFIX, JOURNEYS_KEY, annotationSource, declaredJourneys, identifiers, normaliseId } from './discovery/annotations.js';
 import { compareText, loadFolder, problem, resolveNode, sourceNode, type Source, type Problem, type FieldPath, type Loaded } from './source.js';
 export interface Summary { files: number; documents: number; ignored: number; errors: number; warnings: number }
 export interface Result { problems: Problem[]; summary: Summary }
@@ -248,8 +248,14 @@ function discoveryAnnotations(unique: Identified[], problems: Problem[]): void {
     for (const [key, value] of Object.entries(annotations)) {
       if (!key.startsWith(ANNOTATION_PREFIX)) continue;
       const path: FieldPath = ['metadata', 'annotations', key];
+      if (key === JOURNEYS_KEY) {
+        const journeys = declaredJourneys(annotations);
+        if (journeys.empty) problems.push(problem(entity.source, path, 'Empty journey name in the list', 'warning'));
+        if (journeys.repeated) problems.push(problem(entity.source, path, 'A journey name is written twice in the list', 'warning'));
+        continue;
+      }
       const source = annotationSource(key);
-      if (!source) { problems.push(problem(entity.source, path, `Unknown discovery annotation; allowed keys: ${ANNOTATION_KEYS.join(', ')}`, 'warning', true)); continue; }
+      if (!source) { problems.push(problem(entity.source, path, `Unknown discovery annotation; allowed keys: ${ALLOWED_KEYS.join(', ')}`, 'warning', true)); continue; }
       const { ids, empty } = identifiers(value);
       if (empty) problems.push(problem(entity.source, path, 'Empty identifier in the list', 'warning'));
       for (const id of new Set(ids.map(id => normaliseId(source, id)))) {

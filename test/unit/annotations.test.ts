@@ -3,7 +3,7 @@
  * unknown keys, empty identifiers and identifiers claimed by two components. Fictitious Northwind data.
  */
 import { test, expect } from 'vitest';
-import { component, check, set } from './helpers.js';
+import { component, check, licence, set } from './helpers.js';
 import { identifiers, sameIdentifier } from '../../src/discovery/annotations.js';
 
 const annotated = (name: string, annotations: Record<string, string>) => set(component(name), 'metadata.annotations', annotations);
@@ -46,4 +46,24 @@ test('Identifier claimed twice', () => {
 test('Same identifier for two sources', () => {
   const result = check(annotated('forge', { 'stackledger/brew': 'forge' }), annotated('forge-cli', { 'stackledger/npm': 'forge' }));
   expect(result.problems).toEqual([]);
+});
+
+test('Journeys annotation', () => {
+  expect(check(annotated('editor', { 'stackledger/journeys': 'change, publish' })).problems).toEqual([]);
+  // Several components may follow one journey.
+  expect(check(annotated('editor', { 'stackledger/journeys': 'change' }), annotated('forge', { 'stackledger/journeys': 'change' })).problems).toEqual([]);
+});
+
+test('Empty and repeated journey names', () => {
+  expect(check(annotated('editor', { 'stackledger/journeys': 'change,,publish' })).problems).toMatchObject([{ severity: 'warning', field: 'metadata.annotations["stackledger/journeys"]' }]);
+  const repeated = check(annotated('editor', { 'stackledger/journeys': 'change, Change' })).problems;
+  expect(repeated).toMatchObject([{ severity: 'warning', field: 'metadata.annotations["stackledger/journeys"]' }]);
+  expect(repeated[0]!.message).toContain('twice');
+});
+
+test('The unknown-key warning names the journeys key; a licence is not read', () => {
+  const unknown = check(annotated('editor', { 'stackledger/brews': 'git' })).problems;
+  expect(unknown[0]!.message).toContain('stackledger/journeys');
+  const onLicence = check(set(licence(), 'metadata.annotations', { 'stackledger/journeys': 'change,,x' })).problems;
+  expect(onLicence).toEqual([]);
 });

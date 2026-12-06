@@ -13,6 +13,23 @@ export type SourceName = typeof SOURCES[number];
 export const ANNOTATION_PREFIX = 'stackledger/';
 export const ANNOTATION_KEYS: readonly string[] = SOURCES.map(source => `${ANNOTATION_PREFIX}${source}`);
 
+/** The annotation that names the skill journeys a component follows (project-journeys spec). Not a discovery
+ * source: `stackledger drift` never reads it, and its names are compared ignoring ASCII case. */
+export const JOURNEYS_KEY = `${ANNOTATION_PREFIX}journeys`;
+/** Every `stackledger/` annotation key a component may carry. */
+export const ALLOWED_KEYS: readonly string[] = [...ANNOTATION_KEYS, JOURNEYS_KEY];
+
+/** The journey names a component declares: its `stackledger/journeys` list, each name once (ASCII case ignored, first spelling kept). */
+export function declaredJourneys(annotations: Record<string, string> | undefined): { names: string[]; empty: boolean; repeated: boolean } {
+  const { ids, empty } = identifiers(annotations?.[JOURNEYS_KEY] ?? '');
+  const seen = new Set<string>(), names: string[] = [];
+  for (const id of ids) {
+    const key = id.replace(/[A-Z]/g, letter => letter.toLowerCase());
+    if (!seen.has(key)) { seen.add(key); names.push(id); }
+  }
+  return { names, empty, repeated: names.length < ids.length };
+}
+
 /** The source an annotation key names, or undefined for an unknown or non-discovery key. */
 export function annotationSource(key: string): SourceName | undefined {
   if (!key.startsWith(ANNOTATION_PREFIX)) return undefined;

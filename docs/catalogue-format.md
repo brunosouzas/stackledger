@@ -89,6 +89,8 @@ A reference is `kind:name` or `kind:namespace/name`. Kinds and target names matc
 | `stackledger/npm` | Global npm package name | Exactly |
 | `stackledger/pipx` | pipx package name | Lower case, each run of `-`, `_` and `.` read as one `-` |
 
+One more key is not a discovery source: `stackledger/journeys` names the skill journeys a component follows, as a list of journey names (the `metadata.name` of a `Line` of the skills map file, compared ignoring ASCII case). `stackledger drift` never reads it. See [Projects and their journeys](skills.md#projects-and-their-journeys).
+
 ```yaml
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -108,8 +110,9 @@ spec:
 
 These are **warnings**, never errors:
 
-- A key that starts with `stackledger/` but is none of the eight above, for example `stackledger/brews`. The warning is on the key and names the allowed keys. `stackledger/zone` is a label, not an annotation, and is not affected.
+- A key that starts with `stackledger/` but is none of the nine above (the eight sources and `stackledger/journeys`), for example `stackledger/brews`. The warning is on the key and names the allowed keys. `stackledger/zone` is a label, not an annotation, and is not affected.
 - An empty identifier in the list, such as `git,,gh`, a trailing comma or a blank value. The other identifiers are still read.
+- A journey name written twice in `stackledger/journeys` (`change, Change`). Several components may follow one journey: that is never a warning.
 - An identifier that an earlier component, in document order, already lists for the same source, compared as drift compares them. The later component gets the warning, naming the earlier one. The same identifier for two sources (`stackledger/brew: forge` and `stackledger/npm: forge`) is fine.
 
 Only components that passed every check are read for discovery; annotations on other kinds are not. An identifier with a comma, a control character or white space at either end cannot be written here; drift lists such an item with the note `cannot be annotated`.

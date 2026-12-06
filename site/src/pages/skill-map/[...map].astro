@@ -82,7 +82,7 @@ const zonePlural = zoneLabel === 'Marketplace' ? 'marketplaces' : zoneLabel === 
       lines.length > 0 && (
         <section aria-labelledby="stops">
           <h2 id="stops">Journeys and their stops</h2>
-          {lines.map((line: { title: string; stops: { href: string; name: string; kind: string }[] }) => (
+          {lines.map((line: { title: string; stops: { href: string; name: string; kind: string }[]; followedBy?: { href: string; title: string }[] }) => (
             <>
               <h3>{line.title}</h3>
               <ol class="plain-list">
@@ -90,6 +90,23 @@ const zonePlural = zoneLabel === 'Marketplace' ? 'marketplaces' : zoneLabel === 
                   <li><a href={href(root, stop.href)}>{stop.name}</a> <span class="muted">({stop.kind})</span></li>
                 ))}
               </ol>
+              {line.followedBy && (
+                <p class="muted" data-followed-by>
+                  {line.followedBy.length === 0 ? (
+                    'No component follows this journey.'
+                  ) : (
+                    <>
+                      Followed by{' '}
+                      {line.followedBy.map((project, index) => (
+                        <>
+                          {index > 0 && ', '}
+                          <a href={href(root, project.href)}>{project.title}</a>
+                        </>
+                      ))}
+                    </>
+                  )}
+                </p>
+              )}
             </>
           ))}
         </section>

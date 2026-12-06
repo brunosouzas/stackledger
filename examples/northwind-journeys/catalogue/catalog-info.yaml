@@ -4,8 +4,36 @@ metadata:
   name: northwind-wiki
   title: Northwind Wiki
   description: The team wiki of the fictitious Northwind company.
+  annotations:
+    stackledger/journeys: publish
 spec:
   type: tool
+  lifecycle: active
+  owner: group:northwind
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: northwind-orders
+  title: Northwind Orders
+  description: The fictitious orders API, an integration application.
+  annotations:
+    stackledger/journeys: integration, change
+spec:
+  type: service
+  lifecycle: active
+  owner: group:northwind
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: northwind-portal
+  title: Northwind Portal
+  description: The fictitious customer portal, with its own articles.
+  annotations:
+    stackledger/journeys: change, publish
+spec:
+  type: website
   lifecycle: active
   owner: group:northwind
 ---

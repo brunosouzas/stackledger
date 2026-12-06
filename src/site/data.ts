@@ -29,6 +29,7 @@ import type { Catalogue } from '../validate.js';
 import { licenceFields, HOME_LINK_ICONS, type Licence, type LicenceField, type SiteColorName } from '../schema.js';
 import { calendarNamespace, renderCalendar } from '../ics.js';
 import { formatAmount, type Amount } from '../money.js';
+import type { ProjectJourneys } from './project-journeys.js';
 import type { SkillsData } from './skills-data.js';
 import { buildReport, type Group, type LicenceLink, type OneOffRow, type RenewalEntry, type Report, type TotalRow } from '../reports.js';
 
@@ -48,6 +49,8 @@ export interface SoftwareRow { ref: string; href: string; title: string; kind: '
 export interface ComponentPage {
   ref: string; slug: string; name: string; title: string; description?: string; type: string; lifecycle: string; owner: string; zone?: string; tags: string[];
   licences: (Link & { fields: Field[] })[]; journeys: Link[]; unresolved: string[]; impact: Impact;
+  /** The skill journeys the component follows, computed in prepareBuild (project-journeys spec); absent when it declares none or no skills are read. */
+  skillJourneys?: ProjectJourneys;
   neighbourhood: Themed & { dependencies: Link[]; dependants: Link[] };
 }
 export interface LicencePage { ref: string; slug: string; name: string; title: string; owner: string; fields: Field[]; usedBy: Link[]; impact: Impact }

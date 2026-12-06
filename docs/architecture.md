@@ -92,7 +92,7 @@ Kept by hand: update it in the pull request that adds, moves or removes a module
 | `src/views.ts` | `full` and the deprecated `staff` view, rebuilt from allow-lists; the build uses `full` only |
 | `src/graph.ts`, `reports.ts`, `money.ts`, `ics.ts`, `report-*.ts` | Relations, impact, licence report and calendar |
 | `src/map/` | Positions, routing, labels, zones, themes, SVG and the other diagrams; `backdrops/` is generated |
-| `src/site/` | Site data, build, output scan and publication |
+| `src/site/` | Site data, build, output scan and publication; `project-journeys.ts` joins the catalogue's declared journeys with the skills data (per-project view, followers, report notes) |
 | `site/` | Astro project shipped in the package; its pages read the site data only |
 | `src/mcp.ts` | Read-only MCP server |
 | `src/discovery/`, `discover-command.ts`, `drift*.ts`, `scaffold.ts` | Read the Mac, write the snapshot, compare, draft entries |
@@ -119,5 +119,5 @@ Status is in the [ADR index](adr/README.md).
 - [ADR 8](adr/0008-read-only-mcp-early-no-ai-in-the-core.md): a read-only MCP server and no AI model in the core.
 - [ADR 9](adr/0009-typescript-end-to-end.md): TypeScript end to end.
 - [ADR 10](adr/0010-agent-skills-are-a-second-ledger-read-from-their-folders.md): agent skills are a second ledger in the same tool.
-- [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md): plugin marketplaces are read (`skills-marketplaces`), and the skills map's lines are journeys with marketplaces as zones (`skill-journeys`); project journeys are planned. [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md): planned, not built; see the [roadmap](roadmap.md).
+- [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md): plugin marketplaces are read (`skills-marketplaces`), and the skills map's lines are journeys with marketplaces as zones (`skill-journeys`); projects declare the journeys they follow with `stackledger/journeys` (`project-journeys`, `src/site/project-journeys.ts`). [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md): planned, not built; see the [roadmap](roadmap.md).
 - [ADR 13](adr/0013-one-private-site-at-the-root.md): one private site at the root, built (the `staff` view stays in the code, deprecated).
