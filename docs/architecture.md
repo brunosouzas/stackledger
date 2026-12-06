@@ -96,7 +96,7 @@ Kept by hand: update it in the pull request that adds, moves or removes a module
 | `site/` | Astro project shipped in the package; its pages read the site data only |
 | `src/mcp.ts` | Read-only MCP server |
 | `src/discovery/`, `discover-command.ts`, `drift*.ts`, `scaffold.ts` | Read the Mac, write the snapshot, compare, draft entries |
-| `src/skills/` | Read and check a skill set (`marketplace.ts` reads a plugin marketplace's manifest, `resolve.ts` resolves plain and `plugin:name` names, `refs.ts` parses and resolves the skill references of a catalogue's named maps, `lines.ts` reads the map files of journeys and resolves zones: marketplaces, `loose` and playbooks), its map files, Mermaid pages and the skills metro model |
+| `src/skills/` | Read and check a skill set (`marketplace.ts` reads a plugin marketplace's manifest, `resolve.ts` resolves plain and `plugin:name` names, `refs.ts` parses and resolves the skill references of a catalogue's named maps, `lines.ts` reads the map files of journeys and resolves zones: marketplaces, `loose` and playbooks; `plugins-installed.ts`, `plugins-drift.ts` and `drift-command.ts` compare the Claude Code plugins installed on this machine with the marketplace clones, files only), its map files, Mermaid pages and the skills metro model |
 | `src/errors.ts`, `control.ts`, `stdout.ts` | Shared output handling |
 | `src/index.ts` | Library entry |
 | `scripts/` | Release steps, backdrop data and the repository art |

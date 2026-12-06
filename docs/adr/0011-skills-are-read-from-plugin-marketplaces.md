@@ -29,4 +29,5 @@ Option 2. This complements ADR 10; it does not replace it.
 - A person with plugins in several marketplaces gets one site, with each marketplace as a zone.
 - The journeys are written by hand. That is deliberate, as in ADR 3: a journey records knowledge a machine cannot discover.
 - Playbooks stay readable as items of the skills ledger, but nothing needs them.
+- `skills-drift` reads the marketplace clones Claude Code keeps under its plugins folder, never the plugin cache, and compares versions only; it makes no network call, so "behind" means behind that clone.
 - The changes are `skills-marketplaces`, `skill-journeys` and `project-journeys` in the [roadmap](../roadmap.md). Until each lands, the skills docs describe what is built today.

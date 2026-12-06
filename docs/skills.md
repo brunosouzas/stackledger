@@ -58,6 +58,26 @@ stackledger skills validate examples/northwind-marketplace
 - **Links.** A plugin's `skills/` or `agents/` that is a link must lead inside the marketplace, like a `source`; otherwise it gets a warning and is not read.
 - **Limits.** `marketplace.json` and `plugin.json` are limited to 1 MiB and go through the secret rules; a manifest lists at most 500 plugins. A marketplace with an invalid manifest gives that one error, not also "nothing found".
 
+## Installed plugins: drift
+
+```sh
+stackledger skills drift [--claude-dir <folder>] [--format text|json]
+```
+
+Compares the Claude Code plugins installed on this machine with the marketplaces they come from. It reads `plugins/installed_plugins.json` and `plugins/known_marketplaces.json` in the Claude folder (`--claude-dir`, else `CLAUDE_CONFIG_DIR`, else `~/.claude`) and, for each marketplace, the clone Claude Code keeps under `plugins/`. It reads files only: no program runs, nothing is fetched and nothing is written, so "behind" means behind the clone on this machine, as fresh as Claude Code's last update of it. Run `/plugin marketplace update` first to compare with the repository.
+
+```text
+retired@northwind-skills user 1.0.0 -> - unlisted
+writing@northwind-skills project 1.4.0 -> 1.4.0 current
+writing@northwind-skills user 1.3.0 -> 1.4.0 behind
+...
+plugins: 6, current: 3, behind: 1, ahead: 0, different: 0, unversioned: 0, unlisted: 1, marketplace-missing: 1, marketplace-unreadable: 0, available: 1
+```
+
+The declared version is the `version` of the plugin's own `.claude-plugin/plugin.json`, else the `version` of its marketplace entry (a remote plugin has the entry's only). Versions are compared as `major.minor.patch` (a pre-release is below its release); two versions that differ and are not both so, such as two commit ids, are `different`. A plugin the marketplace no longer lists is `unlisted`; one whose marketplace is not added, or has no clone, is `marketplace-missing`; one whose clone is outside `plugins/` or whose manifest cannot be used is `marketplace-unreadable`. Plugins a marketplace lists that are not installed are counted as `available` and listed with `--format json`. `examples/northwind-claude/` is a fictitious Claude folder to try it on.
+
+An install or marketplace entry that cannot be used is skipped with a warning on stderr. Exit 0 whenever the comparison was made, whatever the statuses; 2 for a usage problem or when no Claude folder or installed plugins are found. Other tools (Codex, Copilot, Cursor) are not read.
+
 ## Ignore file
 
 A `.stackledgerignore` file lists, in `.gitignore` syntax, the entries the walk skips: a skipped folder is not entered, a skipped link is not followed, and a skipped skill folder or agent file is not read.

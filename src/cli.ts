@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Command line: validate, mcp, map, build, report, discover, drift, skills validate and skills map; run node dist/cli.js --help for their options.
+/** Command line: validate, mcp, map, build, report, discover, drift, skills validate, skills map and skills drift; run node dist/cli.js --help for their options.
  * Usage/folder failures exit 2 on stderr with empty stdout; internal failures exit 1 without usage. Validate and skills validate report problems on stdout;
  * map writes SVG, report the licence report and drift the comparison with a snapshot on stdout, diagnostics on stderr. skills map writes Markdown pages into its --out folder
  * and only diagnostics on stderr. MCP stdout contains protocol messages only.
@@ -12,7 +12,7 @@ import { loadFolder } from './source.js';
 import { settingsInError, viewNames, type ViewName } from './views.js';
 import { reportFailure } from './errors.js';
 import { escapeJsonControls, withoutControls } from './control.js';
-const usage = 'Usage: stackledger validate [folder] [--skills <folder>]... [--json]\n       stackledger mcp <folder> [--view full|staff]\n       stackledger map <folder> [--view full|staff] [--theme light|dark] [--backdrop neutral|london] [--date YYYY-MM-DD]\n       stackledger build <folder> --out <dir> [--date YYYY-MM-DD] [--skills <folder>]...\n       stackledger report <folder> [--date YYYY-MM-DD] [--days N] [--format text|json|csv|ics]\n       stackledger discover\n       stackledger drift <folder> [--snapshot <file>] [--format text|json] [--scaffold <dir>]\n       stackledger skills validate [folder...] [--map <file>] [--json]\n       stackledger skills map [folder...] --out <folder> [--check]\n       stackledger --help\n';
+const usage = 'Usage: stackledger validate [folder] [--skills <folder>]... [--json]\n       stackledger mcp <folder> [--view full|staff]\n       stackledger map <folder> [--view full|staff] [--theme light|dark] [--backdrop neutral|london] [--date YYYY-MM-DD]\n       stackledger build <folder> --out <dir> [--date YYYY-MM-DD] [--skills <folder>]...\n       stackledger report <folder> [--date YYYY-MM-DD] [--days N] [--format text|json|csv|ics]\n       stackledger discover\n       stackledger drift <folder> [--snapshot <file>] [--format text|json] [--scaffold <dir>]\n       stackledger skills validate [folder...] [--map <file>] [--json]\n       stackledger skills map [folder...] --out <folder> [--check]\n       stackledger skills drift [--claude-dir <folder>] [--format text|json]\n       stackledger --help\n';
 function text(result: Result): string {
   const lines = result.problems.map(p => withoutControls(`${p.path}:${p.line}:${p.column} ${p.severity} ${p.field ?? '-'} ${p.message}`));
   const s = result.summary;
