@@ -285,32 +285,32 @@ Cards, buttons, line chips and tag chips SHALL have the identity's ink frame: an
 - **WHEN** a line chip button is focused with the keyboard in either theme
 - **THEN** it shows the same focus outline as before this change, besides its frame
 
-### Requirement: Brand mark
-The favicon SHALL be the design system's `ledgerMark` at size 32 in a 32 × 32 SVG. The header SHALL show the mark before the site title as decorative images (`alt=""`) loaded from the site's own folder: `favicon.svg` in the light theme, and `brand-mark-dark.svg`, the `ledgerMark` drawn for the dark surface, in the dark theme. The site's templates SHALL write `img` elements only for the header marks, the footer symbols, the home banner and the home link icons.
+### Requirement: Family mark
+The favicon SHALL be the design system's family mark for stackledger, built from `scripts/favicon.json`, and the header SHALL show that same file before the site title as one decorative image (`alt=""`) in both themes. The site's templates SHALL write `img` elements only for the header mark, the footer symbols, the home banner and the home link icons.
 
-#### Scenario: Favicon is the mark
+#### Scenario: Favicon is the family mark
 - **WHEN** `site/public/favicon.svg` is read
-- **THEN** it is a 32 × 32 SVG whose shapes equal those of `ledgerMark({ x: 0, y: 0, size: 32 })`
+- **THEN** its shapes equal those of `coverTree` for `scripts/favicon.json`, which `validateCoverSpec` accepts with no problem
 
-#### Scenario: Favicon is the page mark
+#### Scenario: Favicon is the cream tile with the blue s and the orange moon
 - **WHEN** `site/public/favicon.svg` is read
-- **THEN** its first shape is a `rect` at (0.625, 0.625), 30.75 × 30.75, `rx` 6.6, filled `#FFFFFF` and stroked `#121212` with width 1.25, and it has no other `rect`
+- **THEN** its tile `rect` is filled `#F6F3EC`, its `path` is stroked `#3B5BDB`, its `circle` is filled `#E04E17`, and it holds no `style` element and no `prefers-color-scheme` rule
 
-#### Scenario: Dark mark is the dark ledgerMark
-- **WHEN** `site/public/brand-mark-dark.svg` is read
-- **THEN** it is a 32 × 32 SVG whose shapes equal those of `ledgerMark({ x: 0, y: 0, size: 32, surface: "dark" })`, whose page `rect` is stroked `#ADA79D`, with no other `rect`
+#### Scenario: The ledger page stays in the banner
+- **WHEN** the files of `site/public/` are listed
+- **THEN** there is no `brand-mark-dark.svg`, and `ledgerMark` remains in `home-banner.svg`
 
 #### Scenario: Header mark with a custom title
 - **WHEN** `spec.site.title` is `Northwind software` and any page is opened
-- **THEN** the header link to the home holds an `img` with `alt=""` and a relative `src` ending in `favicon.svg`, then one ending in `brand-mark-dark.svg`, followed by `Northwind software`
+- **THEN** the header link to the home holds one `img` with `alt=""` and a relative `src` ending in `favicon.svg`, followed by `Northwind software`
 
-#### Scenario: Mark follows the theme
+#### Scenario: Mark in both themes
 - **WHEN** any page is shown in the light theme, then in the dark theme
-- **THEN** only `favicon.svg` is visible in the header in light and only `brand-mark-dark.svg` in dark, inline before the title
+- **THEN** `favicon.svg` is the only image visible in the header in both, inline before the title
 
 #### Scenario: No other images
 - **WHEN** the site is built from the example with `spec.site.home.links` holding a link with an icon
-- **THEN** every `img` element of every page is a header mark, a footer symbol (`symbol-light.svg` or `symbol-dark.svg`), the home banner or a home link icon
+- **THEN** every `img` element of every page is the header mark, a footer symbol (`symbol-light.svg` or `symbol-dark.svg`), the home banner or a home link icon
 
 ### Requirement: Strip interchange
 On a journey strip, a stop that is also on another drawn line SHALL be a vertical capsule drawn by `stationMarker` with the interchange radius (`map.stopRadius` plus `map.interchangeExtra`), from 4 units above to 4 units below the line, so the terminal badge above it and the label below it stay clear of its outline.
