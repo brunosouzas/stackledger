@@ -171,7 +171,7 @@ test('Site title', () => {
       const html = read(site, page);
       // The home's title is the site title alone (catalogue-site, Home page chrome).
       expect(html, page).toMatch(page === 'index.html' ? /<title>Northwind software<\/title>/ : /<title>[^<]* \| Northwind software<\/title>/);
-      expect(html, page).toMatch(/<a class="navbar-brand" href="[^"]*"><img class="brand-mark themed-light" src="(?:\.\.\/)*favicon\.svg" alt="" width="28" height="28"><img class="brand-mark themed-dark" src="(?:\.\.\/)*brand-mark-dark\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
+      expect(html, page).toMatch(/<a class="navbar-brand" href="[^"]*"><img class="brand-mark" src="(?:\.\.\/)*favicon\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
     }
   }
 });
@@ -210,7 +210,7 @@ test('No SVG of the sites holds a style', () => {
 
 // catalogue-site "Brand mark": the templates write img elements only for these files.
 test('No other images', () => {
-  const allowed = /^(?:\.\.\/)*(?:favicon\.svg|brand-mark-dark\.svg|symbol-light\.svg|symbol-dark\.svg|home-banner\.svg|link-icons\/[a-z]+-(?:light|dark)\.svg)$/;
+  const allowed = /^(?:\.\.\/)*(?:favicon\.svg|symbol-light\.svg|symbol-dark\.svg|home-banner\.svg|link-icons\/[a-z]+-(?:light|dark)\.svg)$/;
   for (const site of [iconed.site]) {
     let icons = 0;
     for (const page of pages(site)) {
@@ -303,9 +303,9 @@ test('Header mark with a custom title', () => {
   for (const site of [main.site]) {
     for (const page of ['index.html', 'map/index.html', 'software/editor/index.html']) {
       const html = read(site, page);
-      expect(html, page).toMatch(/<a class="navbar-brand" href="[^"]*"><img class="brand-mark themed-light" src="(?:\.\.\/)*favicon\.svg" alt="" width="28" height="28"><img class="brand-mark themed-dark" src="(?:\.\.\/)*brand-mark-dark\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
-      // The two header marks and the two footer symbols; the home adds the banner (Home banner art).
-      expect([...html.matchAll(/<img\b/g)], page).toHaveLength(page === 'index.html' ? 5 : 4);
+      expect(html, page).toMatch(/<a class="navbar-brand" href="[^"]*"><img class="brand-mark" src="(?:\.\.\/)*favicon\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
+      // The header mark and the two footer symbols; the home adds the banner (Home banner art).
+      expect([...html.matchAll(/<img\b/g)], page).toHaveLength(page === 'index.html' ? 4 : 3);
     }
   }
 });
@@ -446,7 +446,7 @@ test('Default title', () => {
     for (const page of pages(site)) {
       const html = read(site, page);
       expect(html, page).toMatch(page === 'index.html' ? /<title>stackledger<\/title>/ : /<title>[^<]* \| stackledger<\/title>/);
-      expect(html, page).toMatch(/<a class="navbar-brand" href="[^"]*"><img class="brand-mark themed-light" src="(?:\.\.\/)*favicon\.svg" alt="" width="28" height="28"><img class="brand-mark themed-dark" src="(?:\.\.\/)*brand-mark-dark\.svg" alt="" width="28" height="28">stackledger<\/a>/);
+      expect(html, page).toMatch(/<a class="navbar-brand" href="[^"]*"><img class="brand-mark" src="(?:\.\.\/)*favicon\.svg" alt="" width="28" height="28">stackledger<\/a>/);
     }
   }
 });
