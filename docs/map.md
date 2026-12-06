@@ -66,6 +66,10 @@ node dist/cli.js map examples/northwind --theme dark --date 2027-06-01 > docs/im
 
 Tests cover scenario-named numeric geometry, independently parsed hostile SVG, staff/full differential output, read-only execution under Node's permission model, example collisions and a seeded 200-station, 20-line fixture required to render within 5 seconds.
 
+## Named maps
+
+`stackledger map` and the site's `/map/` draw the software map only. A line that a [named map](catalogue-format.md#named-maps) lists is left out of them and drawn on that map, at `/maps/<name>/`, where a station may be a component or a skill. Named maps take no backdrop. Their positions and zones are their own: place a station the same way, and list a zone's `members`.
+
 ## Skills map
 
 The site's Skills division draws a second metro map with the same engine, from a skill set's `stackledger-skills.yaml` ([docs/skills.md](skills.md#the-skills-map-file)). Its stations are skills, playbooks and agents, named `plugin:name` when they come from a plugin; its lines are journeys; its zones are marketplaces, `loose` or playbooks and may overlap (a playbook's title sits next to its station, a marketplace's at the corner of its area); a station of two or more journeys is an interchange; its legend has only the interchange and suggested-position symbols, and it depends on no view or date. Station references use the item's page name (`skill:writer`, `skill:_577269746572` for `Writer`). The software map does not change with it: the same catalogue, view, theme and date place every station and line where 0.2.0 placed them; only the painting (the design system's pieces since 0.5.0) and the round bends differ.

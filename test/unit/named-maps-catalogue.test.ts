@@ -75,10 +75,10 @@ describe('named maps', () => {
     expect(await check(TOOLS + FAMILY() + layout('other', '  lines: [tools]\n  stations:\n    "component:a": [0, 0]\n    "skill:writer": [2, 0]'))).toEqual([]);
   });
   test('Stop without position', async () => {
-    expect(await check(TOOLS + layout('m', '  lines: [tools]\n  stations:\n    "component:a": [0, 0]'))).toContainEqual(expect.stringContaining('warning spec.stops[1] No position; the map will place this item'));
+    expect(await check(TOOLS + layout('m', '  lines: [tools]\n  stations:\n    "component:a": [0, 0]'))).toContainEqual(expect.stringContaining('warning spec.stops[1] No position on map m; the map will place this item'));
   });
   test('Position without stop', async () => {
-    expect(await check(TOOLS + FAMILY('    "component:b": [4, 0]'))).toContainEqual(expect.stringContaining('No line stops here; the map will not show this component'));
+    expect(await check(TOOLS + FAMILY('    "component:b": [4, 0]'))).toContainEqual(expect.stringContaining('No line stops here on map family; the map will not show this component'));
   });
   test('Map name in a page path', async () => {
     expect(await check(layout('family map', '  lines: [tools]\n  stations: {}') )).toContainEqual(expect.stringContaining('Name must be'));

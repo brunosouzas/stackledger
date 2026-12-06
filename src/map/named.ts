@@ -63,7 +63,7 @@ export function buildNamedMapModel(view: View, layout: MapLayout, date: string, 
   const zones: MapZone[] = [];
   const zoneOf = new Map<string, string[]>();
   for (const zone of layout.spec.zones ?? []) {
-    const key = zone.name.toLowerCase();
+    const key = cleanText(zone.name).toLowerCase();
     if (zones.some(earlier => earlier.name === key)) continue;
     zones.push({ name: key, title: cleanText(zone.title) || cleanText(zone.name), color: zone.color });
     for (const member of zone.members ?? []) {

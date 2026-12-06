@@ -9,7 +9,7 @@
 
 ## 3. Site and build
 
-- [x] 3.1 `src/site/named-maps.ts`, `src/site/data.ts`, `src/site/build.ts`: page data, report lines. `site/src/pages/maps/`, `SubNav.astro`, `Base.astro`, `lib/site.ts`. Check: `npx vitest run test/integration/named-maps.test.ts` (scenarios of the `catalogue-site` and `build-command` deltas); `npm run test:browser`.
+- [x] 3.1 `src/site/named-maps.ts`, `src/site/data.ts`, `src/site/build.ts`: page data, report lines. `site/src/pages/maps/`, `SubNav.astro`, `lib/site.ts`. Check: `npx vitest run test/integration/named-maps.test.ts` (scenarios of the `catalogue-site` and `build-command` deltas); `npm run test:browser`.
 
 ## 4. Example and documentation
 

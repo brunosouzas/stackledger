@@ -276,8 +276,10 @@ function crossCheck(unique: Identified[], first: Map<string, Identified>, proble
   function agree(map: Identified | undefined, drawn: Identified[], stations: Map<string, { entity: Identified; path: FieldPath }>): void {
     const stops = new Map<string, { entity: Identified; path: FieldPath }>();
     for (const line of drawn) for (const [key, stop] of lineStops.get(line) ?? []) if (!stops.has(key)) stops.set(key, { entity: line, path: stop.path });
-    for (const [key, stop] of stops) if (!stations.has(key)) add(stop.entity, stop.path, 'No position; the map will place this ' + (key.startsWith('component:') ? 'component' : 'item'), 'warning');
-    if (map) for (const [key, station] of stations) if (!stops.has(key)) add(station.entity, station.path, 'No line stops here; the map will not show this ' + (key.startsWith('component:') ? 'component' : 'item'), 'warning', true);
+    const where = map && isNamed(map) ? ` on map ${map.name}` : '';
+    // The software map never draws a skill item: the warning about the line says so already.
+    for (const [key, stop] of stops) if (!stations.has(key) && (key.startsWith('component:') || (map && isNamed(map)))) add(stop.entity, stop.path, `No position${where}; the map will place this ` + (key.startsWith('component:') ? 'component' : 'item'), 'warning');
+    if (map) for (const [key, station] of stations) if (!stops.has(key)) add(station.entity, station.path, 'No line stops here' + where + '; the map will not show this ' + (key.startsWith('component:') ? 'component' : 'item'), 'warning', true);
   }
   const zones = new Set<string>();
   const softStations = layout ? stationsOf(layout, false) : new Map<string, { entity: Identified; path: FieldPath }>();

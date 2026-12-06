@@ -10,7 +10,7 @@
 - **Zones by `members`.** A software zone is joined by a label on the component; a named map needs skills in zones too, so `members` lists references. Matching is by reference, ignoring case for components.
 - **Lines claimed by a named map leave the software map.** A line of the family map must not reappear on `/map/` with its component stops only. The claim is `spec.lines`; `validate` warns about a skill stop on a line no named map lists, because nothing would draw it.
 - **`validate` takes the skill set optionally.** `validateLoaded(loaded, skillItems?)`: `undefined` means skills are not read (a warning per skill stop, never an error); an array checks. `validate` and `build` read the set the same way (`--skills`, else `spec.skills.folders`). `src/validate.ts` imports only `resolve.ts` and types from `lines.ts`, so no import cycle is added.
-- **Pages.** `site/src/pages/maps/index.astro` and `maps/[name].astro`, a copy of the skills map page's structure with the zone filter in `list` mode. A skill station links to `skills/<file>/`, a component to `software/<name>/`; a skill stop is drawn only when the build has the skill set and the item exists, because its page exists then.
+- **Pages.** `site/src/pages/maps/[...list].astro` and `maps/[name].astro`, a copy of the skills map page's structure with the zone filter in `list` mode. A skill station links to `skills/<file>/`, a component to `software/<name>/`; a skill stop is drawn only when the build has the skill set and the item exists, because its page exists then.
 
 ## Risks
 

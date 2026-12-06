@@ -117,6 +117,21 @@ describe('build with named maps', () => {
     expect(read(result.out, 'map', 'index.html')).not.toContain('>Maps<');
     expect(result.stderr).not.toContain('Map family');
   });
+  test('No backdrop, even when the software map has one', () => {
+    const changed = variant(path => writeFileSync(join(path, 'catalog-info.yaml'), read(path, 'catalog-info.yaml') + '  map:\n    backdrop: london\n'));
+    const result = build(changed);
+    expect(read(result.out, 'map', 'index.html')).toContain('OpenStreetMap');
+    expect(read(result.out, 'maps', 'family', 'index.html')).not.toContain('OpenStreetMap');
+  });
+  test('Empty map', () => {
+    const changed = variant(path => {
+      writeFileSync(join(path, 'catalog-info.yaml'), read(path, 'catalog-info.yaml').replace(/---\napiVersion: stackledger[\s\S]*$/, ''));
+      writeFileSync(join(path, 'maps.yaml'), read(path, 'maps.yaml').replace('lines: [tools, connectors]', 'lines: [tools]'));
+    });
+    const page = read(build(changed).out, 'maps', 'family', 'index.html');
+    expect(page).toContain('No journeys are drawn on this map yet');
+    expect(page).not.toContain('data-map-tools');
+  });
   test('Behind the same sign-in', () => {
     expect(read(site.out, 'maps', 'family', 'index.html')).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
   });
