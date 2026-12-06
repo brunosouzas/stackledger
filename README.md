@@ -34,7 +34,7 @@ stackledger is a small, local-first tool for people and small companies who want
 
 ## Status
 
-Early development; the latest release on npm is `@brunosouzas/stackledger` 0.11.0. The catalogue format, the `validate`, `map`, `build` and `report` commands, the `mcp` server, Mac discovery (`stackledger discover` and `stackledger drift`), the agent skills check and map (`stackledger skills validate` and `stackledger skills map`) and the Skills section of the site (`stackledger build --skills`) work from npm or from source (see [Usage](#usage)). The order of the rest is in the [roadmap](docs/roadmap.md). <!-- x-release-please-version -->
+Early development; the latest release on npm is `@brunosouzas/stackledger` 0.12.0. The catalogue format, the `validate`, `map`, `build` and `report` commands, the `mcp` server, Mac discovery (`stackledger discover` and `stackledger drift`), the agent skills check and map (`stackledger skills validate` and `stackledger skills map`) and the Skills section of the site (`stackledger build --skills`) work from npm or from source (see [Usage](#usage)). The order of the rest is in the [roadmap](docs/roadmap.md). <!-- x-release-please-version -->
 
 For a separate catalogue repository, copy the [pipeline template](examples/catalogue-repository/). Set up [protected hosting](docs/hosting.md) before the first deploy. The fictitious Northwind catalogue and its skill set run as a [demo](docs/demo.md) of the corporate mode, Software and Skills, at <https://stackledger-demo.pages.dev/>; it is protected by Cloudflare Access and only the owner can sign in, so for you it shows the sign-in page, which is the point. The [release guide](docs/release.md) covers npm publication, provenance and the SBOM.
 
@@ -106,8 +106,8 @@ Use npm with Node.js 22.12 or later. The package is `@brunosouzas/stackledger` f
 
 <!-- x-release-please-start-version -->
 ```sh
-npx @brunosouzas/stackledger@0.11.0 --help
-npx @brunosouzas/stackledger@0.11.0 validate /path/to/catalogue
+npx @brunosouzas/stackledger@0.12.0 --help
+npx @brunosouzas/stackledger@0.12.0 validate /path/to/catalogue
 ```
 <!-- x-release-please-end -->
 
