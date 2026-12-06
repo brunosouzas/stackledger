@@ -1,4 +1,4 @@
-/** The site's static art is the design system's pieces (catalogue-site: Brand mark, Home banner art, Home links,
+/** The site's static art is the design system's pieces (catalogue-site: Family mark, Home banner art, Home links,
  * Parent brand endorsement; catalogue: Home settings). Files are written by scripts/site-art.mjs. Run npm test. */
 import { test, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';

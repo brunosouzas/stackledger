@@ -252,7 +252,7 @@ const frameOf = (page: Page, selector: string) => page.locator(selector).first()
   return { width: style.borderTopWidth, style: style.borderTopStyle, color: style.borderTopColor, shadow: style.boxShadow };
 });
 
-// catalogue-site "Home banner art", "Home links" and "Brand mark": images that follow the width and the theme.
+// catalogue-site "Home banner art", "Home links" and "Family mark": images that follow the width and the theme.
 test('Banner keeps its ratio', async ({ page }) => {
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
