@@ -91,14 +91,14 @@ stackledger does not call any AI model. Instead, a read-only [MCP](https://model
 
 ### Install the skills as a Claude Code plugin
 
-This repository is also a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) with one plugin, `stackledger`, whose two skills are the ones above. It needs Claude Code 2.1.275 or later:
+This repository is also a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) with one plugin, `stackledger`, in `plugins/stackledger/`. Its two skills are the ones above: `plugins/stackledger/skills` is a link to this repository's `skills/` folder, which Claude Code follows when it copies the plugin into its cache. The plugin is deliberately not the repository root: a plugin next to `package.json` makes Claude Code install the package's npm dependencies into its cache.
 
 ```sh
 claude plugin marketplace add brunosouzas/stackledger
 claude plugin install stackledger@stackledger
 ```
 
-Or inside a session: `/plugin marketplace add brunosouzas/stackledger`, then `/plugin install stackledger@stackledger`. The plugin is the repository root, so Claude Code copies the whole repository into its plugin cache; the skills link to files in `docs/`. The plugin files are not part of the npm package (`files` in `package.json` lists `skills` but not `.claude-plugin/`), and a test (`test/integration/plugin-manifest.test.ts`) keeps both manifests valid and the set passing `stackledger skills validate .`. The plugin has no version of its own: it follows the repository's default branch.
+Or inside a session: `/plugin marketplace add brunosouzas/stackledger`, then `/plugin install stackledger@stackledger`. The plugin files are not part of the npm package (`files` in `package.json` lists `skills`, not `.claude-plugin/` or `plugins/`), and a test (`test/integration/plugin-manifest.test.ts`) keeps both manifests valid, the link in place and the set passing `stackledger skills validate .`. The plugin has no version of its own, so every commit on the default branch is a new version, which you pick up with `claude plugin update stackledger@stackledger`.
 
 ## Usage
 

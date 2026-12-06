@@ -5,7 +5,7 @@ description: "Use when checking or documenting a set of agent skills, playbooks,
 
 # stackledger skill sets
 
-`stackledger skills validate` and `stackledger skills map` read a set of skills, playbooks, agents and rules from folders and never change them. The full reference is [docs/skills.md](../../docs/skills.md). Run them with `npx --yes @brunosouzas/stackledger skills ...` (Node.js 22.12 or later), or `node dist/cli.js skills ...` from a clone.
+`stackledger skills validate` and `stackledger skills map` read a set of skills, playbooks, agents and rules from folders and never change them. The full reference is [docs/skills.md](https://github.com/brunosouzas/stackledger/blob/main/docs/skills.md). Run them with `npx --yes @brunosouzas/stackledger skills ...` (Node.js 22.12 or later), or `node dist/cli.js skills ...` from a clone.
 
 ## Rules
 
@@ -24,7 +24,7 @@ With no folder it reads the current folder. A folder that holds `.claude-plugin/
 
 Typical errors: a name in `metadata.stackledger-skills` or `stackledger-agents` that is not in the set, a second skill with the same name, a missing `name` or `description`, an unknown `stackledger-*` key. Fix the file and the line it names, then run the command again until the counts line says `errors: 0`.
 
-To keep a template or a deliberately broken fixture out of the set, list it in a `.stackledgerignore` at the top of the given folder (`.gitignore` syntax; see [Ignore file](../../docs/skills.md#ignore-file)).
+To keep a template or a deliberately broken fixture out of the set, list it in a `.stackledgerignore` at the top of the given folder (`.gitignore` syntax; see [Ignore file](https://github.com/brunosouzas/stackledger/blob/main/docs/skills.md#ignore-file)).
 
 ## Map the relations
 
@@ -33,19 +33,19 @@ stackledger skills map . --out docs/skills-map
 stackledger skills map . --out docs/skills-map --check
 ```
 
-The first writes an index and one page per skill, playbook and agent, with Mermaid diagrams of the declared relations (`loads`, `uses`, `preloads`), into a folder stackledger owns: it removes every other file inside its `skills/`, `playbooks/` and `agents/` folders, so pick a folder nothing else uses. The second writes nothing, lists what is out of date and exits 1, for CI. Exit 2 means a refused output folder, such as one inside a skill folder or on a hidden path.
+The first writes an index and one page per skill, playbook and agent, with Mermaid diagrams of the declared relations (`loads`, `uses`, `preloads`), into a folder stackledger owns: it removes every other file inside its `skills/`, `playbooks/` and `agents/` folders, so pick a folder nothing else uses. The second writes nothing and lists what is out of date; it exits 1 when anything is, for CI. Exit 2 means a usage error, a given folder that does not exist or cannot be listed, or a refused output folder (such as one inside a skill folder or on a hidden path).
 
 Run `skills validate` first: a set with errors is still mapped, but without the items that have them.
 
 ## CI
 
-Run both on every pull request, pinned to a version:
+Run both on every pull request, pinned to the stackledger version you have reviewed (replace `<version>`):
 
 ```yaml
-      - run: npx --yes @brunosouzas/stackledger@0.11.0 skills validate
-      - run: npx --yes @brunosouzas/stackledger@0.11.0 skills map . --out docs/skills-map --check
+      - run: npx --yes @brunosouzas/stackledger@<version> skills validate
+      - run: npx --yes @brunosouzas/stackledger@<version> skills map . --out docs/skills-map --check
 ```
 
 ## Journeys on the site
 
-`stackledger build <catalogue> --out <dir> --skills <folder>` adds a Skills section to the site, and a skills map file `stackledger-skills.yaml` draws journeys as lines and marketplaces as zones. Check the file with `skills validate --map <file>`. Its format is in [docs/skills.md](../../docs/skills.md#the-skills-map-file).
+`stackledger build <catalogue> --out <dir> --skills <folder>` adds a Skills section to the site, and a skills map file `stackledger-skills.yaml` draws journeys as lines and marketplaces as zones. Check the file with `skills validate --map <file>`. Its format is in [docs/skills.md](https://github.com/brunosouzas/stackledger/blob/main/docs/skills.md#the-skills-map-file).

@@ -5,12 +5,12 @@ description: "Use when maintaining a stackledger catalogue: adding a software it
 
 # stackledger catalogue
 
-A stackledger catalogue is a folder of YAML files in the Backstage format, kept in its own Git repository. You maintain it by editing those files, then checking them with `validate`. The full reference is [docs/catalogue-format.md](../../docs/catalogue-format.md); the MCP tools are in [docs/mcp.md](../../docs/mcp.md). The examples below describe the fictitious Northwind Studio.
+A stackledger catalogue is a folder of YAML files in the Backstage format, kept in its own Git repository. You maintain it by editing those files, then checking them with `validate`. The full reference is [docs/catalogue-format.md](https://github.com/brunosouzas/stackledger/blob/main/docs/catalogue-format.md); the MCP tools are in [docs/mcp.md](https://github.com/brunosouzas/stackledger/blob/main/docs/mcp.md). The examples below describe the fictitious Northwind Studio.
 
 ## Rules
 
 - **Never write a secret.** No password, token, API key, private key or card number, in any field. To say where a credential lives, name the password-manager item in `spec.licence.vaultItem` (for example `Northwind Editor subscription`).
-- **Keep prices and renewal terms in licence fields** (`cost`, `currency`, `cycle`, `renewsOn`, `note`), never in `metadata.description`, titles, tags or annotations: the staff view hides licence fields, not free text.
+- **Keep prices and renewal terms in licence fields** (`cost`, `currency`, `cycle`, `renewsOn`, `note`), never in `metadata.description`, titles, tags or annotations: hidden licence fields do not cover free text.
 - **Do not invent facts.** If you do not know a cost, a currency or a renewal date, write `unknown`. Never guess an owner: ask.
 - **Names** are 1 to 63 ASCII letters, digits, `.`, `_` and `-`, starting and ending with a letter or digit, unique per kind ignoring case. Prefix licences with `licence-` by convention.
 - **References** are `kind:name`: `component:editor`, `resource:licence-editor`. Always write the kind.
@@ -126,7 +126,7 @@ Two stations cannot share a cell. A stop without a position, or a position for a
 
 ## Bring the catalogue in step with a Mac
 
-`stackledger discover` records what a Mac has installed; `stackledger drift` compares it with the catalogue through the `stackledger/<source>` annotations ([docs/discovery.md](../../docs/discovery.md)). Neither edits the catalogue: you propose the changes in a branch and a pull request, and a person reviews them.
+`stackledger discover` records what a Mac has installed; `stackledger drift` compares it with the catalogue through the `stackledger/<source>` annotations ([docs/discovery.md](https://github.com/brunosouzas/stackledger/blob/main/docs/discovery.md)). Neither edits the catalogue: you propose the changes in a branch and a pull request, and a person reviews them.
 
 1. On the Mac: `node dist/cli.js discover` (read-only; it writes only `~/.stackledger/<machine>/snapshot.json`). Never commit the snapshot: it holds the user name and paths.
 2. `node dist/cli.js drift /path/to/catalogue --format json` and read the object:
@@ -145,11 +145,11 @@ Annotation values are comma-separated identifiers; quote an App Store identifier
 
 Run one of these after every edit:
 
-- MCP: call the `validate` tool (offered in the `full` view only).
+- MCP: call the `validate` tool.
 - Command line, from a stackledger clone: `node dist/cli.js validate /path/to/catalogue`.
 
 Each problem is `<path>:<line>:<column> <error|warning> <field> <message>`. Exit code 0 means no errors, 1 means errors, 2 means the command or the folder is wrong. Fix the errors, run it again, and report what you changed and the final counts.
 
-To check the costs, print the licence report: `node dist/cli.js report /path/to/catalogue` (renewals in the next 90 days, cost per month and year per currency, and the licences whose cost, currency or cycle is `unknown`; see [docs/reports.md](../../docs/reports.md)).
+To check the costs, print the licence report: `node dist/cli.js report /path/to/catalogue` (renewals in the next 90 days, cost per month and year per currency, and the licences whose cost, currency or cycle is `unknown`; see [docs/reports.md](https://github.com/brunosouzas/stackledger/blob/main/docs/reports.md)).
 
-To see the result as the website, build both sites into a folder outside the catalogue: `node dist/cli.js build /path/to/catalogue --out /path/to/out`. It needs no network; publish only `full/`, `staff/` (absent with `spec.sites: [full]`), `_headers`, `robots.txt` and `_redirects` from it ([docs/site.md](../../docs/site.md)).
+To see the result as the website, build it into a folder outside the catalogue: `node dist/cli.js build /path/to/catalogue --out /path/to/out`. It needs no network and writes one site at the root of the folder, with `renewals.ics`, `_headers`, `robots.txt` and `_redirects`. Publish every entry of that folder except the `.stackledger-build` marker and any `.stackledger-tmp-*` folder, and only after the command exits 0 ([docs/site.md](https://github.com/brunosouzas/stackledger/blob/main/docs/site.md)).

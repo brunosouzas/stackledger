@@ -100,7 +100,7 @@ Kept by hand: update it in the pull request that adds, moves or removes a module
 | `src/errors.ts`, `control.ts`, `stdout.ts` | Shared output handling |
 | `src/index.ts` | Library entry |
 | `scripts/` | Release steps, backdrop data and the repository art |
-| `skills/` | The agent skills shipped with the package and, as the root of the `stackledger` plugin, through the Claude Code marketplace in `.claude-plugin/` (not shipped in the package) |
+| `skills/` | The agent skills shipped with the package and, and, through the link `plugins/stackledger/skills`, the skills of the `stackledger` plugin of the Claude Code marketplace in `.claude-plugin/` (the marketplace and the plugin are not shipped in the package) |
 | `examples/` | Fictitious catalogue, machine snapshot, skill set and hosting templates |
 
 The catalogue code does not import `src/skills/`; the site and the map's relation diagrams do.
