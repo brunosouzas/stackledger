@@ -119,7 +119,8 @@ Status is in the [ADR index](adr/README.md).
 - [ADR 4](adr/0004-own-map-engine-with-stored-positions.md): the project's own map engine, with positions stored as data.
 - [ADR 5](adr/0005-static-site-no-server.md): the website is static.
 - [ADR 6](adr/0006-authentication-at-an-identity-aware-proxy.md): sign-in happens at an identity-aware proxy.
-- [ADR 7](adr/0007-two-views-built-as-separate-sites.md): two views, built as separate sites.
+- [ADR 7](adr/0007-two-views-built-as-separate-sites.md): two views, built as separate sites (superseded by ADR 13; still what the code builds).
 - [ADR 8](adr/0008-read-only-mcp-early-no-ai-in-the-core.md): a read-only MCP server and no AI model in the core.
 - [ADR 9](adr/0009-typescript-end-to-end.md): TypeScript end to end.
 - [ADR 10](adr/0010-agent-skills-are-a-second-ledger-read-from-their-folders.md): agent skills are a second ledger in the same tool.
+- [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md), [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md) and [ADR 13](adr/0013-one-private-site-at-the-root.md): planned, not built; see the [roadmap](roadmap.md).
