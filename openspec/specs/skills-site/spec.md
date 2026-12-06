@@ -155,7 +155,7 @@ Every box of the relation diagram SHALL carry `data-ref` with the item's station
 - **THEN** the browser opens `release`'s page
 
 ### Requirement: Skills map page
-`/skill-map/` SHALL show the skills map of the set in the page theme, with zoom, pan, reset, line highlight and, when a zone is drawn, the zone filter as on the software map page, reading `data-zone` as a space-separated list (a station in several zones stays lit for each), the line chips and the symbols of the skills map's legend. The page script SHALL make each station a link to its item page. A list of the drawn lines with their stops as links SHALL follow the map, as its text alternative.
+`/skill-map/` SHALL show the skills map in the page theme, with zoom, pan, reset, line highlight and, when a zone is drawn, the zone filter of the software map page, reading `data-zone` as a space-separated list. The filter SHALL read Marketplace (all zones marketplaces or loose), Playbook (all playbooks) or Zone. The lead SHALL say a line is a journey; the lines and their stops SHALL follow as links. Each station SHALL link to its item page.
 
 #### Scenario: Station link
 - **WHEN** the reader clicks station `skill:writer`, or focuses it and presses Enter
@@ -165,17 +165,25 @@ Every box of the relation diagram SHALL carry `data-ref` with the item's station
 - **WHEN** the reader chooses line `publish` in the line chips, then chooses it again
 - **THEN** every other line is dimmed, then restored
 
+#### Scenario: Filter by a marketplace zone
+- **WHEN** `draft` is a station of the marketplace `northwind-skills` and `audit` of `northwind-extra`, and the reader chooses the second
+- **THEN** `draft` is dimmed and `audit` is not; choosing the first reverses it
+
 #### Scenario: Filter by a playbook zone
-- **WHEN** `writer` is in the zones `release` and `review`, `editor` only in `release`, and the reader chooses the zone `review`
+- **WHEN** `writer` is in the playbook zones `release` and `review`, `editor` only in `release`, and the reader chooses `review`
 - **THEN** `editor` is dimmed and `writer` is not; choosing `release` leaves both lit
+
+#### Scenario: Filter label
+- **WHEN** the drawn zones are all marketplaces
+- **THEN** the filter is labelled Marketplace and its first option is All marketplaces
 
 #### Scenario: No zone filter without zones
 - **WHEN** the skills layout declares no zone
 - **THEN** the page has no zone filter
 
 #### Scenario: No skill lines
-- **WHEN** no given folder has a skills map file
-- **THEN** the page says `No skill lines yet` and names `stackledger-skills.yaml`
+- **WHEN** the set has no line
+- **THEN** the page says `No skill lines yet` and names `stackledger-skills.yaml` at the top of a skills folder and `spec.skills.map` of the Settings
 
 #### Scenario: Map without JavaScript
 - **WHEN** JavaScript is disabled

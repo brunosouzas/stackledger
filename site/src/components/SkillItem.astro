@@ -83,10 +83,10 @@ const kinds: Record<string, string> = { skill: 'Skill', playbook: 'Playbook', ag
     </section>
 
     <section aria-labelledby="lines">
-      <h2 id="lines">Skill lines</h2>
+      <h2 id="lines">Journeys</h2>
       {
         page.lines.length === 0 ? (
-          <p>No skill line stops here.</p>
+          <p>No journey stops here.</p>
         ) : (
           <ul class="line-chips" data-lines>
             {page.lines.map((line: { badgeSvg: string; title: string }) => (

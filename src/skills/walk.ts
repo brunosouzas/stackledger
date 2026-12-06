@@ -97,6 +97,8 @@ export interface Walked {
 }
 export interface WalkOptions {
   cwd?: string;
+  /** One more skills map file, read before the ones found in the folders (skill-source, Extra skills map file). */
+  mapFile?: { path: string; absolute: string };
   list?: ListFolder;
 }
 
@@ -126,6 +128,11 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
   const list = options.list ?? listFolder;
   const walked: Walked = { items: [], problems: [], ignored: [], folders: [], ignoreFiles: [], mapFiles: [], marketplaceFiles: [] };
   const seenMapFiles = new Set<string>();
+  if (options.mapFile) {
+    let key = `path:${options.mapFile.absolute}`;
+    try { key = identity(await stat(options.mapFile.absolute, { bigint: true })); } catch { /* reported when read */ }
+    seenMapFiles.add(key); walked.mapFiles.push(options.mapFile);
+  }
   const seenItems = new Set<string>();
   const seenProblems = new Set<string>();
   const seenIgnored = new Set<string>();

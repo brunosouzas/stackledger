@@ -512,7 +512,7 @@ While the Settings in use has an error, the corporate mode SHALL apply, on purpo
 - **THEN** the sites to build are `full` and `staff`
 
 ### Requirement: Skills settings
-`spec.skills` MAY have `folders`: a list of 1 to 20 paths without repeats, where `stackledger build` reads a skill set, each a non-empty string relative to the catalogue folder: not starting with `/`, `\` or `~`, and not starting with a letter and `:` (a drive such as `C:`). `..` is allowed. Any other field under `spec.skills` SHALL be an error.
+`spec.skills` MAY have `folders`: a list of 1 to 20 paths without repeats, where `stackledger build` reads a skill set, each a non-empty string relative to the catalogue folder: not starting with `/`, `\` or `~`, and not starting with a letter and `:`. `..` is allowed. It MAY also have `map`: one path, relative in the same way, whose last part is exactly `stackledger-skills.yaml`. Any other field under `spec.skills` SHALL be an error.
 
 #### Scenario: Two skills folders
 - **WHEN** a `Settings` document has `spec.skills.folders: [../kit, ../openspec]`
@@ -545,6 +545,14 @@ While the Settings in use has an error, the corporate mode SHALL apply, on purpo
 #### Scenario: Unknown skills field
 - **WHEN** `spec.skills` has `folder`
 - **THEN** it gets an error on `spec.skills.folder`
+
+#### Scenario: Map file path
+- **WHEN** `spec.skills.map` is `journeys/stackledger-skills.yaml`
+- **THEN** it has no problem
+
+#### Scenario: Map file with another name
+- **WHEN** `spec.skills.map` is `journeys/lines.yaml`, or `/home/northwind/stackledger-skills.yaml`
+- **THEN** it gets an error on `spec.skills.map`
 
 ### Requirement: Skipped folders
 The catalogue walk SHALL skip, without a problem and before checking that it can be read, every folder below the given folder whose name starts with `.` or is `node_modules`; this comes before "Unreadable and oversized files". The given folder is read whatever its name. Files whose name starts with `.` are read as any other file. A symbolic link is checked before its name: a link named with a leading `.` still gets the warning of "Links are not followed".

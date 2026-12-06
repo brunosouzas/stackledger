@@ -14,7 +14,7 @@ export interface MapStation {
   lines: string[];
   deprecated: boolean;
   /** The zones the station is in, in declaration order: at most one on a software map (its lower-cased
-   * `stackledger/zone`), any number of playbook page file names on a skills map, where zones may overlap. */
+   * `stackledger/zone`), any number of zone keys (playbook page file names, `marketplace--<name>`, `loose`) on a skills map, where zones may overlap. */
   zones: string[];
   licence: 'none' | 'solid' | 'hollow';
   renewal: boolean;
