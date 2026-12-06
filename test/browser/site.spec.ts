@@ -299,7 +299,7 @@ for (const [how, set] of [
       await page.goto('/full/map/');
       await set(page, scheme);
       // The brand link is a flex box, so its shown mark is a flex item (computed display block).
-      expect((await shownImages(page, '.navbar-brand img')).map(([src]) => src), scheme).toEqual([scheme === 'light' ? 'favicon.svg' : 'brand-mark-dark.svg']);
+      expect((await shownImages(page, '.navbar-brand img')).map(([src]) => src), scheme).toEqual(['favicon.svg']);
       // The map canvas and a legend symbol are still blocks after display: revert.
       expect(await page.locator(`.map-canvas.themed-${scheme}`).evaluate(element => getComputedStyle(element).display), scheme).toBe('block');
       expect(await page.locator(`.symbol.themed-${scheme}`).first().evaluate(element => getComputedStyle(element).display), scheme).toBe('block');

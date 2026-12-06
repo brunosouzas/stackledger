@@ -219,7 +219,7 @@ test('Font file unreadable', () => {
   try {
     mkdirSync(join(root, 'scripts'));
     copyFileSync(join(repo, 'scripts/site-art.mjs'), join(root, 'scripts/site-art.mjs'));
-    for (const name of ['home-banner.json', 'how-it-works.json']) copyFileSync(join(repo, 'scripts', name), join(root, 'scripts', name));
+    for (const name of ['home-banner.json', 'how-it-works.json', 'favicon.json']) copyFileSync(join(repo, 'scripts', name), join(root, 'scripts', name));
     // node_modules: links to the repository's packages, except a copy of the design system without one font file.
     const modules = join(root, 'node_modules');
     mkdirSync(join(modules, '@brunosouzas'), { recursive: true });
@@ -239,14 +239,15 @@ test('Font file unreadable', () => {
 
 test('Invalid spec writes nothing', () => {
   const banner = JSON.parse(read('scripts/home-banner.json'));
+  const favicon = JSON.parse(read('scripts/favicon.json'));
   const bad = (value: any) => ({ ...value, pieces: value.pieces.map((piece: Piece, i: number) => (i === 0 ? { ...piece, unknownParameter: 1 } : piece)) });
-  for (const [name, specs] of [['how-it-works.json', { 'home-banner.json': banner, 'how-it-works.json': bad(spec()) }], ['home-banner.json', { 'home-banner.json': bad(banner), 'how-it-works.json': spec() }]] as const) {
+  for (const [name, specs] of [['how-it-works.json', { 'home-banner.json': banner, 'favicon.json': favicon, 'how-it-works.json': bad(spec()) }], ['home-banner.json', { 'home-banner.json': bad(banner), 'favicon.json': favicon, 'how-it-works.json': spec() }]] as const) {
     const run = runArt(specs);
     expect(run.status, name).not.toBe(0);
     expect(run.stderr, name).toContain(`scripts/${name}: pieces[0]`);
     expect(run.entries, name).toEqual(['node_modules', 'scripts']);
   }
-  const good = runArt({ 'home-banner.json': banner, 'how-it-works.json': spec() });
+  const good = runArt({ 'home-banner.json': banner, 'favicon.json': favicon, 'how-it-works.json': spec() });
   expect(good.status).toBe(0);
   expect(good.entries).toEqual(['docs', 'node_modules', 'scripts', 'site']);
 });
