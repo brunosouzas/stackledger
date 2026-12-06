@@ -23,10 +23,12 @@ export interface MapStation {
 }
 export interface MapZone { name: string; title: string; color: string }
 /** A software map comes from a catalogue view; a skills map from a skill set (src/skills/metro.ts). */
-export type MapKind = 'software' | 'skills';
+export type MapKind = 'software' | 'skills' | 'named';
 export interface MapModel {
   /** Absent: a software map, as before skills maps existed. */
   kind?: MapKind;
+  /** A named map's title (its name when it has none); the other maps have fixed texts. */
+  title?: string;
   view: View['name'];
   lines: MapLine[];
   stations: MapStation[];
@@ -42,7 +44,7 @@ type Line = View['lines'][number];
 const DAY = 86400000;
 
 /** Lines with a code first (upper-cased, by code point), then lines without; ties by name. */
-function compareLines(one: Line, two: Line): number {
+export function compareLines(one: Line, two: Line): number {
   const first = one.spec.code;
   const second = two.spec.code;
   return (first === undefined ? 1 : 0) - (second === undefined ? 1 : 0)
@@ -50,8 +52,12 @@ function compareLines(one: Line, two: Line): number {
     || compareText(one.metadata.name, two.metadata.name);
 }
 
+/** The names (lower-cased) of the lines a named map lists: the software map does not draw them. */
+const claimedLines = (view: View): Set<string> => new Set((view.maps ?? []).flatMap(map => map.spec.lines ?? []).map(name => name.toLowerCase()));
+
 function drawnLines(view: View, components: Map<string, Component>): MapLine[] {
-  return [...view.lines].sort(compareLines).map(line => ({
+  const claimed = claimedLines(view);
+  return [...view.lines].filter(line => !claimed.has(line.metadata.name.toLowerCase())).sort(compareLines).map(line => ({
     ref: `line:${line.metadata.name}`,
     name: line.metadata.name,
     title: line.metadata.title ?? line.metadata.name,
@@ -66,17 +72,13 @@ function drawnLines(view: View, components: Map<string, Component>): MapLine[] {
   })).filter(line => line.stops.length >= 2);
 }
 
-export function buildMapModel(view: View, date: string): MapModel {
-  // Even a custom staff view that exposes renewsOn must remain date independent.
-  if (view.name === 'full' && !isDate(date)) throw new Error('Map date must be a real YYYY-MM-DD date');
+/** The station of a component on a map drawing `lines`: licence marker and renewal ring from the view's licences.
+ * Shared by the software map and the named maps (metro-map, Named map drawing). */
+export function componentStation(view: View, date: string, lines: MapLine[]): (item: Component) => MapStation {
   const windowStart = view.name === 'full' ? Date.parse(`${date}T00:00:00Z`) : 0;
   const windowEnd = windowStart + 30 * DAY;
-  const components = new Map(view.components.map(item => [`component:${item.metadata.name.toLowerCase()}`, item]));
   const licences = new Map(view.licences.map(item => [`resource:${item.metadata.name.toLowerCase()}`, item]));
-  const lines = drawnLines(view, components);
-  const drawn = new Set(lines.flatMap(line => line.stops));
-
-  const station = (item: Component): MapStation => {
+  return (item: Component): MapStation => {
     const ref = `component:${item.metadata.name}`;
     const details = (item.spec.dependsOn ?? []).flatMap(value => {
       const target = reference(value);
@@ -100,6 +102,16 @@ export function buildMapModel(view: View, date: string): MapModel {
       renewal: view.name === 'full' && solid.some(detail => renewsSoon(detail.renewsOn)),
     };
   };
+}
+
+export function buildMapModel(view: View, date: string): MapModel {
+  // Even a custom staff view that exposes renewsOn must remain date independent.
+  if (view.name === 'full' && !isDate(date)) throw new Error('Map date must be a real YYYY-MM-DD date');
+  const components = new Map(view.components.map(item => [`component:${item.metadata.name.toLowerCase()}`, item]));
+  const lines = drawnLines(view, components);
+  const drawn = new Set(lines.flatMap(line => line.stops));
+
+  const station = componentStation(view, date, lines);
   const stations = [...components.values()]
     .filter(item => drawn.has(`component:${item.metadata.name}`))
     .map(station)

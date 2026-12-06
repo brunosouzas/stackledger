@@ -23,4 +23,13 @@ Option 2. Each map has a name, its own lines and its own stored positions and zo
 - Open point for the `named-maps` spec: how the named maps relate to the skills map file of [ADR 11](0011-skills-are-read-from-plugin-marketplaces.md) (whether the skills map becomes one of them, and which applies when both exist). `skill-journeys` lands first and must not fix a location that `named-maps` would undo.
 - The site needs a way to list and open the named maps; today it has `/map/` for software and `/skill-map/` for skills.
 - Who can open a map is decided by who can open the site ([ADR 13](0013-one-private-site-at-the-root.md)); a map is not a public showcase.
-- The change is `named-maps` in the [roadmap](../roadmap.md). Until it lands, a catalogue has one `MapLayout`.
+- The change is `named-maps` in the [roadmap](../roadmap.md).
+
+## Outcome of the `named-maps` change
+
+The open points were settled in its spec (proposed to the owner; the decisions below are his to confirm):
+
+- A named map is a `MapLayout` with `spec.lines`; the layout without it is the software map. The map's name is its `metadata.name`, and it is open at `/maps/<name>/`.
+- A station refers to a skill as `skill:<name>` (or `playbook:`, `agent:`), as in a skills map file.
+- The catalogue reaches the skill set the way `build` does: `--skills` or `spec.skills.folders`; `validate` takes the same `--skills`.
+- The skills map stays separate (`/skill-map/`, its own file); the two do not interact.

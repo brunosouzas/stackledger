@@ -34,11 +34,15 @@ export const lineSchema = z.strictObject({
   metadata: z.strictObject({ ...identity, title: text.optional() }),
   spec: z.strictObject({ color, code: z.string().regex(/^[A-Za-z0-9]{1,3}$/, 'Must be one to three ASCII letters or digits').optional(), stops: z.array(text).min(2) }),
 });
+/** Most lines one named map may list (catalogue, Named maps). */
+export const MAX_MAP_LINES = 50;
 export const layoutSchema = z.strictObject({
   apiVersion: z.literal('stackledger/v1alpha1'), kind: z.literal('MapLayout'),
-  metadata: z.strictObject(identity),
+  metadata: z.strictObject({ ...identity, title: text.optional() }),
   spec: z.strictObject({ stations: z.record(z.string(), z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()])),
-    zones: z.array(z.strictObject({ name: text, title: text, color })).optional() }),
+    zones: z.array(z.strictObject({ name: text, title: text, color, members: z.array(text).optional() })).optional(),
+    /** Present: a named map drawing these lines (catalogue, Named maps); absent: the software map. */
+    lines: z.array(text).min(1, 'Must list at least one line').max(MAX_MAP_LINES, `Must list at most ${MAX_MAP_LINES} lines`).optional() }),
 });
 /** Licence fields a Settings document may hide from the staff view, in catalogue order. */
 export const licenceFields = ['vendor', 'status', 'cycle', 'cost', 'currency', 'renewsOn', 'seats', 'paidBy', 'vaultItem', 'note'] as const;

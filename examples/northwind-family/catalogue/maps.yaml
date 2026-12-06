@@ -1,0 +1,29 @@
+# The software map: no spec.lines, so it draws the lines no named map lists (Platform).
+apiVersion: stackledger/v1alpha1
+kind: MapLayout
+metadata:
+  name: layout
+spec:
+  stations:
+    "component:loomwork-cli": [0, 0]
+    "component:loomwork-http-connector": [4, 0]
+---
+# A named map: spec.lines lists its lines; its stations and zones are its own. A zone lists its members.
+apiVersion: stackledger/v1alpha1
+kind: MapLayout
+metadata:
+  name: family
+  title: Loomwork family
+spec:
+  lines: [tools, connectors]
+  stations:
+    "component:loomwork-cli": [0, 4]
+    "skill:use-cli": [2, 4]
+    "skill:build-connector": [4, 4]
+    "component:loomwork-http-connector": [4, 0]
+    "component:loomwork-queue-connector": [6, 4]
+    "agent:connector-reviewer": [8, 4]
+  zones:
+    - { name: tools, title: Tools, color: "#F5A623", members: ["component:loomwork-cli", "skill:use-cli"] }
+    - { name: connectors, title: Connectors, color: "#00A651", members: ["component:loomwork-http-connector", "component:loomwork-queue-connector", "agent:connector-reviewer"] }
+    - { name: skills, title: Skills, color: "#7B61FF", members: ["skill:use-cli", "skill:build-connector", "agent:connector-reviewer"] }

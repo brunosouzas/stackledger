@@ -27,7 +27,8 @@ export function problemCounts(command: string, catalogue: Catalogue): string[] {
 /** The map's diagnostic lines: an unused layout, suggested positions and unrouted hops (shared with build). */
 export function mapNotes(loaded: Loaded, catalogue: Catalogue, geometry: MapGeometry): string[] {
   const notes: string[] = [];
-  if (!catalogue.served.layouts.length && loaded.sources.some(source => source.value.kind === 'MapLayout')) {
+  const software = (value: Record<string, unknown>) => !(value.spec && typeof value.spec === 'object' && 'lines' in value.spec);
+  if (!catalogue.served.layouts.some(layout => layout.spec.lines === undefined) && loaded.sources.some(source => source.value.kind === 'MapLayout' && software(source.value))) {
     notes.push('Stored positions are not used because the layout has errors');
   }
   if (geometry.suggestions.length) {

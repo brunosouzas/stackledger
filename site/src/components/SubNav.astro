@@ -12,6 +12,8 @@ interface Props {
 const { root, current, exact } = Astro.props;
 const software = [
   { key: 'map', title: 'Map', path: 'map/' },
+  // Named maps (catalogue-site, Named map pages): only when the catalogue has one.
+  ...(site.maps && site.maps.length ? [{ key: 'maps', title: 'Maps', path: 'maps/' }] : []),
   { key: 'software', title: 'List', path: 'software/' },
   { key: 'journeys', title: 'Journeys', path: 'journeys/' },
   { key: 'reports', title: 'Reports', path: 'reports/' },

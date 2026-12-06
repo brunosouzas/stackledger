@@ -9,10 +9,10 @@ import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { validateFolder, type Result } from './validate.js';
 import { loadFolder } from './source.js';
-import { viewNames, type ViewName } from './views.js';
+import { settingsInError, viewNames, type ViewName } from './views.js';
 import { reportFailure } from './errors.js';
 import { escapeJsonControls, withoutControls } from './control.js';
-const usage = 'Usage: stackledger validate [folder] [--json]\n       stackledger mcp <folder> [--view full|staff]\n       stackledger map <folder> [--view full|staff] [--theme light|dark] [--backdrop neutral|london] [--date YYYY-MM-DD]\n       stackledger build <folder> --out <dir> [--date YYYY-MM-DD] [--skills <folder>]...\n       stackledger report <folder> [--date YYYY-MM-DD] [--days N] [--format text|json|csv|ics]\n       stackledger discover\n       stackledger drift <folder> [--snapshot <file>] [--format text|json] [--scaffold <dir>]\n       stackledger skills validate [folder...] [--map <file>] [--json]\n       stackledger skills map [folder...] --out <folder> [--check]\n       stackledger --help\n';
+const usage = 'Usage: stackledger validate [folder] [--skills <folder>]... [--json]\n       stackledger mcp <folder> [--view full|staff]\n       stackledger map <folder> [--view full|staff] [--theme light|dark] [--backdrop neutral|london] [--date YYYY-MM-DD]\n       stackledger build <folder> --out <dir> [--date YYYY-MM-DD] [--skills <folder>]...\n       stackledger report <folder> [--date YYYY-MM-DD] [--days N] [--format text|json|csv|ics]\n       stackledger discover\n       stackledger drift <folder> [--snapshot <file>] [--format text|json] [--scaffold <dir>]\n       stackledger skills validate [folder...] [--map <file>] [--json]\n       stackledger skills map [folder...] --out <folder> [--check]\n       stackledger --help\n';
 function text(result: Result): string {
   const lines = result.problems.map(p => withoutControls(`${p.path}:${p.line}:${p.column} ${p.severity} ${p.field ?? '-'} ${p.message}`));
   const s = result.summary;
@@ -20,11 +20,30 @@ function text(result: Result): string {
   return lines.join('\n') + '\n';
 }
 async function validate(args: string[]): Promise<void> {
-  const { values, positionals } = parseArgs({ args, strict: true, allowPositionals: true, options: { json: { type: 'boolean' } } });
+  const { values, positionals } = parseArgs({ args, strict: true, allowPositionals: true, options: { json: { type: 'boolean' }, skills: { type: 'string', multiple: true } } });
   const [, folder, ...extra] = positionals;
   if (extra.length) throw new Error('Only one folder is accepted');
-  const { problems, summary } = await validateFolder(folder ?? process.cwd());
-  const result = { problems, summary };
+  const given = values.skills ?? [];
+  if (given.some(value => value === '')) throw new Error('--skills needs a folder');
+  const catalogueFolder = folder ?? process.cwd();
+  let catalogue = await validateFolder(catalogueFolder);
+  // The skill set the stops and stations of named maps are checked against: --skills, else spec.skills.folders (as stackledger build).
+  const configured = settingsInError(catalogue) ? [] : catalogue.served.settings[0]?.spec.skills?.folders ?? [];
+  const folders = given.length ? given : configured;
+  if (folders.length) {
+    const { readSkillSet } = await import('./skills/source.js');
+    const { SkillsFolderError } = await import('./skills/walk.js');
+    const { itemsOf } = await import('./skills/refs.js');
+    try {
+      const set = await readSkillSet(folders, { cwd: given.length ? process.cwd() : resolve(catalogueFolder) });
+      catalogue = await validateFolder(catalogueFolder, itemsOf(set));
+    } catch (error) {
+      if (error instanceof SkillsFolderError) throw new Error(given.length ? error.message : `${error.message} (spec.skills.folders)`);
+      throw error;
+    }
+  }
+  const { problems, summary } = catalogue;
+  const result: Result = { problems, summary };
   process.stdout.write(values.json ? escapeJsonControls(JSON.stringify(result)) + '\n' : text(result));
   process.exitCode = summary.errors ? 1 : 0;
 }

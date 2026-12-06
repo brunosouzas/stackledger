@@ -22,4 +22,4 @@ export function href(root: string, path: string): string {
 }
 
 /** A page's entry in its division's sub-navigation (components/SubNav.astro). */
-export type Page = 'home' | 'map' | 'software' | 'journeys' | 'reports' | 'skills' | 'skill-map' | 'rules';
+export type Page = 'home' | 'map' | 'maps' | 'software' | 'journeys' | 'reports' | 'skills' | 'skill-map' | 'rules';

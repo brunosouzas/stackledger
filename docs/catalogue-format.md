@@ -16,7 +16,7 @@ node dist/cli.js validate /path/to/catalogue --json
 
 To let an AI agent query the catalogue, see the [MCP server](mcp.md).
 
-The npm executable is `stackledger validate [folder] [--json]`; the folder defaults to the current directory. `--help` anywhere prints usage and succeeds, even with otherwise invalid arguments. The package is not yet published to npm.
+The npm executable is `stackledger validate [folder] [--skills <folder>]... [--json]`; the folder defaults to the current directory. `--help` anywhere prints usage and succeeds, even with otherwise invalid arguments. The package is not yet published to npm.
 
 Validation reads only: no writes, network requests or telemetry. Exit codes are **0** for no errors (warnings allowed), **1** for catalogue errors, and **2** for usage errors or an absent, unreadable or non-directory root. Exit 2 leaves stdout empty and reports the reason and usage on stderr.
 
@@ -158,7 +158,7 @@ A component may appear only once in a line, even under a different case or expli
 
 See [the map guide](map.md) for grid units, zone areas, conflicts and suggested positions.
 
-At most one MapLayout is allowed. A later layout gets an error and none of its positions/zones is used. Unlisted fields anywhere in a MapLayout are errors.
+At most one MapLayout without `spec.lines` (the software map) is allowed. A later one gets an error and none of its positions/zones is used. A MapLayout with `spec.lines` is a [named map](#named-maps). Unlisted fields anywhere in a MapLayout are errors.
 
 | Field | Rule |
 | --- | --- |
@@ -169,11 +169,37 @@ At most one MapLayout is allowed. A later layout gets an error and none of its p
 | `spec.zones[n].title` | Required non-empty string |
 | `spec.zones[n].color` | Required `#` plus six hexadecimal digits |
 
-Station references must match existing components. Two entries cannot occupy the same cell; the later entry gets an error naming the earlier one. A component on a line without a position warns once at its first stop: the map will place it. With no layout, each distinct stop still warns once. A positioned component not on any line warns at its station key: the map will not show it. Zone labels must name a zone in the earliest layout, compared ignoring case.
+Station references of the software map must match existing components. Two entries cannot occupy the same cell; the later entry gets an error naming the earlier one. A component on a line without a position warns once at its first stop: the map will place it. With no layout, each distinct stop still warns once. A positioned component not on any line warns at its station key: the map will not show it. Zone labels must name a zone in the earliest layout without `spec.lines`, compared ignoring case.
+
+## Named maps
+
+[ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md): a catalogue holds more than one map, and a station may be software or a skill. A **named map** is a `MapLayout` with `spec.lines`, a list of one to 50 `Line` names:
+
+```yml
+apiVersion: stackledger/v1alpha1
+kind: MapLayout
+metadata:
+  name: family          # the map's name, and its page /maps/family/
+  title: Loomwork family  # optional; the name when absent
+spec:
+  lines: [tools, connectors]
+  stations:
+    "component:loomwork-cli": [0, 4]
+    "skill:use-cli": [2, 4]            # a skill item, as in a skills map file
+  zones:
+    - { name: tools, title: Tools, color: "#F5A623", members: ["component:loomwork-cli", "skill:use-cli"] }
+```
+
+- A stop of a `Line`, and a station, is `component:<name>` or `skill:<name>` (also `playbook:<name>` and `agent:<name>`): the exact name after the first colon, qualified (`plugin:skill`) or plain, resolved as in a skills map file. A skill station on the software map is an error.
+- A line a named map lists is drawn on named maps only, never on the software map or at `/journeys/`. One line may be on several named maps.
+- A zone of a named map lists its `members` (references of its stations); a station may be in several zones. The label `stackledger/zone` is for the software map only.
+- Positions and zones are the map's own, with the checks of the software map: a stop without a position and a position without a stop warn.
+- `stackledger validate` checks skill references against the skill set: `--skills <folder>` (repeatable) or `spec.skills.folders` of the Settings. Without a set it warns, once per reference, that it did not check them; `stackledger build` draws a skill stop only when the set is read and has the item, and its report names every stop it did not draw.
+- The skills map (`stackledger-skills.yaml`, `/skill-map/`) is separate: it does not take named maps, and a named map does not read it. `stackledger map` still draws the software map only; the `staff` view knows the software map only, and the MCP server lists every line, those of named maps included, with their stops as written.
+
+See `examples/northwind-family/`.
 
 ## Settings and views
-
-> **Planned:** [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md) allows several named maps (change `named-maps`); it is described here only once built.
 
 The site shows every field ([ADR 13](adr/0013-one-private-site-at-the-root.md), which supersedes [ADR 7](adr/0007-two-views-built-as-separate-sites.md)'s two sites), so the `Settings` document now sets the site's title, home page, colours and map. Two things in it are **deprecated** and still accepted, each with a warning: `spec.views.staff.hide` and `spec.sites`. They change nothing in the site. The `staff` view they belonged to stays in the code, used only by `stackledger mcp --view staff` and `stackledger map --view staff`, which are deprecated too (a line on stderr says so). One `Settings` document holds the settings. Keep it by convention in `stackledger.yaml` at the top of the catalogue; any file name works.
 
@@ -200,7 +226,7 @@ spec:
 | `spec.site.home.links` | Optional list of 1 to 20 links for the home page, each with `title` (at most 60 characters), `url` (`http://` or `https://`, with a host, no user name or password, at most 2,048 characters) optionally `description` (at most 200 characters) and optionally `icon` (`github`, `website`, `linkedin`, `email`, `stackledger` or `brunosouzas`: the design system's link icon, in the light or dark version). A link with `icon` is shown as that icon alone, in a row before the other links, named by its `title` and " (opens in a new tab)" for screen readers (`aria-label`, no tooltip); every link opens in a new tab, and its name for screen readers ends with " (opens in a new tab)" (hidden text after a text link's title); the `description` is not shown when `icon` is set, and is accepted without a warning. With the OpenStreetMap credit under a city map (`spec.map.backdrop`), the only links from the site to other sites |
 | `spec.site.colors` | Optional mapping with any of `primary`, `accent`, `body` and `text`, each `#` and six hexadecimal digits (quote it: `#` starts a YAML comment). They replace the matching colours of the light theme only; the dark theme keeps its own |
 | `spec.map.backdrop` | Optional backdrop of the software map, `neutral` (the default, a flat panel) or `london` (central London from OpenStreetMap data, with its credit). Any other value, or any other field under `spec.map`, is an error, and the map then draws `neutral`. `stackledger map --backdrop` overrides it. See [the map](map.md#backdrop) |
-| `spec.skills.folders` | Optional list of 1 to 20 skills folders for `stackledger build`, without repeats, each relative to the catalogue folder (`..` allowed; no leading `/`, `\\` or `~`, and no drive letter such as `C:`). `--skills` replaces it. From 0.3.0; 0.2.0 reads it as an error: pin one version everywhere. See [Skills on the site](../README.md#skills-on-the-site) |
+| `spec.skills.folders` | Optional list of 1 to 20 skills folders for `stackledger build` (and `stackledger validate`, which reads them to check the skill stops of named maps: a folder that cannot be read is exit 2), without repeats, each relative to the catalogue folder (`..` allowed; no leading `/`, `\\` or `~`, and no drive letter such as `C:`). `--skills` replaces it. From 0.3.0; 0.2.0 reads it as an error: pin one version everywhere. See [Skills on the site](../README.md#skills-on-the-site) |
 | `spec.skills.map` | Optional path, relative to the catalogue folder in the same way, of the [skills map file](skills.md#the-skills-map-file) of journeys and marketplace zones; its last part must be exactly `stackledger-skills.yaml`. Read first when a skill set is read. |
 | `spec.sites` | **Deprecated** (a warning, ignored): `stackledger build` always writes the one site. Still checked as before: `[full]` or `[full, staff]` in any order, without repeats; `[staff]` alone, an empty list or any other value is an error |
 

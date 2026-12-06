@@ -42,7 +42,9 @@ import { withLoopbackServers } from './loopback.js';
 import { buildSkillsData } from './skills-data.js';
 import { skillsReport } from './skills-build.js';
 import { withProjectJourneys } from './project-journeys.js';
+import { buildNamedMaps } from './named-maps.js';
 import type { SkillSet } from '../skills/source.js';
+import { itemsOf } from '../skills/refs.js';
 
 const require = createRequire(import.meta.url);
 const thisFile = fileURLToPath(import.meta.url);
@@ -252,18 +254,22 @@ export async function prepareBuild(folder: string | Loaded, stagingPath: string,
   // temporary folder /var is a link to /private/var), so the working copy uses the real path too.
   const staging = realpathSync(stagingPath);
   const loaded = typeof folder === 'string' ? await loadFolder(folder) : folder;
-  const catalogue = validateLoaded(loaded);
+  // Skill stops of named maps are checked against the set when one is read (catalogue, Named maps).
+  const catalogue = validateLoaded(loaded, skillSet ? itemsOf(skillSet) : undefined);
   const owners = ownerNames(loaded.sources);
   const skills = skillSet ? buildSkillsData(skillSet) : undefined;
   // The site comes from the `full` view only (site-security, One site from the full view).
   const siteData = buildSiteData(catalogue, 'full', version, date, owners);
   // The per-project view needs both the catalogue and the skill set, so it is joined here (project-journeys spec).
   const joined = withProjectJourneys(siteData.data, skills?.data, catalogue.served.components);
-  const site = await buildSite(staging, joined.skills ? { ...joined.site, skills: joined.skills } : joined.site, hooks, siteData.calendar!);
+  // Named maps need both too: a station may be a component or a skill item.
+  const named = buildNamedMaps(catalogue, date, skillSet);
+  const data: SiteData = { ...joined.site, ...(joined.skills ? { skills: joined.skills } : {}), ...(named.pages.length ? { maps: named.pages } : {}) };
+  const site = await buildSite(staging, data, hooks, siteData.calendar!);
   writeFileSync(join(staging, ENTRIES_NAME), readdirSync(site.dir).sort().join('\n') + '\n');
   const root = join(staging, ROOT_NAME);
   mkdirSync(root);
   writeFileSync(join(root, MARKER_NAME), MARKER);
-  const notes = [...mapNotes(loaded, catalogue, siteData.geometry), ...(skills && skillSet ? skillsReport(skillSet, skills.geometry) : []), ...joined.notes];
+  const notes = [...mapNotes(loaded, catalogue, siteData.geometry), ...(skills && skillSet ? skillsReport(skillSet, skills.geometry) : []), ...joined.notes, ...named.notes];
   return { catalogue, site, root, notes };
 }

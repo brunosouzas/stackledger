@@ -45,7 +45,7 @@ The skills, agents, playbooks and rules that AI coding agents use, as a second l
 
 ## v2.1: one site, marketplaces, journeys and named maps
 
-Decided on 2026-12-05 by [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md), [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md) and [ADR 13](adr/0013-one-private-site-at-the-root.md). They come before the Planned rows 5 and 6 of v2 above, in this order. Each change is one pull request with its own spec. None is built yet.
+Decided on 2026-12-05 by [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md), [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md) and [ADR 13](adr/0013-one-private-site-at-the-root.md). They come before the Planned rows 5 and 6 of v2 above, in this order. Each change is one pull request with its own spec. 
 
 | # | Change | Delivers | Status |
 |---|---|---|---|
@@ -53,7 +53,7 @@ Decided on 2026-12-05 by [ADR 11](adr/0011-skills-are-read-from-plugin-marketpla
 | 2 | `skills-marketplaces` | Reading Claude Code plugin marketplaces (`marketplace.json`, each plugin's `skills/` and `agents/`), names as `plugin:skill`, same-named agents of two plugins both kept; loose folders keep working ([ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md)) | Delivered in [#65](https://github.com/brunosouzas/stackledger/pull/65) |
 | 3 | `skill-journeys` | Skills map lines are journeys (kinds of work) without playbooks as zones; zones are marketplaces, and skills outside one get a zone of their own; shared skills and agents show as interchanges; the skills map file may live in the catalogue repository | Delivered in [#69](https://github.com/brunosouzas/stackledger/pull/69) |
 | 4 | `project-journeys` | A project component declares the journeys it follows (the annotation key is set by the spec); a per-project view computed from the journeys | Built (SW-348, unreleased); the annotation is `stackledger/journeys` |
-| 5 | `named-maps` | Several named maps in one catalogue, and a station that may be software or a skill; `validate` must then know about skills; the first use is a map of a product family ([ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md)) | Planned (SW-349) |
+| 5 | `named-maps` | Several named maps in one catalogue, and a station that may be software or a skill; `validate` must then know about skills; the first use is a map of a product family ([ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md)) | Built (SW-349, unreleased); a named map is a `MapLayout` with `spec.lines`, a skill station is `skill:<name>` |
 
 ## Later
 

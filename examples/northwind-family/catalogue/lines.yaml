@@ -1,0 +1,31 @@
+# Two lines of the software map, and two lines of the family map (named by it): a station of a family
+# line is software (component:) or a skill item (skill:, agent:).
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: platform
+  title: Platform
+spec:
+  color: "#0072CE"
+  code: P
+  stops: [component:loomwork-cli, component:loomwork-http-connector]
+---
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: tools
+  title: Tools
+spec:
+  color: "#F5A623"
+  code: T
+  stops: [component:loomwork-cli, skill:use-cli, skill:build-connector]
+---
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: connectors
+  title: Connectors
+spec:
+  color: "#00A651"
+  code: C
+  stops: [component:loomwork-http-connector, skill:build-connector, component:loomwork-queue-connector, agent:connector-reviewer]

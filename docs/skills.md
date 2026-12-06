@@ -12,6 +12,8 @@ stackledger skills validate [folder...] [--map <file>] [--json]
 
 With no folder it checks the current folder. Several folders are read as one set, in the order given.
 
+> A catalogue's [named maps](catalogue-format.md#named-maps) may use skills as stations (`skill:<name>`); `stackledger validate --skills` checks those references against the set.
+
 ## What it reads
 
 - **Skills.** Any folder holding a file named exactly `SKILL.md`, in the [Agent Skills format](https://agentskills.io/specification): a YAML frontmatter between two `---` lines, with `name` and `description`. Each given folder is walked at most five levels deep, entries in code-point order; the walk does not enter a skill folder (its sub-folders are the skill's resources), and skips folders whose name starts with `.` and `node_modules`. A given folder that is itself a skill folder gives that one skill.

@@ -8,6 +8,8 @@ export { reference, type Reference } from './identity.js';
 import { isMap, isScalar, type Node } from 'yaml';
 import { name, schemas, type Entity, type Component, type Licence, type Line, type MapLayout, type Settings } from './schema.js';
 import { scanSecrets } from './secrets.js';
+import type { SetItem } from './skills/lines.js';
+import { lookupIn, lookupMessage, parseSkillRef } from './skills/refs.js';
 import { ALLOWED_KEYS, ANNOTATION_PREFIX, JOURNEYS_KEY, annotationSource, declaredJourneys, identifiers, normaliseId } from './discovery/annotations.js';
 import { compareText, loadFolder, problem, resolveNode, sourceNode, type Source, type Problem, type FieldPath, type Loaded } from './source.js';
 export interface Summary { files: number; documents: number; ignored: number; errors: number; warnings: number }
@@ -70,7 +72,8 @@ function deprecatedSettings(source: Source, fieldProblems: readonly Problem[]): 
   }
   return warnings;
 }
-export function validateLoaded(loaded: Loaded): Catalogue {
+/** `skillItems` is the skill set the stops and stations of named maps are checked against; undefined when no set is read. */
+export function validateLoaded(loaded: Loaded, skillItems?: readonly SetItem[]): Catalogue {
   const problems = [...loaded.problems];
   const identities: Identified[] = [];
   const entities: Entity[] = [];
@@ -140,7 +143,7 @@ export function validateLoaded(loaded: Loaded): Catalogue {
       if (entity.kind === 'Settings') settingsBroken = true;
     } else { first.set(key, entity); unique.push(entity); }
   }
-  crossCheck(unique, first, problems);
+  crossCheck(unique, first, problems, skillItems);
   discoveryAnnotations(unique, problems);
   if (unique.filter(e => e.kind === 'Settings').length > 1) settingsBroken = true;
   sortProblems(problems);
@@ -160,34 +163,75 @@ export function validateLoaded(loaded: Loaded): Catalogue {
   return { entities, served, settingsBroken, problems, summary: { files: loaded.files, documents, ignored,
     errors: problems.filter(p => p.severity === 'error').length, warnings: problems.filter(p => p.severity === 'warning').length } };
 }
-function crossCheck(unique: Identified[], first: Map<string, Identified>, problems: Problem[]): void {
+/** What the named-map checks need of a skill set: undefined when none is read (skill references are only warned about). */
+type SkillItems = readonly SetItem[] | undefined;
+function crossCheck(unique: Identified[], first: Map<string, Identified>, problems: Problem[], skillItems: SkillItems): void {
   function add(entity: Identified, path: FieldPath, message: string, severity: Problem['severity'] = 'error', key = false) {
     problems.push(problem(entity.source, path, message, severity, key));
   }
-  function target(entity: Identified, value: string, path: FieldPath, dependency = false, key = false): Reference | undefined {
+  const lookup = skillItems ? lookupIn(skillItems) : undefined;
+  /** A skill reference of a stop or station: its key `kind:name` as resolved, or undefined with a problem at it. */
+  function skillTarget(entity: Identified, value: string, path: FieldPath, key: boolean): string | undefined {
+    const ref = parseSkillRef(value);
+    if (!ref) return;
+    if (!lookup) { add(entity, path, 'Skill item not checked: no skill folders are read', 'warning', key); return `${ref.kind}:${ref.name}`; }
+    const found = lookup(ref);
+    if (found && 'item' in found) return `${ref.kind}:${found.item.name}`;
+    add(entity, path, lookupMessage(ref, found), 'error', key);
+    return undefined;
+  }
+  /** What a stop or station names: a component key, or a skill key when `skills` is true. */
+  function target(entity: Identified, value: string, path: FieldPath, dependency = false, key = false, skills = false): string | undefined {
+    if (!dependency && parseSkillRef(value)) {
+      if (!skills) { add(entity, path, 'A skill station belongs on a named map', 'error', key); return; }
+      return skillTarget(entity, value, path, key);
+    }
     const ref = reference(value);
     if (!ref) { add(entity, path, 'Reference needs a kind: use kind:name or kind:default/name', 'error', key); return; }
     if (dependency && (ref.namespace !== 'default' || !['component', 'resource'].includes(ref.kind))) {
       add(entity, path, 'Reference is not checked (unsupported kind or namespace)', 'warning', key); return;
     }
     if (ref.namespace !== 'default') { add(entity, path, 'Reference namespace must be default', 'error', key); return; }
-    if (!dependency && ref.kind !== 'component') { add(entity, path, 'Stops and stations must be components', 'error', key); return; }
+    if (!dependency && ref.kind !== 'component') { add(entity, path, skills ? 'Stops and stations must be components or skill items' : 'Stops and stations must be components', 'error', key); return; }
     if (!first.has(ref.key)) { add(entity, path, 'Reference target does not exist', 'error', key); return; }
-    return ref;
+    return ref.key;
   }
   const components = unique.filter(e => e.kind === 'Component');
   const lines = unique.filter(e => e.kind === 'Line');
   const layouts = unique.filter(e => e.kind === 'MapLayout');
-  const layout = layouts[0];
-  for (const later of layouts.slice(1)) add(later, [], `Only one MapLayout is allowed; earlier document is in ${layout!.source.path}`);
+  // A layout with spec.lines is a named map; the others are the software map, of which only the earliest counts.
+  const isNamed = (layout: Identified) => spec(layout).lines !== undefined;
+  const software = layouts.filter(layout => !isNamed(layout));
+  const named = layouts.filter(isNamed);
+  const layout = software[0];
+  for (const later of software.slice(1)) add(later, [], `Only one MapLayout is allowed; earlier document is in ${layout!.source.path}`);
   const settings = unique.filter(e => e.kind === 'Settings');
   for (const later of settings.slice(1)) add(later, [], `Only one Settings is allowed; earlier document is in ${settings[0]!.source.path}`);
   for (const component of components) {
     const dependencies = spec(component).dependsOn;
     if (Array.isArray(dependencies)) dependencies.forEach((value, index) => { if (typeof value === 'string') target(component, value, ['spec', 'dependsOn', index], true); });
   }
+  // Which named maps list each line (by lower-cased name), and what each named map's lines are.
+  const claims = new Map<string, Identified[]>();
+  const lineNames = new Map(lines.map(line => [line.name.toLowerCase(), line]));
+  const mapLines = new Map<Identified, Identified[]>();
+  for (const map of named) {
+    const listed: Identified[] = [], seen = new Set<string>();
+    const value = spec(map).lines;
+    if (Array.isArray(value)) value.forEach((entry, index) => {
+      if (typeof entry !== 'string') return;
+      const path: FieldPath = ['spec', 'lines', index], key = entry.toLowerCase(), line = lineNames.get(key);
+      if (seen.has(key)) { add(map, path, 'Line is already listed'); return; }
+      seen.add(key);
+      if (!line) { add(map, path, 'Reference target does not exist'); return; }
+      listed.push(line);
+      claims.set(key, [...(claims.get(key) ?? []), map]);
+    });
+    mapLines.set(map, listed);
+  }
   const codes = new Map<string, Identified>(), colors = new Map<string, Identified>();
-  const stops = new Map<string, { entity: Identified; path: FieldPath }>();
+  /** The first stop of each key, per line. */
+  const lineStops = new Map<Identified, Map<string, { path: FieldPath }>>();
   for (const line of lines) {
     for (const [field, seen, severity] of [['code', codes, 'error'], ['color', colors, 'warning']] as const) {
       const value = spec(line)[field];
@@ -196,41 +240,79 @@ function crossCheck(unique: Identified[], first: Map<string, Identified>, proble
       if (previous) add(line, ['spec', field], `Shared ${field}; earlier line ${previous.name} is in ${previous.source.path}`, severity);
       else seen.set(value.toLowerCase(), line);
     }
-    const seenStops = new Set<string>();
-    const lineStops = spec(line).stops;
-    if (Array.isArray(lineStops)) lineStops.forEach((value, index) => {
+    const seenStops = new Set<string>(), mine = new Map<string, { path: FieldPath }>();
+    lineStops.set(line, mine);
+    const stops = spec(line).stops;
+    if (Array.isArray(stops)) stops.forEach((value, index) => {
       if (typeof value !== 'string') return;
-      const path: FieldPath = ['spec', 'stops', index], ref = target(line, value, path);
-      if (!ref) return;
-      if (seenStops.has(ref.key)) add(line, path, 'Component is visited more than once');
-      seenStops.add(ref.key);
-      if (!stops.has(ref.key)) stops.set(ref.key, { entity: line, path });
+      const path: FieldPath = ['spec', 'stops', index], key = target(line, value, path, false, false, true);
+      if (!key) return;
+      if (seenStops.has(key)) add(line, path, key.startsWith('component:') ? 'Component is visited more than once' : 'Item is visited more than once');
+      seenStops.add(key);
+      if (!mine.has(key)) mine.set(key, { path });
+      // A skill that no named map draws is a mistake worth saying once.
+      if (!key.startsWith('component:') && !claims.has(line.name.toLowerCase())) add(line, path, 'No named map lists this line, so no map draws this skill item', 'warning');
     });
   }
-  const stations = new Map<string, { entity: Identified; path: FieldPath }>();
-  const zones = new Set<string>();
-  if (layout) {
+  /** The stations of one layout, keyed as the stops are, with the first entry of each. */
+  function stationsOf(map: Identified, skills: boolean): Map<string, { entity: Identified; path: FieldPath }> {
+    const stations = new Map<string, { entity: Identified; path: FieldPath }>();
     const positions = new Map<string, string>();
-    for (const [key, position] of Object.entries(object(spec(layout).stations))) {
-      const path: FieldPath = ['spec', 'stations', key], ref = target(layout, key, path, false, true);
-      if (!ref) continue;
+    for (const [name, position] of Object.entries(object(spec(map).stations))) {
+      const path: FieldPath = ['spec', 'stations', name], key = target(map, name, path, false, true, skills);
+      if (!key) continue;
       if (Array.isArray(position) && position.length === 2 && position.every(v => Number.isInteger(v) && v >= 0)) {
         const cell = position.join(',');
         const earlier = positions.get(cell);
-        if (earlier) add(layout, path, `Position already used by ${earlier}`, 'error', true);
-        else positions.set(cell, key);
-        stations.set(ref.key, { entity: layout, path });
+        if (earlier) add(map, path, `Position already used by ${earlier}`, 'error', true);
+        else positions.set(cell, name);
+        if (!skills || !stations.has(key)) stations.set(key, { entity: map, path });
+        else add(map, path, `Item is already placed by ${stations.get(key)!.path.join('.')}`, 'error', true);
       }
     }
+    return stations;
+  }
+  /** Stops without a position and positions without a stop, for one map. */
+  function agree(map: Identified | undefined, drawn: Identified[], stations: Map<string, { entity: Identified; path: FieldPath }>): void {
+    const stops = new Map<string, { entity: Identified; path: FieldPath }>();
+    for (const line of drawn) for (const [key, stop] of lineStops.get(line) ?? []) if (!stops.has(key)) stops.set(key, { entity: line, path: stop.path });
+    const where = map && isNamed(map) ? ` on map ${map.name}` : '';
+    // The software map never draws a skill item: the warning about the line says so already.
+    for (const [key, stop] of stops) if (!stations.has(key) && (key.startsWith('component:') || (map && isNamed(map)))) add(stop.entity, stop.path, `No position${where}; the map will place this ` + (key.startsWith('component:') ? 'component' : 'item'), 'warning');
+    if (map) for (const [key, station] of stations) if (!stops.has(key)) add(station.entity, station.path, 'No line stops here' + where + '; the map will not show this ' + (key.startsWith('component:') ? 'component' : 'item'), 'warning', true);
+  }
+  const zones = new Set<string>();
+  const softStations = layout ? stationsOf(layout, false) : new Map<string, { entity: Identified; path: FieldPath }>();
+  if (layout) {
     if (Array.isArray(spec(layout).zones)) (spec(layout).zones as unknown[]).forEach((zone, index) => {
       const value = object(zone).name;
-      if (typeof value !== 'string') return;
-      if (zones.has(value.toLowerCase())) add(layout, ['spec', 'zones', index, 'name'], 'Duplicate zone name');
-      else zones.add(value.toLowerCase());
+      if (typeof value === 'string') {
+        if (zones.has(value.toLowerCase())) add(layout, ['spec', 'zones', index, 'name'], 'Duplicate zone name');
+        else zones.add(value.toLowerCase());
+      }
+      if (object(zone).members !== undefined) add(layout, ['spec', 'zones', index, 'members'], 'Only a named map lists zone members');
     });
   }
-  for (const [key, stop] of stops) if (!stations.has(key)) add(stop.entity, stop.path, 'No position; the map will place this component', 'warning');
-  for (const [key, station] of stations) if (!stops.has(key)) add(station.entity, station.path, 'No line stops here; the map will not show this component', 'warning', true);
+  // The software map draws the lines no named map lists; each named map its own.
+  agree(layout, lines.filter(line => !claims.has(line.name.toLowerCase())), softStations);
+  for (const map of named) {
+    const stations = stationsOf(map, true);
+    agree(map, mapLines.get(map) ?? [], stations);
+    const names = new Set<string>();
+    if (Array.isArray(spec(map).zones)) (spec(map).zones as unknown[]).forEach((zone, index) => {
+      const value = object(zone).name;
+      if (typeof value === 'string') {
+        if (names.has(value.toLowerCase())) add(map, ['spec', 'zones', index, 'name'], 'Duplicate zone name');
+        else names.add(value.toLowerCase());
+      }
+      const members = object(zone).members;
+      if (Array.isArray(members)) members.forEach((member, at) => {
+        if (typeof member !== 'string') return;
+        const path: FieldPath = ['spec', 'zones', index, 'members', at], key = target(map, member, path, false, false, true);
+        if (key && !stations.has(key)) add(map, path, 'Member is not a station of this map');
+      });
+    });
+  }
   for (const component of components) {
     const zone = object(metadata(component).labels)['stackledger/zone'];
     if (typeof zone === 'string' && !zones.has(zone.toLowerCase())) add(component, ['metadata', 'labels', 'stackledger/zone'], 'Zone is not declared in the layout');
@@ -266,7 +348,7 @@ function discoveryAnnotations(unique: Identified[], problems: Problem[]): void {
     }
   }
 }
-export async function validateFolder(folder: string): Promise<Catalogue> { return validateLoaded(await loadFolder(folder)); }
+export async function validateFolder(folder: string, skillItems?: readonly SetItem[]): Promise<Catalogue> { return validateLoaded(await loadFolder(folder), skillItems); }
 
 /** In-memory entry point preserves exactly the same ordering and parser behavior as disk input. */
 export function validateSources(sources: Source[], problems: Problem[] = [], files = new Set(sources.map(s => s.path)).size, settingsUnread = false): Catalogue {
