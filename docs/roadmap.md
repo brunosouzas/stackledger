@@ -37,10 +37,22 @@ The skills, agents, playbooks and rules that AI coding agents use, as a second l
 | 3 | `skills-mermaid` | `stackledger skills map`: one Markdown page per skill, playbook and agent with a Mermaid diagram of who brings it in and what it brings in, written into the skills repository for offline reading and pull-request diffs | Delivered ([#15](https://github.com/brunosouzas/stackledger/pull/15)) |
 | 4 | `skills-site` | The Skills section of `stackledger build`: the skills map (`Line` and `MapLayout` with skill stops), one page per skill with its diagram, the rules index, agents and playbooks; the map engine's title, legend and station symbols become data; playbooks as overlapping zones; the header split into Software and Skills divisions | Delivered ([#19](https://github.com/brunosouzas/stackledger/pull/19)), released as 0.3.0 |
 | 4a | `station-labels-and-rules` | Whole station names on both maps: long names wrap into more rows instead of being cut; the number of rules of a skill or playbook on its station, explained in the legend (AB#135, AB#136) | Delivered ([#23](https://github.com/brunosouzas/stackledger/pull/23)), released as 0.4.0 |
-| 5 | `skills-drift` | `stackledger skills drift`, on the person's machine only: what each tool (Claude Code, Codex, Copilot, Cursor, Hermes…) has installed compared with the source, or with each other when there is no source | Planned |
-| 6 | `skills-software-links` | Skills that declare the software they need: links both ways between skill and software pages, and what breaks when software is removed | Planned |
+| 5 | `skills-drift` | Rescoped by [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md): `stackledger skills drift`, on the person's machine only, compares the installed plugins and their versions with the marketplaces they come from (no Hermes). It reads the machine, never a repository | Planned (SW-166); after the five changes of v2.1 below |
+| 6 | `skills-software-links` | Skills that declare the software they need: links both ways between skill and software pages, and what breaks when software is removed | Planned (SW-167); last |
 | 7 | `local-preview` | `stackledger preview`, serving a build on `127.0.0.1` only, and a "use it locally" guide | Planned |
 | 8 | `pipeline-recipes` | The three steps any CI runs (fetch the repositories, `validate`, `build`) and examples for GitLab CI, Jenkins and Azure Pipelines next to the GitHub Actions template | Planned |
+
+## v2.1: one site, marketplaces, journeys and named maps
+
+Decided on 2026-12-05 by [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md), [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md) and [ADR 13](adr/0013-one-private-site-at-the-root.md). They come before the Planned rows 5 and 6 of v2 above, in this order. Each change is one pull request with its own spec. None is built yet.
+
+| # | Change | Delivers | Status |
+|---|---|---|---|
+| 1 | `single-site` | One private site served at the root, with no `full`/`staff` split and no `/full/` or `/staff/` paths; whoever has access sees everything, licences included; the `staff` view stays in the code, deprecated and not built into a reachable address; old `/full/` links redirect to the root; the hosting recipes and pipeline template follow, and Access must cover the root before the first deploy ([ADR 13](adr/0013-one-private-site-at-the-root.md)) | Planned (SW-345) |
+| 2 | `skills-marketplaces` | Reading Claude Code plugin marketplaces (`marketplace.json`, each plugin's `skills/` and `agents/`), names as `plugin:skill`, same-named agents of two plugins both kept; loose folders keep working ([ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md)) | Planned (SW-346) |
+| 3 | `skill-journeys` | Skills map lines are journeys (kinds of work) with no playbook required; zones are marketplaces, and skills outside one get a zone of their own; shared skills and agents show as interchanges; the skills map file may live in the catalogue repository | Planned (SW-347) |
+| 4 | `project-journeys` | A project component declares the journeys it follows (the annotation key is set by the spec); a per-project view computed from the journeys | Planned (SW-348) |
+| 5 | `named-maps` | Several named maps in one catalogue, and a station that may be software or a skill; `validate` must then know about skills; the first use is a map of a product family ([ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md)) | Planned (SW-349) |
 
 ## Later
 
@@ -61,7 +73,7 @@ The skills, agents, playbooks and rules that AI coding agents use, as a second l
 
 ## Out of scope
 
-A server with a database, a multi-tenant hosted service, sign-in code inside stackledger, roles beyond `full` and `staff`, AI model calls inside the tool, hardware asset management (Snipe-IT covers it), measuring how much a licence is used, and payments.
+A server with a database, a multi-tenant hosted service, sign-in code inside stackledger, roles of any kind inside the site (ADR 13: whoever has access sees everything; the `staff` view is deprecated), AI model calls inside the tool, hardware asset management (Snipe-IT covers it), measuring how much a licence is used, and payments.
 
 ## Background
 

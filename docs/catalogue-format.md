@@ -170,6 +170,8 @@ Station references must match existing components. Two entries cannot occupy the
 
 ## Settings and views
 
+> **Planned:** [ADR 13](adr/0013-one-private-site-at-the-root.md) makes the site a single one where everyone with access sees every field; the `staff` view then stays in the code, deprecated and unused (change `single-site`). [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md) allows several named maps (change `named-maps`). Both are described here only once built.
+
 stackledger has two views ([ADR 7](adr/0007-two-views-built-as-separate-sites.md)): `full` shows every field, and `staff` drops licence fields so that everyone can see the software without seeing what it costs. By default `staff` hides `cost`, `currency`, `cycle`, `renewsOn`, `paidBy`, `seats`, `vaultItem` and `note`. One `Settings` document changes that list. Keep it by convention in `stackledger.yaml` at the top of the catalogue; any file name works.
 
 ```yaml

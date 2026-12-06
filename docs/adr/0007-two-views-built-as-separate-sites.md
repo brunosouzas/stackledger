@@ -1,6 +1,6 @@
 # 7. Two views, built as separate sites
 
-- Status: Accepted
+- Status: Superseded by [ADR 13](0013-one-private-site-at-the-root.md)
 - Date: 2026-10-20
 
 ## Context

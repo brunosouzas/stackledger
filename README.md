@@ -73,7 +73,7 @@ The context, the main flows and the module map are in [the architecture](docs/ar
 A software catalogue maps its owner's attack surface: which VPN, which secret store, which versions. stackledger is designed around that:
 
 - **No sign-in code in the tool.** The site sits behind an identity-aware proxy that uses your existing accounts (Google Workspace, Microsoft 365). [ADR 6](docs/adr/0006-authentication-at-an-identity-aware-proxy.md)
-- **Two views, built as two sites.** The `staff` site does not contain costs, renewal dates, payers, seats, password-manager references or notes at all, so nothing leaks through the browser. You choose the hidden fields. [ADR 7](docs/adr/0007-two-views-built-as-separate-sites.md)
+- **Two views, built as two sites (today).** The `staff` site does not contain costs, renewal dates, payers, seats, password-manager references or notes at all, so nothing leaks through the browser. You choose the hidden fields. Planned: one private site at the root where whoever has access sees everything, licences included, and the `staff` view becomes deprecated and unreachable; this supersedes [ADR 7](docs/adr/0007-two-views-built-as-separate-sites.md) with [ADR 13](docs/adr/0013-one-private-site-at-the-root.md), change `single-site` in the [roadmap](docs/roadmap.md#v2-agent-skills).
 - **No secrets in the catalogue.** `validate` rejects fields named like secrets, private keys and card numbers, and never repeats the value in its message.
 - **Nothing leaves your machine.** No telemetry, no analytics, no third-party scripts; discovery only reads and never uses `sudo`.
 - **Read access to the catalogue repository equals the `full` view.** Give everyone else the website.

@@ -1,5 +1,7 @@
 # Hosting the catalogue
 
+> **Planned, not built:** [ADR 13](adr/0013-one-private-site-at-the-root.md) moves the site to the root with one Access application and no `/full/` or `/staff/` paths (change `single-site`). Access must cover the root on every address before the first deploy there. This page describes the two-site setup the build produces today.
+
 A catalogue maps its owner's attack surface. Every published site must be behind sign-in, including its assets and calendar file. Publish only `full/`, `staff/` (corporate mode), `_headers`, `robots.txt` and `_redirects` after a successful build. Never serve the build folder while it is being built: staging files can hold finance data outside `/full/` ([site publication rules](site.md#publishing-the-output)).
 
 The [catalogue repository template](../examples/catalogue-repository/) checks and builds a separate catalogue repository and deploys it to Cloudflare Pages. Its README lists the secrets and variable. Protect the project before its first deployment. [How it works](how-it-works.md) draws the whole path.
