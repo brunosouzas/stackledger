@@ -10,7 +10,7 @@ catalog/                            the catalogue: every YAML file below it is r
 README.md                           this file; replace it with your own
 ```
 
-The catalogue lives in `catalog/` so that stackledger never reads the workflow's own YAML (0.3.0 and earlier read hidden folders such as `.github/`; this template pins 0.8.0 (`@brunosouzas/stackledger`), which skips them, so the folder now only keeps the catalogue apart from the repository files). `catalog/catalog-info.yaml` holds one fictitious component, so the copy validates and builds as it is; replace it with yours ([catalogue format](https://github.com/brunosouzas/stackledger/blob/main/docs/catalogue-format.md)).
+The catalogue lives in `catalog/` so that stackledger never reads the workflow's own YAML (0.3.0 and earlier read hidden folders such as `.github/`; this template pins 0.11.0 (`@brunosouzas/stackledger`), which skips them, so the folder now only keeps the catalogue apart from the repository files). `catalog/catalog-info.yaml` holds one fictitious component, so the copy validates and builds as it is; replace it with yours ([catalogue format](https://github.com/brunosouzas/stackledger/blob/main/docs/catalogue-format.md)).
 
 ## One private site
 
@@ -18,7 +18,7 @@ stackledger builds one site at the root of the address, with everything in it: c
 
 Coming from the two-site layout, change Cloudflare Access first: replace the two applications (`/full/*` and the rest) by one on the whole address, and allow only the people who were on `/full/*`. Then deploy.
 
-The workflow pins the stackledger release it runs (`STACKLEDGER`). The one-site layout comes with the first release after 0.10.1; with an older pin the build still writes `full/` and `staff/`, and the workflow would publish both, so move the pin to that release in the same pull request that adopts this template.
+The workflow pins the stackledger release it runs (`STACKLEDGER`). The one-site layout comes with 0.11.0; with an older pin the build still writes `full/` and `staff/`, and the workflow would publish both, so keep the pin at 0.11.0 or later, and move it in the same pull request that adopts this template.
 
 ## What the workflow does
 
@@ -77,8 +77,8 @@ To fix forward, revert the bad commit on `main`; the push deploys the result. St
 With Node.js 22.12 or later:
 
 ```sh
-npx --yes @brunosouzas/stackledger@0.8.0 validate catalog
-npx --yes @brunosouzas/stackledger@0.8.0 build catalog --out ../catalogue-site --date "$(date -u +%F)"
+npx --yes @brunosouzas/stackledger@0.11.0 validate catalog
+npx --yes @brunosouzas/stackledger@0.11.0 build catalog --out ../catalogue-site --date "$(date -u +%F)"
 ```
 
 Build outside the repository, so the build is never committed.
