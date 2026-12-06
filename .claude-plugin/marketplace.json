@@ -1,0 +1,12 @@
+{
+  "name": "stackledger",
+  "owner": { "name": "Bruno Souza" },
+  "description": "The agent skills of stackledger, an open-source governance tool for software and licence catalogues.",
+  "plugins": [
+    {
+      "name": "stackledger",
+      "source": "./plugins/stackledger",
+      "description": "Skills for an agent that works with stackledger: maintain a software and licence catalogue, and check and map a set of agent skills."
+    }
+  ]
+}
