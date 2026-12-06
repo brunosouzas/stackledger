@@ -77,7 +77,7 @@ test('Claude Code subagent', async () => {
   expect(set.problems).toEqual([]);
   // The description, given folder and source file are kept for stackledger skills map.
   const real = realpathSync(join(root, 'agents/reviewer.md'));
-  expect(set.agents).toEqual([{ name: 'reviewer', path: 'agents/reviewer.md', description: 'Northwind reviewer agent.', given: root,
+  expect(set.agents).toEqual([{ name: 'reviewer', plain: 'reviewer', path: 'agents/reviewer.md', description: 'Northwind reviewer agent.', given: root,
     files: [{ path: 'agents/reviewer.md', below: 'agents/reviewer.md', real }], preloads: [] }]);
   expect(set.found).toEqual([real]);
 });

@@ -32,6 +32,18 @@ test('Pages work under the policy', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('Agents with one name in two plugins', async ({ page }) => {
+  for (const plugin of ['writing', 'review']) {
+    await page.goto(`/extra/agents/${plugin}--reviewer/`);
+    await expect(page.locator('h1')).toHaveText(`${plugin}:reviewer`);
+    await expect(page.locator('[data-plugin]')).toContainText(`Plugin ${plugin}`);
+    await expect(page.locator('[data-plugin]')).toContainText('Marketplace northwind-skills');
+  }
+  await page.goto('/extra/skills/');
+  await expect(page.getByRole('link', { name: 'writing:reviewer' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'review:reviewer' })).toBeVisible();
+});
+
 test.describe('Skills list', () => {
   test.beforeEach(async ({ page }) => { await page.goto('/full/skills/'); });
   test('Search', async ({ page }) => {

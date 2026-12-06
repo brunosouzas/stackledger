@@ -120,7 +120,7 @@ The device and inode of the output folder and of each kind folder, or their abse
 - **THEN** it is replaced by rename and the exit code is 0
 
 ### Requirement: Page file names
-A name SHALL be the page's file name when it matches `^[a-z0-9]+(-[a-z0-9]+)*$`, has at most 64 characters and is not a Windows device name (`con`, `prn`, `aux`, `nul`, `com0`–`com9`, `lpt0`–`lpt9`). Any other name SHALL be written as `_` and the lowercase hexadecimal of its UTF-8 bytes; when that has more than 64 characters, its first 52 characters, `-`, and the first 11 hexadecimal digits of the SHA-256 of those bytes.
+A name SHALL be the page's file name when it matches `^[a-z0-9]+(-[a-z0-9]+)*$`, has at most 64 characters and is not a Windows device name (`con`, `prn`, `aux`, `nul`, `com0`–`com9`, `lpt0`–`lpt9`). A qualified name SHALL be written as "Qualified page file names" says. Any other name SHALL be written as `_` and the lowercase hexadecimal of its UTF-8 bytes; when that has more than 64 characters, its first 52 characters, `-`, and the first 11 hexadecimal digits of the SHA-256 of those bytes.
 
 #### Scenario: Name with a path
 - **WHEN** a skill is named `../writer`
@@ -315,3 +315,36 @@ Without `--check`, the command SHALL exit 0 when the map was written; 1 when a g
 #### Scenario: Wrong folder does not empty the map
 - **WHEN** a marked map exists and the command is given a folder with nothing found in it
 - **THEN** the exit code is 1 and no page is removed
+
+### Requirement: Plugin on item pages
+The page of an item of a plugin SHALL show, after the kind, a line `Plugin: <plugin>` and a line `Marketplace: <marketplace>`; the `h1`, the diagram labels, the lists and the index SHALL use its qualified name. An item of a loose folder SHALL have neither line. Two items with one plain name in different plugins SHALL have two pages.
+
+#### Scenario: Agents with one name
+- **WHEN** the plugins `writing` and `review` of the marketplace `northwind-skills` each hold the agent `reviewer`
+- **THEN** `agents/writing--reviewer.md` and `agents/review--reviewer.md` exist, each with its own plugin line, and the index lists both
+
+#### Scenario: Loose skill page
+- **WHEN** a skill comes from a loose folder
+- **THEN** its page has no plugin or marketplace line
+
+### Requirement: Qualified page file names
+A qualified name `<plugin>:<name>` whose two parts both match the pattern of a page file name SHALL be written `<plugin>--<name>` when that has at most 64 characters; a valid loose name never holds `--`, so the two forms cannot clash. Any other qualified name SHALL be written in the hexadecimal form of the whole name.
+
+#### Scenario: Qualified name
+- **WHEN** the plugin `writing` holds the skill `draft`
+- **THEN** its page is `skills/writing--draft.md`
+
+#### Scenario: Qualified name with an invalid part
+- **WHEN** the plugin `writing` holds a skill named `Draft`
+- **THEN** its page is the hexadecimal form of `writing:Draft`
+
+### Requirement: Plugin agents folders
+The output folder SHALL also be refused, with exit 2 and nothing written, when it is or is inside the folder an agent file was read from (the folder it was found in, not that of a link's target), a plugin's `agents/` included, or when it holds a marketplace manifest that was read.
+
+#### Scenario: Output in a plugin's agents folder
+- **WHEN** the given folder is a marketplace root and `--out` is `plugins/review/agents/map`, where `plugins/review/agents/reviewer.md` was read
+- **THEN** the exit code is 2
+
+#### Scenario: Linked agent file
+- **WHEN** `agents/reviewer.md` links to `reviewer-agent.md` at the top of the given folder and `--out` is `docs/skills-map`
+- **THEN** the exit code is 0

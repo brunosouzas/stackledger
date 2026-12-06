@@ -20,6 +20,11 @@ const kinds: Record<string, string> = { skill: 'Skill', playbook: 'Playbook', ag
   <article class="container section">
     <p class="kicker"><a href={href(root, 'skills/')}>Skills</a> · {kinds[page.kind]}</p>
     <h1>{page.name}</h1>
+    {
+      page.plugin !== undefined && (
+        <p class="muted" data-plugin>Plugin <strong>{page.plugin}</strong> · Marketplace <strong>{page.marketplace}</strong></p>
+      )
+    }
     <p class="lead">{page.description}</p>
 
     <section aria-labelledby="relations">

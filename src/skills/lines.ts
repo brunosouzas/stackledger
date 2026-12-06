@@ -18,6 +18,7 @@ import { lineSchema, layoutSchema, name as nameSchema, type Line, type MapLayout
 import { scanSecrets } from '../secrets.js';
 import { schemaProblems } from '../validate.js';
 import { readBounded } from './read.js';
+import { ambiguousMessage, indexNames, resolveName } from './resolve.js';
 
 export type ItemKind = 'skill' | 'playbook' | 'agent';
 export const ITEM_KINDS: readonly ItemKind[] = ['skill', 'playbook', 'agent'];
@@ -26,8 +27,13 @@ export interface SkillsMap {
   lines: Line[];
   layout?: MapLayout;
 }
-/** What the checks need to know about the set: each item name and its kind. */
-export type ItemKinds = Map<string, ItemKind[]>;
+/** What the checks need to know about one item of the set: its name (qualified for a plugin item), plain name, plugin and kind. */
+export interface SetItem { name: string; plain: string; plugin?: string; kind: ItemKind }
+/** The items of a set, split into the namespaces a reference names: skills and playbooks, and agents. */
+export interface SetIndex { skills: ReturnType<typeof indexNames<SetItem>>; agents: ReturnType<typeof indexNames<SetItem>> }
+export function indexItems(items: readonly SetItem[]): SetIndex {
+  return { skills: indexNames(items.filter(item => item.kind !== 'agent')), agents: indexNames(items.filter(item => item.kind === 'agent')) };
+}
 
 const API_VERSION = 'stackledger/v1alpha1';
 interface Document { source: Source; kind: 'Line' | 'MapLayout'; name: string; served?: Line | MapLayout }
@@ -46,7 +52,7 @@ export function splitReference(value: string): { kind: ItemKind; name: string } 
 }
 
 /** Read the map files in folder order and check them against the set's items. */
-export async function readSkillsMap(files: { path: string; absolute: string }[], items: ItemKinds, problems: Problem[]): Promise<SkillsMap> {
+export async function readSkillsMap(files: { path: string; absolute: string }[], items: readonly SetItem[], problems: Problem[]): Promise<SkillsMap> {
   const sources: Source[] = [];
   for (const file of files) {
     const read = await readBounded(file.absolute, file.path, { bytes: MAX_FILE_BYTES, tooLarge: 'File exceeds 1 MiB', unreadable: 'File cannot be read' });
@@ -58,7 +64,7 @@ export async function readSkillsMap(files: { path: string; absolute: string }[],
 }
 
 /** The catalogue's document checks for Line and MapLayout, then the cross-document checks. */
-export function checkSkillsMap(sources: Source[], items: ItemKinds, problems: Problem[]): SkillsMap {
+export function checkSkillsMap(sources: Source[], items: readonly SetItem[], problems: Problem[]): SkillsMap {
   const documents: Document[] = [];
   // A file with a secret gives no line and no layout, and its values never reach another message.
   const secretFiles = new Set<string>();
@@ -96,7 +102,8 @@ export function checkSkillsMap(sources: Source[], items: ItemKinds, problems: Pr
   };
 }
 
-function crossCheck(unique: Document[], items: ItemKinds, problems: Problem[]): void {
+function crossCheck(unique: Document[], items: readonly SetItem[], problems: Problem[]): void {
+  const setIndex = indexItems(items);
   const add = (document: Document, path: FieldPath, message: string, severity: Problem['severity'] = 'error', key = false) => {
     problems.push(problem(document.source, path, message, severity, key));
   };
@@ -104,9 +111,12 @@ function crossCheck(unique: Document[], items: ItemKinds, problems: Problem[]): 
   function target(document: Document, value: string, path: FieldPath, key = false): string | undefined {
     const ref = splitReference(value);
     if (!ref) { add(document, path, 'Reference must be skill:<name>, playbook:<name> or agent:<name>', 'error', key); return; }
-    const kinds = items.get(ref.name) ?? [];
-    if (kinds.includes(ref.kind)) return `${ref.kind}:${ref.name}`;
-    const other = kinds.find(kind => kind !== ref.kind);
+    const own = ref.kind === 'agent' ? setIndex.agents : setIndex.skills, others = ref.kind === 'agent' ? setIndex.skills : setIndex.agents;
+    const hit = resolveName(own, ref.name);
+    if (hit && 'ambiguous' in hit) { add(document, path, ambiguousMessage(ref.kind, ref.name, hit.ambiguous), 'error', key); return; }
+    if (hit && hit.item.kind === ref.kind) return `${ref.kind}:${hit.item.name}`;
+    const found = hit ? hit.item : (() => { const other = resolveName(others, ref.name); return other && 'item' in other ? other.item : undefined; })();
+    const other = found?.kind;
     add(document, path, other ? `No ${ref.kind} named ${ref.name}; ${ref.name} is ${other === 'agent' ? 'an' : 'a'} ${other}` : `No ${ref.kind} named ${ref.name} in the set`, 'error', key);
     return undefined;
   }
@@ -146,7 +156,8 @@ function crossCheck(unique: Document[], items: ItemKinds, problems: Problem[]): 
         const earlier = positions.get(cell);
         if (earlier) add(layout, path, `Position already used by ${earlier}`, 'error', true);
         else positions.set(cell, key);
-        stations.set(ref, { document: layout, path });
+        if (stations.has(ref)) add(layout, path, `Item is already placed by ${stations.get(ref)!.path.join('.')}`, 'error', true);
+        stations.set(ref, stations.get(ref) ?? { document: layout, path });
       }
     }
     const zones = new Set<string>();
@@ -154,9 +165,13 @@ function crossCheck(unique: Document[], items: ItemKinds, problems: Problem[]): 
       const value = object(zone).name;
       if (typeof value !== 'string') return;
       const path: FieldPath = ['spec', 'zones', index, 'name'];
-      if (zones.has(value)) { add(layout, path, 'Duplicate zone name'); return; }
-      zones.add(value);
-      if (!(items.get(value) ?? []).includes('playbook')) add(layout, path, `Zone must name a playbook of the set; ${value} is not one`);
+      const hit = resolveName(setIndex.skills, value);
+      // Two spellings of one playbook are one zone.
+      const identity = hit && 'item' in hit ? hit.item.name : value;
+      if (zones.has(identity)) { add(layout, path, 'Duplicate zone name'); return; }
+      zones.add(identity);
+      if (hit && 'ambiguous' in hit) add(layout, path, ambiguousMessage('Playbook', value, hit.ambiguous));
+      else if (!hit || hit.item.kind !== 'playbook') add(layout, path, `Zone must name a playbook of the set; ${value} is not one`);
     });
   }
   for (const [ref, stop] of firstStops) if (!stations.has(ref)) add(stop.document, stop.path, 'No position; the map will place this item', 'warning');
@@ -167,10 +182,12 @@ function crossCheck(unique: Document[], items: ItemKinds, problems: Problem[]): 
  * then what its `stackledger-skills` and `stackledger-agents` name in the set, as written. Only direct
  * relations: a playbook that loads another would otherwise take that one's whole zone. Empty when the
  * name is no playbook of the set. */
-export function zoneMembers(set: { skills: { name: string; kind: 'skill' | 'playbook'; skills: string[]; agents: string[] }[]; agents: { name: string }[] }, zone: string): string[] {
-  const playbook = set.skills.find(item => item.kind === 'playbook' && item.name === zone);
+export function zoneMembers(set: { skills: { name: string; plain?: string; plugin?: string; kind: 'skill' | 'playbook'; skills: string[]; agents: string[] }[]; agents: { name: string; plain?: string; plugin?: string }[] }, zone: string): string[] {
+  const hit = resolveName(indexNames(set.skills), zone);
+  const playbook = hit && 'item' in hit && hit.item.kind === 'playbook' ? hit.item : undefined;
   if (!playbook) return [];
   const members = [`playbook:${playbook.name}`];
+  // The relations of a playbook already hold the names they resolved to (src/skills/source.ts).
   for (const name of playbook.skills) {
     const item = set.skills.find(candidate => candidate.name === name);
     if (item) members.push(`${item.kind}:${item.name}`);
