@@ -7,7 +7,7 @@
 ## ADDED Requirements
 
 ### Requirement: Family mark
-The favicon SHALL be the design system's family mark for stackledger: the `favicon` format with `brand: "stackledger"`, built from `scripts/favicon.json`, a cream tile with the product's lowercase `s` and the parent's moon, the same in both themes. The header SHALL show the mark before the site title as one decorative image (`alt=""`) loaded from the site's own folder: `favicon.svg` in both themes. The site's templates SHALL write `img` elements only for the header mark, the footer symbols, the home banner and the home link icons.
+The favicon SHALL be the design system's family mark for stackledger, built from `scripts/favicon.json`, and the header SHALL show that same file before the site title as one decorative image (`alt=""`) in both themes. The site's templates SHALL write `img` elements only for the header mark, the footer symbols, the home banner and the home link icons.
 
 #### Scenario: Favicon is the family mark
 - **WHEN** `site/public/favicon.svg` is read
