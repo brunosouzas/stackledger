@@ -128,7 +128,7 @@ function capsuleAxis(contacts: Point[]): [[Point, Point], number] {
  * that station, as a second label, so overlapping zones never show a title over the wrong area. The
  * candidates are the station labels' own; `taken` holds every obstacle a label avoids plus the station
  * labels, and grows with each title. A zone whose playbook is not drawn keeps its corner title. */
-function placeZoneTitles(zones: ZoneGeometry[], stations: StationGeometry[], taken: Obstacle[]): void {
+function placeZoneTitles(zones: ZoneGeometry[], stations: StationGeometry[], taken: Obstacle[]): Set<ZoneGeometry> {
   const corner = new Set<ZoneGeometry>();
   for (const zone of zones) {
     const station = stations.find(item => item.ref === `playbook:${zone.name}`);
@@ -142,6 +142,7 @@ function placeZoneTitles(zones: ZoneGeometry[], stations: StationGeometry[], tak
     taken.push(zone.titleBox);
   }
   stackCornerTitles(zones, corner);
+  return corner;
 }
 
 /** Obstacles of a drawn path (metro-map: Label placement, Arc obstacles): each straight part a
@@ -197,14 +198,14 @@ export function layoutMap(model: MapModel, lineWidth = themes.light.lineWidth, i
   const zones = zoneGeometry(model, pointMap);
   // Labels keep a little air from stickers, so text never touches an outline or shadow.
   const clear = (box: Box): Box => ({ x: box.x - LABEL_CLEARANCE, y: box.y - LABEL_CLEARANCE, w: box.w + LABEL_CLEARANCE * 2, h: box.h + LABEL_CLEARANCE * 2 });
-  const fixed: Obstacle[] = [...markers.map(clear), ...segments];
-  clearZoneTitles(zones, fixed);
+  const fixed: Obstacle[] = [...markers.map(clear), ...badges.map(badge => clear(inkBox(badge.box, ink))), ...segments];
+  if (model.kind === 'skills') clearZoneTitles(zones, fixed);
   const obstacles: Obstacle[] = [...markers.map(clear), ...badges.map(badge => clear(inkBox(badge.box, ink))), ...zones.map(zone => zone.titleBox), ...segments];
   const labels = placeLabels(stations, obstacles);
   if (model.kind === 'skills') {
-    placeZoneTitles(zones, stations, [...obstacles, ...labels.map(label => label.box)]);
-    // The corner titles stacked upwards may have reached a line again.
-    clearZoneTitles(zones, [...fixed, ...labels.map(label => label.box)]);
+    const corner = placeZoneTitles(zones, stations, [...obstacles, ...labels.map(label => label.box)]);
+    // The corner titles stacked upwards may have reached a line again; a title next to its playbook keeps its place.
+    clearZoneTitles(zones, [...fixed, ...labels.map(label => label.box)], corner);
   }
 
   const extent: Point[] = [[0, 0], [320, 256], ...lines.flatMap(line => line.points)];
