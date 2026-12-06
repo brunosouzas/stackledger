@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/brunosouzas/stackledger/compare/v0.13.0...v0.14.0) (2026-12-06)
+
+
+### Features
+
+* skills drift compares installed Claude Code plugins with their marketplaces ([#79](https://github.com/brunosouzas/stackledger/issues/79)) ([1bb11d5](https://github.com/brunosouzas/stackledger/commit/1bb11d56e41914236c410fb1857f28d4a3bea4c7))
+
 ## [0.13.0](https://github.com/brunosouzas/stackledger/compare/v0.12.0...v0.13.0) (2026-12-06)
 
 
