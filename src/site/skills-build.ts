@@ -81,7 +81,10 @@ export function refuseSkillsOutput(target: string, skills: SkillsInUse, ops: FsO
   }
   // The folder of each agent file too: a plugin's `agents/` is not the top level of a skills folder.
   for (const agent of skills.set.agents) {
-    if (within(target, dirname(agent.files[0]!.real))) throw new Error('Output folder must not be the agents folder of a skills folder or inside it');
+    // The folder the agent file was found in, not the folder of a link's target.
+    let holder = dirname(join(agent.given, agent.files[0]!.below));
+    try { holder = ops.realpath(holder); } catch { /* the plain path is checked */ }
+    if (within(target, holder)) throw new Error('Output folder must not be the agents folder of a skills folder or inside it');
   }
   for (const found of skills.set.found) {
     if (within(found, target)) throw new Error(`Output folder must not hold a skill folder, agent file or file of the skill set: ${found}`);

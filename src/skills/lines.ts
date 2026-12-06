@@ -156,7 +156,8 @@ function crossCheck(unique: Document[], items: readonly SetItem[], problems: Pro
         const earlier = positions.get(cell);
         if (earlier) add(layout, path, `Position already used by ${earlier}`, 'error', true);
         else positions.set(cell, key);
-        stations.set(ref, { document: layout, path });
+        if (stations.has(ref)) add(layout, path, `Item is already placed by ${stations.get(ref)!.path.join('.')}`, 'error', true);
+        stations.set(ref, stations.get(ref) ?? { document: layout, path });
       }
     }
     const zones = new Set<string>();
@@ -164,9 +165,11 @@ function crossCheck(unique: Document[], items: readonly SetItem[], problems: Pro
       const value = object(zone).name;
       if (typeof value !== 'string') return;
       const path: FieldPath = ['spec', 'zones', index, 'name'];
-      if (zones.has(value)) { add(layout, path, 'Duplicate zone name'); return; }
-      zones.add(value);
       const hit = resolveName(setIndex.skills, value);
+      // Two spellings of one playbook are one zone.
+      const identity = hit && 'item' in hit ? hit.item.name : value;
+      if (zones.has(identity)) { add(layout, path, 'Duplicate zone name'); return; }
+      zones.add(identity);
       if (hit && 'ambiguous' in hit) add(layout, path, ambiguousMessage('Playbook', value, hit.ambiguous));
       else if (!hit || hit.item.kind !== 'playbook') add(layout, path, `Zone must name a playbook of the set; ${value} is not one`);
     });

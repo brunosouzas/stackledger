@@ -173,7 +173,9 @@ function checkOutput(out: string, given: string[], set: SkillSet, current: strin
   }
   // The folder of each agent file too: a plugin's `agents/` is not the top level of a given folder.
   for (const agent of set.agents) {
-    const holder = dirname(agent.files[0]!.real);
+    // The folder the agent file was found in, not the folder of a link's target.
+    let holder = dirname(join(agent.given, agent.files[0]!.below));
+    try { holder = ops.realpath(holder); } catch { /* the plain path is checked */ }
     if (within(target, holder)) throw new Error('Output folder must not be the agents folder of a given folder or inside it');
   }
   for (const found of set.found) {

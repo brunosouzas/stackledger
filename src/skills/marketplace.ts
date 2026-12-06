@@ -49,7 +49,7 @@ function* strings(value: unknown): Generator<string> {
   else if (Array.isArray(value)) for (const child of value) yield* strings(child);
   else if (value !== null && typeof value === 'object') for (const [key, child] of Object.entries(value)) { yield key; yield* strings(child); }
 }
-const insideRoot = (root: string, path: string): boolean => {
+export const insideRoot = (root: string, path: string): boolean => {
   const found = relative(root, path);
   return found === '' || (found !== '..' && !found.startsWith(`..${sep}`) && !isAbsolute(found));
 };
@@ -83,7 +83,7 @@ export async function readMarketplace(root: string, prefix: string): Promise<Mar
     const entry = object(value);
     if (!entry || typeof entry.name !== 'string' || !entry.name) { result.problems.push(fileProblem(path, `${where} needs a name; not read`)); continue; }
     const name = entry.name;
-    if (!NAME.test(name)) { result.problems.push(fileProblem(path, 'Plugin name must be lowercase letters and digits with hyphens between them; not read')); continue; }
+    if (!NAME.test(name)) { result.problems.push(fileProblem(path, `${where} name must be lowercase letters and digits with hyphens between them; not read`)); continue; }
     if (names.has(name)) { result.problems.push(fileProblem(path, `Plugin ${name} is listed more than once; the later entry is not read`)); continue; }
     names.add(name);
     const source = entry.source;

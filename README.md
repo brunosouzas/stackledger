@@ -242,8 +242,6 @@ spec:
 
 `stackledger skills validate` checks agent skills (folders with a `SKILL.md`, in the [Agent Skills format](https://agentskills.io/specification)), playbooks, agents (`agents/*.md`, the Claude Code subagent format) and `rules.md` files as one set: duplicate names, a playbook naming a skill that does not exist, a rule ID defined twice, departures from the specification, and private keys or card numbers. Relations are declared inside the specification's `metadata` field, so `SKILL.md` stays valid for every tool:
 
-Pointed at a Claude Code plugin marketplace root (a folder with `.claude-plugin/marketplace.json`), it reads every local plugin's skills and agents as one set, with items named `plugin:name`; remote plugins are skipped with a warning and nothing is fetched. See [Plugin marketplaces](docs/skills.md#plugin-marketplaces) and `examples/northwind-marketplace/`.
-
 ```yaml
 metadata:
   stackledger-kind: playbook
@@ -252,6 +250,8 @@ metadata:
 ```
 
 `stackledger-kind` is `skill` (the default) or `playbook`; the other two keys hold names separated by spaces. Give the folders one agent loads together, and check each tool folder on its own. A `.stackledgerignore` file at the top of a given folder skips templates, examples and test fixtures with `.gitignore` patterns, and the output counts and lists what it skipped. `stackledger skills map` writes the set's declared relations as Markdown pages with Mermaid diagrams into the repository, for offline reading and pull-request diffs, and `--check` fails a pipeline when they are out of date. The format, every check, the map and a CI example: [docs/skills.md](docs/skills.md). With `--skills` or `spec.skills.folders`, `stackledger build` also publishes the set on the site ([Skills on the site](#skills-on-the-site)).
+
+Pointed at a Claude Code plugin marketplace root (a folder with `.claude-plugin/marketplace.json`), it reads every local plugin's skills and agents as one set, with items named `plugin:name`; remote plugins are skipped with a warning and nothing is fetched. See [Plugin marketplaces](docs/skills.md#plugin-marketplaces) and `examples/northwind-marketplace/`.
 
 ## How this project is built
 

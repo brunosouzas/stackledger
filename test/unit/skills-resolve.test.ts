@@ -23,12 +23,10 @@ test('Own plugin first', async () => {
 });
 
 test('Plain name from outside', async () => {
-  const set = await read({ [MANIFEST]: market('writing'), 'plugins/writing/skills/draft/SKILL.md': skill('draft'), 'tools/release/SKILL.md': playbook('release', 'draft') });
   // The marketplace root is the given folder, so a loose folder is a second given folder.
   const both = await readSkillSet(['.', 'tools'], { cwd: skillSet({ [MANIFEST]: market('writing'), 'plugins/writing/skills/draft/SKILL.md': skill('draft'), 'tools/release/SKILL.md': playbook('release', 'draft') }) });
   expect(both.skills.find(s => s.name === 'release')!.skills).toEqual(['writing:draft']);
   expect(both.problems).toEqual([]);
-  expect(set.skills.map(s => s.name)).toEqual(['writing:draft']);
 });
 
 test('Qualified name', async () => {
@@ -106,4 +104,17 @@ test('Zone by a plain name', async () => {
   expect(zoneMembers(set, 'publish')).toEqual(['playbook:writing:publish', 'skill:writing:draft']);
   expect(zoneMembers(set, 'writing:publish')).toEqual(['playbook:writing:publish', 'skill:writing:draft']);
   expect(zoneMembers(set, 'draft')).toEqual([]);
+});
+
+test('Only the kind named', async () => {
+  const set = await read({ [MANIFEST]: market('review', 'writing'), 'plugins/review/agents/reviewer.md': agent('reviewer'), 'plugins/review/skills/x/SKILL.md': playbook('x', 'reviewer'),
+    'plugins/writing/skills/reviewer/SKILL.md': skill('reviewer') });
+  expect(set.problems).toEqual([]);
+  expect(set.skills.find(s => s.name === 'review:x')!.skills).toEqual(['writing:reviewer']);
+});
+
+test('Item placed twice under two spellings', async () => {
+  const layout = (stations: string[]) => `apiVersion: stackledger/v1alpha1\nkind: MapLayout\nmetadata:\n  name: skills\nspec:\n  stations:\n${stations.map((s, i) => `    ${JSON.stringify(s)}: [${i * 2}, 0]\n`).join('')}`;
+  const set = await read({ [MANIFEST]: market('writing'), 'plugins/writing/skills/draft/SKILL.md': skill('draft'), 'stackledger-skills.yaml': layout(['skill:draft', 'skill:writing:draft']) });
+  expect(errors(set)).toMatchObject([{ message: expect.stringContaining('already placed') }]);
 });

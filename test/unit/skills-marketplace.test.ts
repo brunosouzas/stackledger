@@ -4,7 +4,6 @@
  * marketplaces in temporary folders (test/skills-helpers.ts).
  */
 import { test, expect } from 'vitest';
-import { join } from 'node:path';
 import { readSkillSet } from '../../src/skills/source.js';
 import { agent, link, playbook, skill, skillSet } from '../skills-helpers.js';
 
@@ -87,7 +86,7 @@ test('All plugins remote', async () => {
 
 test('Source of another type', async () => {
   const set = await read(skillSet({ ...TWO_PLUGINS, [MANIFEST]: manifest([entry('writing', ['./plugins/writing']), entry('review', 7)]) }));
-  expect(set.problems.filter(p => p.severity === 'error').length).toBeGreaterThanOrEqual(2);
+  expect(set.problems.filter(p => p.severity === 'error')).toHaveLength(2);
   expect(set.skills).toEqual([]);
 });
 
@@ -98,7 +97,7 @@ test('Plugin walk order is the manifest order', async () => {
 
 test('Manifest with a secret', async () => {
   const set = await read(skillSet({ [MANIFEST]: manifest([entry('writing')], '4111111111111111'), 'plugins/writing/skills/draft/SKILL.md': skill('draft') }));
-  expect(set.problems.some(p => p.severity === 'error' && p.path === MANIFEST)).toBe(true);
+  expect(set.problems.filter(p => p.severity === 'error' && p.path === MANIFEST)).toHaveLength(1);
   expect(JSON.stringify(set.problems)).not.toContain('4111111111111111');
 });
 
@@ -121,9 +120,12 @@ test('Entry without a source', async () => {
 });
 
 test('Too many plugins', async () => {
-  const plugins = Array.from({ length: 501 }, (_, index) => entry(`p${index}`, './plugins/review'));
-  const set = await read(skillSet({ ...TWO_PLUGINS, [MANIFEST]: manifest(plugins) }));
+  const files: Record<string, string> = { ...TWO_PLUGINS };
+  const plugins = Array.from({ length: 501 }, (_, index) => { files[`plugins/p${index}/skills/s/SKILL.md`] = skill('s'); return entry(`p${index}`); });
+  const set = await read(skillSet({ ...files, [MANIFEST]: manifest(plugins) }));
   expect(set.problems.filter(p => p.message.includes('over the limit'))).toHaveLength(1);
+  expect(set.skills).toHaveLength(500);
+  expect(names(set)).not.toContain('p500:s');
 });
 
 test('Remote plugin', async () => {
@@ -171,6 +173,7 @@ test('Root as the plugin', async () => {
 test('Plugin listed twice is read once', async () => {
   const set = await read(skillSet({ ...TWO_PLUGINS, [MANIFEST]: manifest([entry('writing'), entry('again', './plugins/writing')]) }));
   expect(names(set)).toEqual(['writing:draft']);
+  expect(set.problems).toEqual([]);
 });
 
 test('Agents of a plugin', async () => {
@@ -222,5 +225,38 @@ test('Read-only and listing order do not matter', async () => {
   const root = skillSet(TWO_PLUGINS);
   const reversed = await readSkillSet(['.'], { cwd: root, list: async path => (await (await import('node:fs/promises')).readdir(path)).reverse() });
   expect(names(reversed)).toEqual(names(await read(root)));
-  expect(join(root)).toBe(root);
+});
+
+test('Two plugin names that are not names give two errors', async () => {
+  const set = await read(skillSet({ ...TWO_PLUGINS, [MANIFEST]: manifest([entry('Bad One', './plugins/writing'), entry('Bad Two', './plugins/review')]) }));
+  expect(set.problems.filter(p => p.severity === 'error')).toHaveLength(2);
+});
+
+test('Manifest over the limit', async () => {
+  const set = await read(skillSet({ [MANIFEST]: ' '.repeat(1024 * 1024 + 1) }));
+  expect(set.problems.map(p => [p.path, p.message])).toEqual([[MANIFEST, 'File is larger than 1 MiB; not read']]);
+});
+
+test('Plugin.json over the limit and with a secret', async () => {
+  const big = await read(skillSet({ ...TWO_PLUGINS, 'plugins/review/.claude-plugin/plugin.json': ' '.repeat(1024 * 1024 + 1) }));
+  expect(big.problems.map(p => p.severity)).toEqual(['warning']);
+  const secret = await read(skillSet({ ...TWO_PLUGINS, 'plugins/review/.claude-plugin/plugin.json': '{"name":"review","description":"4111111111111111"}' }));
+  expect(secret.problems.map(p => p.severity)).toEqual(['error']);
+  expect(JSON.stringify(secret.problems)).not.toContain('4111111111111111');
+});
+
+test('Ignore file and map file inside a plugin have no effect', async () => {
+  const set = await read(skillSet({ ...TWO_PLUGINS, 'plugins/review/.stackledgerignore': '*\n', 'plugins/review/stackledger-skills.yaml': 'not: a map\n' }));
+  expect(names(set)).toEqual(['writing:draft', 'review:checklist']);
+  expect(set.problems).toEqual([]);
+});
+
+test('A plugin skills folder that links outside the marketplace is not read', async () => {
+  const root = skillSet({ 'market/.claude-plugin/marketplace.json': manifest([entry('w')]), 'market/plugins/w/skills': link('outside/skills'), 'market/plugins/w/agents': link('outside/agents'),
+    'outside/skills/leaked/SKILL.md': skill('leaked'), 'outside/agents/spy.md': agent('spy') });
+  const set = await read(root, ['market']);
+  expect(set.skills).toEqual([]); expect(set.agents).toEqual([]);
+  const messages = set.problems.map(p => p.message);
+  expect(messages).toContain('Plugin w skills folder leaves the marketplace; not read');
+  expect(messages).toContain('Plugin w agents folder leaves the marketplace; not read');
 });

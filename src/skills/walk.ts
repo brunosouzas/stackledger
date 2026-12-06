@@ -29,7 +29,8 @@ import { lstat, readdir, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { compareText } from '../identity.js';
 import { fileProblem, SKILLS_MAP_FILE, type Problem } from '../source.js';
-import { checkPluginManifest, MARKETPLACE_FILE, MARKETPLACE_FOLDER, readMarketplace } from './marketplace.js';
+import { realpath } from 'node:fs/promises';
+import { checkPluginManifest, insideRoot, MARKETPLACE_FILE, MARKETPLACE_FOLDER, readMarketplace } from './marketplace.js';
 import { createMatcher, IGNORE_FILE, ignores, readIgnoreFile, type Matcher } from './ignore.js';
 
 /** How many folder levels below a given folder are looked at: `a/b/c/d/e/SKILL.md` is read, `a/b/c/d/e/f/SKILL.md` is not. */
@@ -243,6 +244,8 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
   /** Walk a marketplace root through the plugins its manifest lists: each plugin's `skills` and `agents`. */
   async function walkMarketplace(root: string, prefix: string): Promise<void> {
     const market = await readMarketplace(root, prefix);
+    let realRoot = root;
+    try { realRoot = await realpath(root); } catch { /* the root was listed a moment ago; keep its path */ }
     walked.marketplaceFiles.push(join(root, MARKETPLACE_FOLDER, MARKETPLACE_FILE));
     for (const problem of market.problems) { problemOnce(`market:${problem.path}:${problem.message}`, problem); if (problem.severity === 'error') explained = true; }
     for (const plugin of market.plugins) {
@@ -261,6 +264,13 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
         let info;
         try { info = await stat(absolute); } catch { continue; }
         if (!info.isDirectory()) continue;
+        // A link to a folder must stay inside the marketplace, as a plugin's source must.
+        let real = absolute;
+        try { real = await realpath(absolute); } catch { continue; }
+        if (!insideRoot(realRoot, real)) {
+          problemOnce(`plugin-link:${absolute}`, fileProblem(below(prefix, inPlugin(folder)), `Plugin ${plugin.name} ${folder} folder leaves the marketplace; not read`, 'warning'));
+          continue;
+        }
         const names = await listOrProblem(absolute, below(prefix, inPlugin(folder)), `plugin:${absolute}`, 'Folder cannot be read');
         if (!names) continue;
         agentsAt = inPlugin('agents');

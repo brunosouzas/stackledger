@@ -63,7 +63,7 @@ export function buildSkillsMapModel(set: Pick<SkillSet, 'skills' | 'agents' | 'm
   for (const zone of set.map.layout?.spec.zones ?? []) {
     const members = zoneMembers(set, zone.name);
     if (!members.length) continue;
-    const key = pageFileName(zone.name);
+    const key = pageFileName(members[0]!.slice('playbook:'.length));
     if (zones.some(earlier => earlier.name === key)) continue;
     zones.push({ name: key, title: cleanText(zone.title) || cleanText(zone.name) || key, color: zone.color });
     for (const member of members) {
