@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/brunosouzas/stackledger/compare/v0.12.0...v0.13.0) (2026-12-06)
+
+
+### Features
+
+* named maps with stations of software and skills ([#77](https://github.com/brunosouzas/stackledger/issues/77)) ([cf984d9](https://github.com/brunosouzas/stackledger/commit/cf984d987bb451ca8e0f4d16ccf1a12487b18c81))
+
 ## [0.12.0](https://github.com/brunosouzas/stackledger/compare/v0.11.0...v0.12.0) (2026-12-06)
 
 
