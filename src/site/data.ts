@@ -31,6 +31,7 @@ import { calendarNamespace, renderCalendar } from '../ics.js';
 import { formatAmount, type Amount } from '../money.js';
 import type { ProjectJourneys } from './project-journeys.js';
 import type { SkillsData } from './skills-data.js';
+import type { NamedMapPage } from './named-maps.js';
 import { buildReport, type Group, type LicenceLink, type OneOffRow, type RenewalEntry, type Report, type TotalRow } from '../reports.js';
 
 export const DEFAULT_TITLE = 'stackledger';
@@ -81,6 +82,8 @@ interface SiteBase {
   components: ComponentPage[]; licences: LicencePage[]; journeys: JourneyPage[];
   /** The Skills section (src/site/skills-data.ts), the same object in every view; absent without a skill set. */
   skills?: SkillsData;
+  /** The named maps (src/site/named-maps.ts); absent when the catalogue has none. */
+  maps?: NamedMapPage[];
 }
 export interface StaffSiteData extends SiteBase { view: 'staff' }
 export interface FullSiteData extends SiteBase { view: 'full'; report: ReportPage }

@@ -24,6 +24,8 @@ export interface RuleCount { text: string; box: Box }
 export interface StationGeometry extends MapStation { point: Point; suggested: boolean; marker: Marker; licencePoint: Point | undefined; ruleCount: RuleCount | undefined }
 export interface MapGeometry {
   kind?: MapModel['kind'];
+  /** A named map's title. */
+  title?: string;
   view: MapModel['view'];
   stations: StationGeometry[];
   lines: Stroke[];
@@ -199,10 +201,10 @@ export function layoutMap(model: MapModel, lineWidth = themes.light.lineWidth, i
   // Labels keep a little air from stickers, so text never touches an outline or shadow.
   const clear = (box: Box): Box => ({ x: box.x - LABEL_CLEARANCE, y: box.y - LABEL_CLEARANCE, w: box.w + LABEL_CLEARANCE * 2, h: box.h + LABEL_CLEARANCE * 2 });
   const fixed: Obstacle[] = [...markers.map(clear), ...badges.map(badge => clear(inkBox(badge.box, ink))), ...segments];
-  if (model.kind === 'skills') clearZoneTitles(zones, fixed);
+  if (model.kind === 'skills' || model.kind === 'named') clearZoneTitles(zones, fixed);
   const obstacles: Obstacle[] = [...markers.map(clear), ...badges.map(badge => clear(inkBox(badge.box, ink))), ...zones.map(zone => zone.titleBox), ...segments];
   const labels = placeLabels(stations, obstacles);
-  if (model.kind === 'skills') {
+  if (model.kind === 'skills' || model.kind === 'named') {
     const corner = placeZoneTitles(zones, stations, [...obstacles, ...labels.map(label => label.box)]);
     // The corner titles stacked upwards may have reached a line again; a title next to its playbook keeps its place.
     clearZoneTitles(zones, [...fixed, ...labels.map(label => label.box)], corner);
@@ -226,6 +228,7 @@ export function layoutMap(model: MapModel, lineWidth = themes.light.lineWidth, i
   const frame = bounding(extent, 48);
 
   const symbols = model.kind === 'skills' ? ['interchange', 'number of rules', 'suggested position']
+    : model.kind === 'named' ? ['interchange', ...(stations.some(station => station.licence !== 'none') ? ['licence', 'licence to buy'] : []), ...(stations.some(station => station.ruleCount) ? ['number of rules'] : []), 'suggested position', ...(stations.some(station => station.renewal) ? ['renewal within 30 days'] : [])]
     : ['interchange', 'licence', 'licence to buy', 'suggested position', ...(model.view === 'full' ? ['renewal within 30 days'] : [])];
   const legendWidth = model.lines.reduce((width, line) => Math.max(width, textWidth(line.title) + badgeWidth(line.badge) + 96), 310);
   const legendBox: Box = { x: frame.x + frame.w + 28, y: frame.y + 12, w: legendWidth, h: 110 + model.lines.length * 30 + symbols.length * 32 };
@@ -237,6 +240,7 @@ export function layoutMap(model: MapModel, lineWidth = themes.light.lineWidth, i
   };
   return {
     ...(model.kind ? { kind: model.kind } : {}),
+    ...(model.title === undefined ? {} : { title: model.title }),
     view: model.view,
     stations,
     lines,

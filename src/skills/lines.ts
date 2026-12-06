@@ -81,6 +81,8 @@ export function checkSkillsMap(sources: Source[], items: readonly SetItem[], pro
     if (namespace !== undefined && namespace !== 'default') problems.push(problem(source, ['metadata', 'namespace'], 'Namespaces are not supported; treated as default', 'warning'));
     const parsed = (kind === 'Line' ? lineSchema : layoutSchema).safeParse(value);
     if (!parsed.success) { problems.push(...schemaProblems(source, parsed.error.issues)); continue; }
+    // Named maps belong in the catalogue (catalogue spec: Named maps); a skills map file has the one skills map.
+    if (kind === 'MapLayout' && object(value.spec).lines !== undefined) { problems.push(problem(source, ['spec', 'lines'], 'Named maps are not supported in a skills map file; use the catalogue')); continue; }
     const secrets = scanSecrets(source);
     problems.push(...secrets);
     if (secrets.some(found => found.severity === 'error')) secretFiles.add(source.path);

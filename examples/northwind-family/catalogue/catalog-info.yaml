@@ -1,0 +1,40 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: loomwork-cli
+  title: Loomwork CLI
+  description: The fictitious command line tool of the Loomwork product family.
+spec:
+  type: tool
+  lifecycle: active
+  owner: group:loomwork
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: loomwork-http-connector
+  title: Loomwork HTTP connector
+  description: A fictitious connector of the family.
+spec:
+  type: connector
+  lifecycle: active
+  owner: group:loomwork
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: loomwork-queue-connector
+  title: Loomwork queue connector
+  description: Another fictitious connector of the family.
+spec:
+  type: connector
+  lifecycle: active
+  owner: group:loomwork
+---
+apiVersion: stackledger/v1alpha1
+kind: Settings
+metadata:
+  name: settings
+spec:
+  skills:
+    folders: [../skills]

@@ -149,6 +149,10 @@ function labelsLayer(geometry: MapGeometry, drawnZones: ReadonlySet<string>, the
 
 /** The fixed texts of each kind of map; a skills map depends on no view (metro-map, Skills map drawing). */
 function texts(geometry: MapGeometry): { title: string; subtitle: string; empty: string; description: string } {
+  if (geometry.kind === 'named') {
+    const title = geometry.title ?? 'Map';
+    return { title, subtitle: 'stackledger · named map', empty: 'No journeys yet', description: `${title}: journeys, stations and zones.` };
+  }
   return geometry.kind === 'skills'
     ? { title: 'Skills map', subtitle: 'stackledger · skill set', empty: 'No skill lines yet', description: 'Journeys, stations and zones of the skill set.' }
     : { title: 'Software map', subtitle: `stackledger · ${geometry.view} view`, empty: 'No journeys yet', description: 'Software journeys, stations, licences and zones.' };
@@ -277,7 +281,7 @@ export function renderSvg(geometry: MapGeometry, theme: Theme, options: RenderOp
     .join('');
   const empty = geometry.lines.length ? '' : paint.text(texts(geometry).empty, geometry.frame.x + 32, geometry.frame.y + 64, { 'font-size': 22 });
   const backdrop = options.backdrop ?? 'neutral';
-  const city = backdrop === 'neutral' || geometry.kind === 'skills' ? undefined : cities[backdrop];
+  const city = backdrop === 'neutral' || geometry.kind === 'skills' || geometry.kind === 'named' ? undefined : cities[backdrop];
   if (backdrop !== 'neutral' && !Object.hasOwn(cities, backdrop)) throw new Error(`Unknown backdrop; allowed backdrops: ${backdropNames.join(', ')}`);
   const layers = [
     background,

@@ -1,0 +1,13 @@
+{
+  "name": "loomwork-skills",
+  "owner": {
+    "name": "Loomwork"
+  },
+  "plugins": [
+    {
+      "name": "loom",
+      "source": "./plugins/loom",
+      "description": "Fictitious plugin for the Loomwork product family."
+    }
+  ]
+}
