@@ -6,14 +6,14 @@
  */
 import { describe, expect, test } from 'vitest';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { InternalError } from '../../src/errors.js';
 import { NODE_FS, type FsOps } from '../../src/site/fs-ops.js';
 import { FolderChanged, folderIdentity, type FolderIdentity } from '../../src/site/paths.js';
 import { MARKER, MARKER_NAME } from '../../src/site/policy.js';
 import { publish, UndoFailed } from '../../src/site/publish.js';
-import { FULL_ONLY, removeStaging, staleStaging } from '../../src/site/staging.js';
+import { removeStaging, staleStaging } from '../../src/site/staging.js';
 import { wrapOps } from '../fs-wrapper.mjs';
 import { folder } from '../helpers.js';
 import { manualRestore } from '../manual-restore.js';
@@ -26,17 +26,22 @@ interface Wrapper { ops: FsOps; changesAfterSwap: string[]; swapped: () => boole
 const wrap = (plan: Plan) => wrapOps(NODE_FS, plan) as unknown as Wrapper;
 
 const STAGING = '.stackledger-tmp-test';
+/** An earlier build of this version: a site at the root, with a page the new build no longer has. */
 const PREVIOUS = {
+  'index.html': 'old home\n', 'map/index.html': 'old map\n', 'reports/index.html': 'old reports\n', '_headers': 'old headers\n', 'robots.txt': 'old robots\n',
+  '_redirects': 'old redirects\n', [MARKER_NAME]: MARKER,
+};
+/** An earlier two-site build (0.10.1 and before): `full/`, `staff/` and the root redirect. */
+const TWO_SITES = {
   'staff/index.html': 'old staff\n', 'full/index.html': 'old full\n', '_headers': 'old headers\n', 'robots.txt': 'old robots\n',
   '_redirects': '/ /staff/ 302\n', [MARKER_NAME]: MARKER,
 };
+/** The staged one-site build: a page (`skills/`) the earlier one lacked, none of its `reports/`. */
 const PREPARED = {
-  'site-staff/index.html': 'new staff\n', 'site-full/index.html': 'new full\n',
-  'root/_headers': 'new headers\n', 'root/robots.txt': 'new robots\n', 'root/_redirects': '/ /staff/ 302\n', [`root/${MARKER_NAME}`]: MARKER,
+  'site/index.html': 'new home\n', 'site/map/index.html': 'new map\n', 'site/skills/index.html': 'new skills\n',
+  'site/_headers': 'new headers\n', 'site/robots.txt': 'new robots\n', 'site/_redirects': 'new redirects\n',
+  entries: '_headers\n_redirects\nindex.html\nmap\nrobots.txt\nskills\n', [`root/${MARKER_NAME}`]: MARKER,
 };
-/** A personal build (spec.sites: [full]): no staff site, and the full-only note that says so. */
-const { 'site-staff/index.html': _staff, ...PERSONAL_BASE } = PREPARED;
-const PERSONAL = { ...PERSONAL_BASE, 'root/_redirects': '/ /full/ 302\n', [FULL_ONLY]: '' };
 
 function write(dir: string, files: Record<string, string>): string {
   mkdirSync(dir, { recursive: true });
@@ -49,11 +54,11 @@ function write(dir: string, files: Record<string, string>): string {
 
 /** An output folder (with an earlier build unless `previous` is false), its staging folder holding a
  * prepared build, and another folder that a swap puts in its place. */
-function fixture(previous = true, prepared: Record<string, string> = PREPARED) {
+function fixture(previous: Record<string, string> | false = PREVIOUS, prepared: Record<string, string> = PREPARED) {
   const base = realpathSync(folder());
-  const out = write(join(base, 'out'), previous ? PREVIOUS : {});
+  const out = write(join(base, 'out'), previous || {});
   const staging = write(join(out, STAGING), prepared);
-  const other = write(join(base, 'other'), { [MARKER_NAME]: MARKER, 'staff/index.html': 'another site\n' });
+  const other = write(join(base, 'other'), { [MARKER_NAME]: MARKER, 'index.html': 'another site\n' });
   return { base, out, staging, other };
 }
 
@@ -72,37 +77,40 @@ function snapshot(dir: string, skip: (path: string) => boolean = () => false): R
 }
 const published = (out: string) => snapshot(out, path => path.startsWith('.stackledger-tmp-'));
 
-// A rebuild renames 12 times (old then new, for staff, full, _headers, robots.txt, _redirects and the marker).
-const RENAMES = Array.from({ length: 12 }, (_, i) => i + 1);
-// A personal build over a corporate one renames 11 times: the old staff into old/, then the rest as above.
-const PERSONAL_RENAMES = Array.from({ length: 11 }, (_, i) => i + 1);
+// A rebuild over a one-site build renames 14 times: _headers, _redirects, index.html, map and robots.txt are in
+// both builds (an old one into old/, a new one into place: 2 each), reports/ only in the old build and skills/
+// only in the new one (1 each), and the marker 2.
+const RENAMES = Array.from({ length: 14 }, (_, i) => i + 1);
 
 describe('Atomic replace', () => {
   test('A publication puts every new entry in place and the replaced ones under old/', () => {
     const { out, staging } = fixture();
     publish(out, staging, folderIdentity(out));
-    expect(readFileSync(join(out, 'full', 'index.html'), 'utf8')).toBe('new full\n');
-    expect(readdirSync(join(staging, 'old')).sort()).toEqual([MARKER_NAME, '_headers', '_redirects', 'full', 'robots.txt', 'staff']);
+    expect(readFileSync(join(out, 'index.html'), 'utf8')).toBe('new home\n');
+    expect(readFileSync(join(out, 'skills', 'index.html'), 'utf8')).toBe('new skills\n');
+    expect(readdirSync(join(staging, 'old')).sort()).toEqual([MARKER_NAME, '_headers', '_redirects', 'index.html', 'map', 'reports', 'robots.txt']);
+    expect(readdirSync(out).filter(name => !name.startsWith('.stackledger-tmp-')).sort()).toEqual([MARKER_NAME, '_headers', '_redirects', 'index.html', 'map', 'robots.txt', 'skills']);
   });
 
-  test('Stale staff site removed: a personal build moves the old staff/ into old/ and publishes no staff/', () => {
-    const { out, staging } = fixture(true, PERSONAL);
+  test('A two-site build is replaced: full/ and staff/ move into old/ and the site is at the root', () => {
+    const { out, staging } = fixture(TWO_SITES);
     publish(out, staging, folderIdentity(out));
-    expect(readdirSync(out).filter(name => !name.startsWith('.stackledger-tmp-')).sort()).toEqual([MARKER_NAME, '_headers', '_redirects', 'full', 'robots.txt']);
-    expect(readFileSync(join(out, '_redirects'), 'utf8')).toBe('/ /full/ 302\n');
+    expect(readdirSync(out).filter(name => !name.startsWith('.stackledger-tmp-')).sort()).toEqual([MARKER_NAME, '_headers', '_redirects', 'index.html', 'map', 'robots.txt', 'skills']);
     expect(readFileSync(join(staging, 'old', 'staff', 'index.html'), 'utf8')).toBe('old staff\n');
+    expect(readFileSync(join(staging, 'old', 'full', 'index.html'), 'utf8')).toBe('old full\n');
   });
 
-  test('A missing staff site without the full-only note is a failure, undone', () => {
-    const { 'site-staff/index.html': _, ...missing } = PREPARED;
-    const { out, staging } = fixture(true, missing);
+  test('A staged site folder that is missing is a failure, undone', () => {
+    const { out, staging } = fixture();
+    rmSync(join(staging, 'site'), { recursive: true });
     const before = published(out);
     expect(() => publish(out, staging, folderIdentity(out))).toThrow();
     expect(published(out)).toEqual(before);
   });
 
-  test.each(PERSONAL_RENAMES)('A failed personal build leaves the corporate site (rename %i)', nth => {
-    const { out, staging } = fixture(true, PERSONAL);
+  // The same earlier two-site build, replaced: 13 renames (full, staff, index.html, map, skills once; the rest twice).
+  test.each(Array.from({ length: 13 }, (_, i) => i + 1))('A failed replacement keeps the two-site build (rename %i)', nth => {
+    const { out, staging } = fixture(TWO_SITES);
     const before = published(out);
     const { ops } = wrap({ out, fail: [{ op: 'rename', nth }] });
     expect(() => publish(out, staging, folderIdentity(out), ops)).toThrow(`injected rename failure (call ${nth})`);
@@ -150,9 +158,9 @@ describe('Interrupted publication', () => {
     expect(snapshot(out)).toEqual(before);
   });
 
-  // Personal over corporate: rename 1 moves the old staff into old/; from rename 2 on, the undo fails too.
-  test.each(PERSONAL_RENAMES.slice(1))('Undo failed in a personal build (rename %i): the manual restore brings the corporate site back', nth => {
-    const { out, staging } = fixture(true, PERSONAL);
+  // Two sites replaced: from rename 2 on, the undo fails too.
+  test.each(Array.from({ length: 12 }, (_, i) => i + 2))('Undo failed over a two-site build (rename %i): the manual restore brings both sites back', nth => {
+    const { out, staging } = fixture(TWO_SITES);
     const before = published(out);
     const { ops } = wrap({ out, fail: [{ op: 'rename', nth }, { op: 'rename', nth: nth + 1 }] });
     expect(() => publish(out, staging, folderIdentity(out), ops)).toThrow(UndoFailed);
@@ -160,11 +168,10 @@ describe('Interrupted publication', () => {
     expect(snapshot(out)).toEqual(before);
   });
 
-  test('Personal publication stopped after old/ was created, before any rename: the manual restore keeps the published staff/', () => {
-    const { out, staging } = fixture(true, PERSONAL);
+  test('Publication stopped after old/ was created, before any rename: the manual restore keeps the published entries', () => {
+    const { out, staging } = fixture();
     const before = published(out);
-    // A process killed right after creating old/: old/ is empty, the staged entries are all there and
-    // staff/ was never moved. The restore must not delete it, although site-staff is not staged.
+    // A process killed right after creating old/: old/ is empty and every staged entry is still there.
     mkdirSync(join(staging, 'old'));
     manualRestore(out, staging);
     expect(snapshot(out)).toEqual(before);
@@ -190,13 +197,13 @@ describe('Interrupted publication', () => {
 
   test('Stale staging before publication: only real folders without old/ are removed, links inside are not followed', () => {
     const { out, other } = fixture();
-    const crashed = write(join(out, '.stackledger-tmp-crashed'), { 'site-full/index.html': 'full view\n' });
-    symlinkSync(other, join(crashed, 'site-staff'));
+    const crashed = write(join(out, '.stackledger-tmp-crashed'), { 'site/index.html': 'new home\n' });
+    symlinkSync(other, join(crashed, 'site-link'));
     const otherBefore = snapshot(other);
     const stale = staleStaging(out, readdirSync(out));
     expect(stale).toEqual([crashed, join(out, STAGING)]);
     removeStaging(stale, folderIdentity(out));
-    expect(readdirSync(out).sort()).toEqual(Object.keys(PREVIOUS).map(path => path.split('/')[0]).sort());
+    expect(readdirSync(out).sort()).toEqual([...new Set(Object.keys(PREVIOUS).map(path => path.split('/')[0]!))].sort());
     expect(snapshot(other)).toEqual(otherBefore);
   });
 
@@ -206,7 +213,7 @@ describe('Interrupted publication', () => {
     ['a symbolic link', (path: string) => symlinkSync('/nonexistent-target', path)],
   ])('Next build after a failed undo: a staging folder whose old is %s is refused, nothing changes', (_, make) => {
     const { out } = fixture();
-    const kept = write(join(out, '.stackledger-tmp-kept'), { 'site-full/index.html': 'new full\n' });
+    const kept = write(join(out, '.stackledger-tmp-kept'), { 'site/index.html': 'new home\n' });
     make(join(kept, 'old'));
     const before = snapshot(out);
     const refuse = () => staleStaging(out, readdirSync(out));

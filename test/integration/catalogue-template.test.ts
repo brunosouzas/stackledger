@@ -129,8 +129,8 @@ function runDeploy(site: Run, date: string) {
 }
 
 const publishedEntries = (run: Run) => readdirSync(join(artifactFolder(run), 'site')).sort();
-const corporate = ['_headers', '_redirects', 'full', 'robots.txt', 'staff'];
-const personal = ['_headers', '_redirects', 'full', 'robots.txt'];
+/** What a build writes at the root, the marker aside: the site's entries and the three policy files. */
+const siteEntries = ['_astro', '_headers', '_redirects', 'index.html', 'map', 'renewals.ics', 'reports', 'robots.txt', 'software'];
 const statuses = (run: Run) => run.steps.map(step => step.status);
 
 function catalogue(repo: string, documents: string) {
@@ -149,7 +149,8 @@ test('Copied template passes as is: every site command exits 0 beside the workfl
     'stackledger validate catalog',
     `stackledger build catalog --out ${join(run.temp, 'site')} --date 2026-10-21`,
   ]);
-  expect(publishedEntries(run)).toEqual(corporate);
+  expect(publishedEntries(run)).toEqual(expect.arrayContaining(siteEntries));
+  expect(publishedEntries(run)).not.toContain('.stackledger-build');
   // The log names the stackledger version the job used.
   expect(run.steps.map(step => step.output).join('\n')).toContain(workflow.env.STACKLEDGER);
 }, 240_000);
@@ -167,30 +168,36 @@ test('Catalogue warning does not stop the job: every command exits 0 and the pub
   const run = runSite(repository(repo => catalogue(repo, component('  namespace: northwind\n'))));
   expect(run.steps.filter(step => step.status !== 0)).toEqual([]);
   expect(run.steps.map(step => step.output).join('\n')).toMatch(/warnings: 1\b/);
-  expect(publishedEntries(run)).toEqual(corporate);
+  expect(publishedEntries(run)).toEqual(expect.arrayContaining(siteEntries));
+  expect(publishedEntries(run)).not.toContain('.stackledger-build');
 }, 240_000);
 
-test('Only the publishable entries: the Northwind example publishes full, staff, _headers, robots.txt and _redirects', () => {
+test('Only the publishable entries: the Northwind example publishes the site at the root without the marker', () => {
   const run = runSite(repository(repo => {
     rmSync(join(repo, 'catalog'), { recursive: true });
     cpSync(join(root, 'examples', 'northwind'), join(repo, 'catalog'), { recursive: true });
   }));
   expect(run.steps.filter(step => step.status !== 0)).toEqual([]);
-  expect(publishedEntries(run)).toEqual(corporate);
-  expect(readFileSync(join(artifactFolder(run), 'site', '_redirects'), 'utf8')).toBe('/ /staff/ 302\n');
+  expect(publishedEntries(run)).toEqual(expect.arrayContaining(siteEntries));
+  expect(publishedEntries(run)).not.toContain('.stackledger-build');
+  expect(readFileSync(join(artifactFolder(run), 'site', '_redirects'), 'utf8')).toBe('/full / 301\n/full/* /:splat 301\n');
   // The build's own marker and staging folders stay behind in the build folder.
   expect(readdirSync(join(run.temp, 'site'))).toContain('.stackledger-build');
 }, 240_000);
 
-test('Personal mode publishes no staff site: full, _headers, robots.txt and _redirects to /full/', () => {
-  const run = runSite(repository(repo => writeFileSync(join(repo, 'catalog', 'stackledger.yaml'),
+test('Only the site is published: no full, staff, marker or staging entry, and spec.sites changes nothing', () => {
+  const plain = runSite(repository());
+  const withSites = runSite(repository(repo => writeFileSync(join(repo, 'catalog', 'stackledger.yaml'),
     'apiVersion: stackledger/v1alpha1\nkind: Settings\nmetadata:\n  name: settings\nspec:\n  sites: [full]\n')));
-  expect(run.steps.filter(step => step.status !== 0)).toEqual([]);
-  expect(publishedEntries(run)).toEqual(personal);
-  expect(readFileSync(join(artifactFolder(run), 'site', '_redirects'), 'utf8')).toBe('/ /full/ 302\n');
-  const deployed = runDeploy(run, '2026-10-21');
-  expect(deployed.results.filter(step => step.status !== 0)).toEqual([]);
-  expect(readdirSync(join(deployed.deployFolder, 'site')).sort()).toEqual(personal);
+  expect(withSites.steps.filter(step => step.status !== 0)).toEqual([]);
+  for (const run of [plain, withSites]) {
+    const entries = publishedEntries(run);
+    expect(entries).not.toContain('full');
+    expect(entries).not.toContain('staff');
+    expect(entries).not.toContain('.stackledger-build');
+    expect(entries.filter(name => name.startsWith('.stackledger-tmp-'))).toEqual([]);
+  }
+  expect(publishedEntries(withSites)).toEqual(publishedEntries(plain));
 }, 240_000);
 
 test('Repository extras are not deployed: the deploy folder holds only site/ with the publishable entries', () => {
@@ -204,7 +211,8 @@ test('Repository extras are not deployed: the deploy folder holds only site/ wit
   const deployed = runDeploy(run, '2026-10-21');
   expect(deployed.results.filter(step => step.status !== 0)).toEqual([]);
   expect(readdirSync(deployed.deployFolder)).toEqual(['site']);
-  expect(readdirSync(join(deployed.deployFolder, 'site')).sort()).toEqual(corporate);
+  expect(readdirSync(join(deployed.deployFolder, 'site')).sort()).toEqual(publishedEntries(run));
+  expect(readdirSync(join(deployed.deployFolder, 'site'))).not.toContain('.stackledger-build');
   // wrangler ran in that folder and saw only site/.
   expect(deployed.wrangler).toContain(`cwd ${realpathSync(deployed.deployFolder)}\n`);
   expect(deployed.wrangler).toContain('entries site \n');

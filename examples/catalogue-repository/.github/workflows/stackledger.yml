@@ -1,14 +1,13 @@
 name: stackledger
 
-# Checks this catalogue and publishes its stackledger sites to Cloudflare Pages: full/ and staff/
-# (the corporate mode, the default), or full/ only with `sites: [full]` in catalog/stackledger.yaml
-# (the personal mode).
+# Checks this catalogue and publishes its stackledger site to Cloudflare Pages: one private site at
+# the root, which shows everything, so Cloudflare Access must cover the whole address.
 # Setup (secrets, variable, Cloudflare Access before the first deploy, rollback): README.md.
 #
 # - site: on every run. Scans the repository and its history for secrets (gitleaks), validates the
-#   catalogue in catalog/ (errors fail, warnings do not), builds the sites dated today in UTC into
-#   a folder outside the repository, and hands on only full/, staff/ (corporate mode), _headers,
-#   robots.txt and _redirects.
+#   catalogue in catalog/ (errors fail, warnings do not), builds the site dated today in UTC into
+#   a folder outside the repository, and hands on the site's files (every entry of the build
+#   except its marker file, .stackledger-build).
 # - deploy: only for main, never for a pull request, on a fresh runner with no checkout. Wrangler is
 #   installed without its install scripts before any secret exists, and runs from a folder holding
 #   only the site, so nothing else of this repository can be uploaded.
@@ -67,18 +66,19 @@ jobs:
           npx --yes "$STACKLEDGER" validate catalog
       - name: Build date (UTC, computed once)
         run: echo "BUILD_DATE=$(date -u +%F)" >> "$GITHUB_ENV"
-      - name: Build the sites
+      - name: Build the site
         run: npx --yes "$STACKLEDGER" build catalog --out "$RUNNER_TEMP/site" --date "$BUILD_DATE"
       - name: Keep only what is published
         run: |
-          mkdir -p "$RUNNER_TEMP/handoff/site"
-          for entry in full _headers robots.txt _redirects; do
-            cp -R "$RUNNER_TEMP/site/$entry" "$RUNNER_TEMP/handoff/site/"
-          done
-          # staff/ exists only in the corporate mode.
-          if [ -d "$RUNNER_TEMP/site/staff" ]; then
-            cp -R "$RUNNER_TEMP/site/staff" "$RUNNER_TEMP/handoff/site/"
+          # Hand on the whole build folder but its marker file. A staging folder the build could not
+          # remove (a warning, exit 0) would hold the site's working copy: stop instead of uploading it.
+          if compgen -G "$RUNNER_TEMP/site/.stackledger-tmp-*" > /dev/null; then
+            echo "The build left a staging folder in the build folder; not publishing it" >&2
+            exit 1
           fi
+          mkdir -p "$RUNNER_TEMP/handoff/site"
+          cp -R "$RUNNER_TEMP/site/." "$RUNNER_TEMP/handoff/site/"
+          rm "$RUNNER_TEMP/handoff/site/.stackledger-build"
           echo "$BUILD_DATE" > "$RUNNER_TEMP/handoff/build-date"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -6,7 +6,7 @@
  * not containing it; no staging folder holding `old/` and no `.stackledger-tmp-*` link or file
  * (staging.ts); then empty or marked by an earlier build with a regular marker file holding the
  * marker text, and no published entry that is a symbolic link). Only then is the output folder
- * created, stale staging folders removed, a new staging folder made, both sites prepared in it
+ * created, stale staging folders removed, a new staging folder made, the site prepared in it
  * (build.ts) and published by renames (publish.ts).
  *
  * The output folder's real path, device and inode are recorded when it is checked (or created) and
@@ -38,11 +38,10 @@ import { refuseSkillsOutput, skillsInUse, skillsStops } from './skills-build.js'
 import { NODE_FS, type FsOps } from './fs-ops.js';
 import { MARKER, MARKER_NAME } from './policy.js';
 import { assertSameFolder, FolderChanged, folderIdentity, lstatOrUndefined, within, type FolderIdentity } from './paths.js';
-import { ENTRIES, publish, UndoFailed } from './publish.js';
+import { buildEntries, publish, UndoFailed } from './publish.js';
 import { OLD_NAME, removeStaging, STAGING_PREFIX, staleStaging } from './staging.js';
 
-const PROXY_REMINDER = 'Serve both folders only behind an identity-aware proxy: full/ for the people allowed to see costs, staff/ for everyone else.';
-const PERSONAL_PROXY_REMINDER = 'Serve full/ only behind an identity-aware proxy, for the people allowed to see costs.';
+const PROXY_REMINDER = 'The site shows everything, licences included: serve it only behind a sign-in for people who may see it all.';
 
 /** The real path of `path`, or of its nearest existing ancestor joined with the missing rest. */
 function realTarget(path: string, ops: FsOps): string {
@@ -94,8 +93,8 @@ function checkOutput(out: string, catalogue: string, ops: FsOps): CheckedOutput 
     throw new Error(`Output folder is not empty and was not written by stackledger build (no ${MARKER_NAME} file with the marker text)`);
   }
   // A rename or removal through a link would act outside the output folder: refuse it up front.
-  const linked = ENTRIES.find(entry => lstatOrUndefined(join(target, entry.name), ops)?.isSymbolicLink());
-  if (linked) throw new Error(`Output folder entry ${linked.name} is a symbolic link; stackledger build does not replace links`);
+  const linked = [...buildEntries(existing.entries), MARKER_NAME].find(name => lstatOrUndefined(join(target, name), ops)?.isSymbolicLink());
+  if (linked) throw new Error(`Output folder entry ${linked} is a symbolic link; stackledger build does not replace links`);
   const identity = { path: target, real: target, dev: existing.stats.dev, ino: existing.stats.ino };
   return { target, identity, stale };
 }
@@ -152,9 +151,8 @@ function report(prepared: PreparedBuild, out: string, warnings: string[]): strin
     ...problemCounts('build', prepared.catalogue),
     ...prepared.notes,
     ...warnings,
-    ...(prepared.staff ? [`Built the staff site in ${join(out, 'staff')} (${plural(prepared.staff.pages, 'page')})`] : []),
-    `Built the full site in ${join(out, 'full')} (${plural(prepared.full.pages, 'page')})`,
-    prepared.staff ? PROXY_REMINDER : PERSONAL_PROXY_REMINDER,
+    `Built the site in ${out} (${plural(prepared.site.pages, 'page')})`,
+    PROXY_REMINDER,
   ];
   return lines.join('\n') + '\n';
 }

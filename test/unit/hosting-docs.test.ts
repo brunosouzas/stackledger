@@ -17,35 +17,23 @@ function section(text: string, heading: string): string {
 }
 const addresses = ['catalogue.example.org', '<project>.pages.dev', '*.<project>.pages.dev'];
 
-test('docs/hosting.md describes the personal mode first, with one application and its anonymous checks', () => {
+test('docs/hosting.md has one application on the whole address of every project address, and checks every anonymous path', () => {
   const hosting = read('docs/hosting.md');
-  const personal = section(hosting, 'Personal mode: one application');
-  const corporate = section(hosting, 'Corporate mode: two applications');
-  expect(personal).not.toBe('');
-  expect(hosting.indexOf('Personal mode: one application')).toBeLessThan(hosting.indexOf('Corporate mode: two applications'));
-  const application = section(personal, 'stackledger');
+  const application = section(hosting, 'stackledger');
   for (const address of addresses) expect(application).toContain(address);
-  const checks = section(personal, 'Check the personal site');
-  // /staff/ too: an older deployment or preview may still hold a staff site.
-  for (const path of ['/', '/full/', '/full/renewals.ics', '/full/_astro/', '/staff/']) expect(checks).toContain(`\`${path}\``);
+  // The destinations are whole addresses: no path rule, no second application.
+  expect(application).not.toMatch(/\/\*`/);
+  expect(hosting).not.toMatch(/stackledger (full|staff)/);
+  expect(hosting).not.toContain('staff-only');
+  expect(hosting).not.toContain('sites: [full]');
+  const checks = section(hosting, 'Check the site');
+  for (const path of ['/', '/reports/', '/renewals.ics', '/_astro/', '/full/', '/full/renewals.ics']) expect(checks).toContain(`\`${path}\``);
   expect(checks).toMatch(/actual asset/);
   for (const term of ['302', 'cloudflareaccess.com']) expect(checks).toContain(term);
-  // One reader: no staff-only identity to test.
-  expect(personal).not.toContain('staff-only');
-  expect(corporate).toContain('staff-only');
-  expect(hosting).toContain('sites: [full]');
-});
-
-test('docs/hosting.md protects every address under both corporate applications and checks every anonymous path', () => {
-  const hosting = read('docs/hosting.md');
-  const corporate = section(hosting, 'Corporate mode: two applications');
-  for (const application of ['stackledger full', 'stackledger staff']) {
-    for (const address of addresses) expect(section(corporate, application)).toContain(address);
-  }
-  const checks = section(corporate, 'Check the corporate sites');
-  for (const path of ['/', '/staff/', '/full/', '/full/renewals.ics', '/full/_astro/', '/staff/_astro/']) expect(checks).toContain(`\`${path}\``);
-  for (const term of ['302', 'cloudflareaccess.com', 'staff-only']) expect(checks).toContain(term);
-  for (const term of ['before', 'oauth2-proxy', '--set-xauthrequest', 'Rollback', '_redirects']) expect(hosting).toContain(term);
+  // Access covers the root before the first deploy, and sign-in stays Access's.
+  expect(hosting).toMatch(/Access covering the root on every address comes before the first deploy/);
+  expect(hosting).toContain('stackledger has no sign-in code');
+  for (const term of ['before', 'oauth2-proxy', '--set-xauthrequest', 'Rollback', '_redirects', 'readers']) expect(hosting).toContain(term);
 });
 
 test('docs/release.md has each first-version bootstrap step', () => {

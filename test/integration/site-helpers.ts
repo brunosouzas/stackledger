@@ -1,4 +1,4 @@
-/** Build fixture catalogues into both sites with the built package, in a child process.
+/** Build fixture catalogues into the site with the built package, in a child process.
  * Build first with npm run build. Each build runs dist/site/build.js prepareBuild in its own Node
  * process (Astro changes the current directory and must not run inside the test runner's module
  * system). Folders live in the test's temporary directory and are removed by cleanup().
@@ -15,7 +15,7 @@ import { root } from './helpers.js';
 const run = promisify(execFile);
 const created: string[] = [];
 
-export interface Built { catalogue: string; staging: string; staff: string; full: string; root: string }
+export interface Built { catalogue: string; staging: string; site: string; root: string }
 
 export async function buildSites(files: Record<string, string>, date = '2027-06-01'): Promise<Built> {
   const base = mkdtempSync(join(tmpdir(), 'stackledger-site-'));
@@ -31,7 +31,7 @@ export async function buildSites(files: Record<string, string>, date = '2027-06-
   const module = pathToFileURL(join(root, 'dist/site/build.js')).href;
   const script = `const { prepareBuild } = await import(${JSON.stringify(module)}); await prepareBuild(...JSON.parse(process.argv[1]));`;
   await run(process.execPath, ['--input-type=module', '-e', script, JSON.stringify([catalogue, staging, date])], { env: { ...process.env, NODE_OPTIONS: '' }, timeout: 120_000 });
-  return { catalogue, staging, staff: join(staging, 'site-staff'), full: join(staging, 'site-full'), root: join(staging, 'root') };
+  return { catalogue, staging, site: join(staging, 'site'), root: join(staging, 'root') };
 }
 
 export function cleanup(): void {

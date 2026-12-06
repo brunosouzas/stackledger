@@ -1,15 +1,16 @@
 # stackledger behind Caddy and oauth2-proxy: a fictitious example (Northwind, example.org).
 # The recipe, with the oauth2-proxy flags, is in docs/hosting.md.
 #
-# Every request is authenticated first, by oauth2-proxy at 127.0.0.1:4180. Only the groups that
-# oauth2-proxy returns in X-Auth-Request-Groups count:
-#   /full/*       finance
-#   every other   staff or finance
-#   anything else 403
-# A request without a session is sent to the sign-in page. When oauth2-proxy cannot be reached,
-# Caddy answers 502 and serves nothing (it fails closed).
+# One site, one audience: every request is authenticated first, by oauth2-proxy at 127.0.0.1:4180.
+# Only the group `readers` in X-Auth-Request-Groups counts: whoever is in it sees everything, so
+# put in it only the people who may see costs and contracts. Anyone else gets 403. An address of
+# the old two-site layout (/full, /full/...) redirects to the same path at the root, after the
+# check, so a reader's old links and bookmarks keep working. A request without a session is sent
+# to the sign-in page. When oauth2-proxy cannot be reached, Caddy answers 502 and serves nothing
+# (it fails closed).
 #
-# /srv/stackledger/publish holds only full/, staff/, _headers and robots.txt from stackledger build.
+# /srv/stackledger/publish holds the site files from stackledger build (everything except the
+# .stackledger-build marker): index.html, the page folders, renewals.ics, _headers and robots.txt.
 # Tested by test/integration/hosting-caddy.test.ts.
 
 catalogue.example.org {
@@ -40,17 +41,13 @@ catalogue.example.org {
 			}
 
 			# oauth2-proxy sends the groups as a comma-separated list.
-			@full_refused {
-				path /full /full/*
-				not header_regexp X-Auth-Request-Groups (^|,)\s*finance\s*(,|$)
-			}
-			respond @full_refused 403
-
-			@refused not header_regexp X-Auth-Request-Groups (^|,)\s*(staff|finance)\s*(,|$)
+			@refused not header_regexp X-Auth-Request-Groups (^|,)\s*readers\s*(,|$)
 			respond @refused 403
 
-			# The host has no page at /.
-			redir / /staff/ 302
+			# Old two-site addresses: /full and /full/<path> are now /<path>. A path that starts with a
+			# second slash does not match, so the target can never be //other-host.
+			@old path_regexp old ^/full(?:/([^/].*)?)?$
+			redir @old /{re.old.1} 301
 
 			# The same headers stackledger writes into _headers, which Caddy does not read.
 			header {

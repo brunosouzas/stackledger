@@ -20,7 +20,7 @@ import { manualRestore } from '../manual-restore.js';
 import { largeCatalogue } from '../large-catalogue.js';
 
 const DATE = '2027-06-01';
-const PROXY = /identity-aware proxy/;
+const PROXY = /serve it only behind a sign-in/;
 
 interface Result { status: number; stdout: string; stderr: string; ms: number }
 
@@ -32,7 +32,7 @@ interface Plan {
   out: string;
   /** build-with-faults.mjs build hooks: a font file the packages lack, a page Astro wrote changed. */
   missingFont?: string;
-  pageEdit?: { site: 'full' | 'staff'; page: string; kind: 'style' | 'font-css' };
+  pageEdit?: { page: string; kind: 'style' | 'font-css' };
   fail?: Fault[];
   swap?: { to: string; kind: 'link' | 'folder'; after?: Fault; atCheck?: number };
   readOnlyStaging?: boolean;
@@ -111,14 +111,14 @@ function smallCatalogue(extra: unknown[] = []): Record<string, string> {
 }
 
 let catalogue = '';
-let twoSites: { out: string; result: Result };
+let oneSite: { out: string; result: Result };
 
 beforeAll(async () => {
   // The real path: the permission model grants paths as written, and macOS links /var to /private/var.
   base = realpathSync(mkdtempSync(join(tmpdir(), 'stackledger-build-')));
   catalogue = writeFolder(join(base, 'catalogue'), smallCatalogue());
   const out = join(base, 'public');
-  twoSites = { out, result: await build(['build', catalogue, '--out', out, '--date', DATE]) };
+  oneSite = { out, result: await build(['build', catalogue, '--out', out, '--date', DATE]) };
 }, 120_000);
 
 afterAll(() => {
@@ -134,77 +134,57 @@ afterAll(() => {
 });
 
 describe('Command', () => {
-  test('Two sites', () => {
-    const { out, result } = twoSites;
+  test('One site at the root', () => {
+    const { out, result } = oneSite;
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toBe('');
-    expect(existsSync(join(out, 'full', 'index.html'))).toBe(true);
-    expect(existsSync(join(out, 'staff', 'index.html'))).toBe(true);
-    expect(readdirSync(out).sort()).toEqual(['.stackledger-build', '_headers', '_redirects', 'full', 'robots.txt', 'staff']);
-    // The report date of the full site is the build date too (licence-reports, Site report date).
-    expect(readFileSync(join(out, 'full', 'reports', 'index.html'), 'utf8')).toContain(`renewals on ${DATE},`);
-    expect(existsSync(join(out, 'staff', 'reports'))).toBe(false);
+    expect(existsSync(join(out, 'index.html'))).toBe(true);
+    expect(existsSync(join(out, 'software', 'forge', 'index.html'))).toBe(true);
+    expect(existsSync(join(out, 'full'))).toBe(false);
+    expect(existsSync(join(out, 'staff'))).toBe(false);
+    const names = readdirSync(out);
+    for (const name of ['.stackledger-build', '_headers', '_redirects', 'robots.txt', 'index.html', 'map', 'reports', 'renewals.ics']) expect(names).toContain(name);
+    // The report date is the build date too (licence-reports, Site report date).
+    expect(readFileSync(join(out, 'reports', 'index.html'), 'utf8')).toContain(`renewals on ${DATE},`);
   });
 
   test('Proxy reminder', () => {
-    const { out, result } = twoSites;
+    const { out, result } = oneSite;
     const report = lines(result.stderr);
     expect(report.at(-1)).toMatch(PROXY);
-    expect(pagesIn(join(out, 'staff'))).toBeGreaterThanOrEqual(8);
-    expect(report).toContain(`Built the staff site in ${join(out, 'staff')} (${pagesIn(join(out, 'staff'))} pages)`);
-    expect(report).toContain(`Built the full site in ${join(out, 'full')} (${pagesIn(join(out, 'full'))} pages)`);
+    expect(pagesIn(out)).toBeGreaterThanOrEqual(8);
+    expect(report).toContain(`Built the site in ${out} (${pagesIn(out)} pages)`);
+  });
+
+  test('Old addresses redirect', () => {
+    expect(readFileSync(join(oneSite.out, '_redirects'), 'utf8')).toBe('/full / 301\n/full/* /:splat 301\n');
   });
 });
 
-describe('Site modes', () => {
-  const personal = () => writeFolder(fresh('personal'), { ...smallCatalogue(), 'stackledger.yaml': yaml(settings('settings', { sites: ['full'] })) });
-
-  test('Root redirect', () => {
-    expect(readFileSync(join(twoSites.out, '_redirects'), 'utf8')).toBe('/ /staff/ 302\n');
-  });
-
-  test.concurrent('Personal build', async () => {
-    const out = fresh('personal-out');
-    const result = await build(['build', personal(), '--out', out, '--date', DATE]);
+describe('Earlier builds', () => {
+  test.concurrent('Stale full and staff sites removed', async () => {
+    const out = fresh('from-two-sites');
+    writeFolder(out, { [MARKER_NAME]: MARKER, 'full/index.html': 'old full\n', 'staff/index.html': 'old staff\n', '_headers': 'old\n', 'robots.txt': 'old\n', '_redirects': '/ /staff/ 302\n' });
+    const result = await build(['build', catalogue, '--out', out, '--date', DATE]);
     expect(result.status, result.stderr).toBe(0);
-    expect(readdirSync(out).sort()).toEqual(['.stackledger-build', '_headers', '_redirects', 'full', 'robots.txt']);
-    expect(readFileSync(join(out, '_redirects'), 'utf8')).toBe('/ /full/ 302\n');
-    expect(existsSync(join(out, 'full', 'reports', 'index.html'))).toBe(true);
-    const report = lines(result.stderr);
-    expect(report.some(text => /staff/.test(text))).toBe(false);
-    expect(report).toContain(`Built the full site in ${join(out, 'full')} (${pagesIn(join(out, 'full'))} pages)`);
-    expect(report.at(-1)).toMatch(PROXY);
-  }, 120_000);
-
-  test.concurrent('Stale staff site removed', async () => {
-    const out = fresh('to-personal');
-    expect((await build(['build', catalogue, '--out', out, '--date', DATE])).status).toBe(0);
-    expect(existsSync(join(out, 'staff', 'index.html'))).toBe(true);
-    const folder = personal();
-    const result = await build(['build', folder, '--out', out, '--date', DATE]);
-    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(join(out, 'full'))).toBe(false);
     expect(existsSync(join(out, 'staff'))).toBe(false);
     expect(staging(out)).toEqual([]);
-    const clean = fresh('personal-clean');
-    expect((await build(['build', folder, '--out', clean, '--date', DATE])).status).toBe(0);
+    const clean = fresh('clean-one-site');
+    expect((await build(['build', catalogue, '--out', clean, '--date', DATE])).status).toBe(0);
     expect(snapshot(out)).toEqual(snapshot(clean));
-    // Back to the corporate mode: the staff site comes back.
-    expect((await build(['build', catalogue, '--out', out, '--date', DATE])).status).toBe(0);
-    expect(existsSync(join(out, 'staff', 'index.html'))).toBe(true);
   }, 180_000);
 
-  test.concurrent('A failed personal build leaves the corporate site', async () => {
-    const out = fresh('to-personal-fails');
-    expect((await build(['build', catalogue, '--out', out, '--date', DATE])).status).toBe(0);
-    const before = snapshot(out);
-    // Personal over corporate renames 11 times: the old staff into old/, then old and new for full,
-    // _headers, robots.txt, _redirects and the marker (the commit). Rename 10 is the last before it.
-    for (const nth of [1, 10]) {
-      const result = await build(['build', personal(), '--out', out, '--date', DATE], { plan: { out, fail: [{ op: 'rename', nth }] } });
-      expect(result.status, result.stderr).toBe(1);
-      expect(snapshot(out)).toEqual(before);
-    }
-  }, 180_000);
+  test.concurrent('Deprecated site settings warn and change nothing', async () => {
+    const folder = writeFolder(fresh('deprecated'), { ...smallCatalogue(), 'stackledger.yaml': yaml(settings('settings', { sites: ['full'] })) });
+    const out = fresh('deprecated-out');
+    const result = await build(['build', folder, '--out', out, '--date', DATE]);
+    expect(result.status, result.stderr).toBe(0);
+    const warnings = (text: string) => Number(/(\d+) warnings?/.exec(text)![1]);
+    expect(warnings(result.stderr)).toBe(warnings(oneSite.result.stderr) + 1);
+    expect(existsSync(join(out, 'index.html'))).toBe(true);
+    expect(existsSync(join(out, 'full'))).toBe(false);
+  }, 120_000);
 });
 
 describe('Usage errors', () => {
@@ -334,7 +314,7 @@ describe('Safe output folder', () => {
     const out = join(dirname(folder), `..sibling-${++counter}`);
     const result = await build(['build', folder, '--out', out, '--date', DATE]);
     expect(result.status, result.stderr).toBe(0);
-    expect(existsSync(join(out, 'staff', 'index.html'))).toBe(true);
+    expect(existsSync(join(out, 'index.html'))).toBe(true);
   }, 120_000);
 
   test('Unrelated non-empty folder', async () => {
@@ -373,7 +353,7 @@ describe('Marker and published entries', () => {
   }, 120_000);
 
   test('A published entry that is a symbolic link is refused', async () => {
-    const names = ['full', 'staff', '_headers', 'robots.txt'];
+    const names = ['index.html', 'map', '_headers', 'robots.txt'];
     const cases = names.map(name => {
       const out = writeFolder(fresh('linked'), { [MARKER_NAME]: MARKER });
       const target = writeFolder(fresh('link-target'), { 'keep.txt': 'keep me\n' });
@@ -396,15 +376,15 @@ describe('Atomic replace', () => {
     const out = fresh('rebuild');
     const first = await build(['build', catalogue, '--out', out, '--date', DATE]);
     expect(first.status, first.stderr).toBe(0);
-    expect(existsSync(join(out, 'full', 'software', 'forge', 'index.html'))).toBe(true);
+    expect(existsSync(join(out, 'software', 'forge', 'index.html'))).toBe(true);
     // A crashed earlier build left a staging folder: the next build removes it first.
-    writeFolder(join(out, '.stackledger-tmp-crashed'), { 'full/secret.html': 'old full-view file\n' });
+    writeFolder(join(out, '.stackledger-tmp-crashed'), { 'site/secret.html': 'old file\n' });
     const smaller = writeFolder(fresh('smaller'), {
       'catalog-info.yaml': yaml(component('editor'), component('linear'), stops('ship', ['linear', 'editor'])),
     });
     const second = await build(['build', smaller, '--out', out, '--date', DATE]);
     expect(second.status, second.stderr).toBe(0);
-    expect(existsSync(join(out, 'full', 'software', 'forge'))).toBe(false);
+    expect(existsSync(join(out, 'software', 'forge'))).toBe(false);
     expect(staging(out)).toEqual([]);
     // Nothing of the first build remains: the output equals a build into an empty folder.
     const clean = fresh('clean');
@@ -428,27 +408,34 @@ describe('Atomic replace', () => {
     const otherCatalogue = () => writeFolder(fresh('other'), smallCatalogue([component('extra')]));
 
     // A rebuild over an earlier build creates the staging folder (mkdir 1) and its old/ (mkdir 2),
-    // then renames 12 times: old then new, for staff, full, _headers, robots.txt, _redirects and the
-    // marker. The twelfth rename (the marker) is the commit point.
-    const steps: [string, Omit<Plan, 'out'>][] = [
-      ['prepare', { readOnlyStaging: true }],
-      ['old/', { fail: [{ op: 'mkdir', nth: 2 }] }],
-      ...Array.from({ length: 12 }, (_, i): [string, Omit<Plan, 'out'>] => [`rename ${i + 1}`, { fail: [{ op: 'rename', nth: i + 1 }] }]),
-    ];
-    test.concurrent.each(steps)('Failure leaves the old site (%s)', async (_, plan) => {
-      const out = copySeed('fail');
-      const before = snapshot(out);
-      const result = await build(['build', otherCatalogue(), '--out', out, '--date', '2031-01-01'], { plan: { out, ...plan } });
-      expect(result.status, result.stderr).toBe(1);
-      expect(result.stderr).toMatch(/^stackledger build: internal error: /);
-      expect(staging(out)).toEqual([]);
-      expect(snapshot(out)).toEqual(before);
-    }, 120_000);
+    // then renames twice per entry (the old one into old/, the new one into place) and twice for the
+    // marker, which comes last: the last rename is the commit point.
+    let renames = 0;
+    beforeAll(() => { renames = 2 * (readdirSync(seed).filter(name => name !== MARKER_NAME).length + 1); });
+    test('Failure leaves the old site at every step', async () => {
+      const steps: [string, Omit<Plan, 'out'>][] = [
+        ['prepare', { readOnlyStaging: true }],
+        ['old/', { fail: [{ op: 'mkdir', nth: 2 }] }],
+        ...Array.from({ length: renames }, (_, i): [string, Omit<Plan, 'out'>] => [`rename ${i + 1}`, { fail: [{ op: 'rename', nth: i + 1 }] }]),
+      ];
+      expect(steps.length).toBeGreaterThan(20);
+      for (let from = 0; from < steps.length; from += 6) {
+        await Promise.all(steps.slice(from, from + 6).map(async ([label, plan]) => {
+          const out = copySeed('fail');
+          const before = snapshot(out);
+          const result = await build(['build', otherCatalogue(), '--out', out, '--date', '2031-01-01'], { plan: { out, ...plan } });
+          expect(result.status, `${label}: ${result.stderr}`).toBe(1);
+          expect(result.stderr, label).toMatch(/^stackledger build: internal error: /);
+          expect(staging(out), label).toEqual([]);
+          expect(snapshot(out), label).toEqual(before);
+        }));
+      }
+    }, 600_000);
 
     test.concurrent('Undo failed; Next build after a failed undo; the documented manual restore', async () => {
       const out = copySeed('undo');
       const before = snapshot(out);
-      // Rename 5 (the old _headers into old/) fails, then the first undo rename fails too.
+      // Rename 5 (the old _redirects into old/) fails, then the first undo rename fails too.
       const failed = await build(['build', otherCatalogue(), '--out', out, '--date', '2031-01-01'], { plan: { out, fail: [{ op: 'rename', nth: 5 }, { op: 'rename', nth: 6 }] } });
       expect(failed.status, failed.stderr).toBe(1);
       expect(staging(out)).toHaveLength(1);
@@ -479,8 +466,8 @@ describe('Atomic replace', () => {
       const rebuilt = copySeed('stale');
       const first = fresh('stale-first');
       for (const out of [rebuilt, first]) {
-        writeFolder(join(out, '.stackledger-tmp-crashed'), { 'site-full/secret.html': 'full view file\n' });
-        symlinkSync(elsewhere, join(out, '.stackledger-tmp-crashed', 'site-staff'));
+        writeFolder(join(out, '.stackledger-tmp-crashed'), { 'site/secret.html': 'a file\n' });
+        symlinkSync(elsewhere, join(out, '.stackledger-tmp-crashed', 'link'));
       }
       // `first` holds only the staging folder: a first build that crashed, so there is no marker yet.
       const results = await Promise.all([rebuilt, first].map(out => build(['build', catalogue, '--out', out, '--date', DATE])));
@@ -519,18 +506,19 @@ describe('Atomic replace', () => {
     // The build cannot hold the output folder open; it re-checks the folder's real path and identity
     // immediately before each change, and stops when the folder was swapped for a link or for another
     // real folder. Check 1 records the identity; check 2 comes before the staging folder is created,
-    // check 3 after the sites are prepared (before old/); rename 12 is the commit, before the cleanup.
-    const swaps: [string, 'link' | 'folder', { atCheck?: number; after?: Fault }][] = [];
+    // check 3 after the site is prepared (before old/); the last rename is the commit, before the cleanup.
+    const swaps: [string, 'link' | 'folder', { atCheck?: number; afterCommit?: true }][] = [];
     for (const kind of ['link', 'folder'] as const) {
       swaps.push([`${kind}, before the staging folder`, kind, { atCheck: 2 }]);
       swaps.push([`${kind}, before publication`, kind, { atCheck: 3 }]);
-      swaps.push([`${kind}, before the cleanup`, kind, { after: { op: 'rename', nth: 12 } }]);
+      swaps.push([`${kind}, before the cleanup`, kind, { afterCommit: true }]);
     }
     test.concurrent.each(swaps)('Folder swapped during a build (%s)', async (label, kind, point) => {
       const out = copySeed('swapped');
-      const other = writeFolder(fresh('elsewhere'), { [MARKER_NAME]: MARKER, 'staff/index.html': 'another site\n' });
+      const other = writeFolder(fresh('elsewhere'), { [MARKER_NAME]: MARKER, 'index.html': 'another site\n' });
       const otherBefore = snapshot(other);
-      const result = await build(['build', otherCatalogue(), '--out', out, '--date', DATE], { plan: { out, swap: { to: other, kind, ...point } } });
+      const swap = { to: other, kind, ...(point.afterCommit ? { after: { op: 'rename' as const, nth: renames } } : { atCheck: point.atCheck }) };
+      const result = await build(['build', otherCatalogue(), '--out', out, '--date', DATE], { plan: { out, swap } });
       expect(result.status, result.stderr).toBe(1);
       expect(result.stderr).toBe(`stackledger build: the output folder ${out} was moved or replaced during the build; stopped without further changes\nchanges after the swap: none\n`);
       expect(snapshot(kind === 'link' ? other : out)).toEqual(otherBefore);
@@ -539,15 +527,15 @@ describe('Atomic replace', () => {
       const moved = `${out}-moved`;
       expect(readFileSync(join(moved, MARKER_NAME), 'utf8')).toBe(MARKER);
       expect(staging(moved)).toHaveLength(point.atCheck === 2 ? 0 : 1);
-      if (!point.after) {
+      if (!point.afterCommit) {
         const published = (dir: string) => Object.fromEntries(Object.entries(snapshot(dir)).filter(([path]) => !path.startsWith('.stackledger-tmp-')));
         expect(published(moved), label).toEqual(snapshot(seed));
       }
     }, 120_000);
 
-    test.concurrent('There is no thirteenth step: the marker rename is the last one', async () => {
-      const out = copySeed('thirteen');
-      const result = await build(['build', catalogue, '--out', out, '--date', DATE], { plan: { out, fail: [{ op: 'rename', nth: 13 }] } });
+    test.concurrent('There is no step after the marker rename', async () => {
+      const out = copySeed('after-marker');
+      const result = await build(['build', catalogue, '--out', out, '--date', DATE], { plan: { out, fail: [{ op: 'rename', nth: renames + 1 }] } });
       expect(result.status, result.stderr).toBe(0);
       expect(snapshot(out)).toEqual(snapshot(seed));
     }, 120_000);
@@ -582,20 +570,21 @@ test.concurrent('Catalogue text that mentions staging folders builds', async () 
   const out = fresh('mentions-staging-out');
   const result = await build(['build', folder, '--out', out, '--date', DATE]);
   expect(result.status, result.stderr).toBe(0);
-  expect(readFileSync(join(out, 'staff', 'software', 'janitor', 'index.html'), 'utf8')).toContain(text);
+  expect(readFileSync(join(out, 'software', 'janitor', 'index.html'), 'utf8')).toContain(text);
 }, 120_000);
 
 test.concurrent('The shipped CLI ignores the old STACKLEDGER_TEST_FAIL variable', async () => {
   const out = fresh('no-env-hook');
   const result = await build(['build', catalogue, '--out', out, '--date', DATE], { env: { STACKLEDGER_TEST_FAIL: 'prepare' } });
   expect(result.status, result.stderr).toBe(0);
-  expect(existsSync(join(out, 'full', 'index.html'))).toBe(true);
+  expect(existsSync(join(out, 'index.html'))).toBe(true);
 }, 120_000);
 
 test('Documented', () => {
   const text = readFileSync(join(root, 'docs', 'site.md'), 'utf8').replace(/\s+/g, ' ');
   expect(text).toMatch(/Never serve the output folder while a build runs/);
-  expect(text).toMatch(/Publish only these entries of the output folder: `full\/`, `staff\/` \(not in the personal mode\), `_headers`, `robots\.txt` and `_redirects`/);
+  expect(text).toMatch(/Publish only the site's files, and only after the command exits with code 0/);
+  expect(text).toMatch(/every entry of the output folder except the `\.stackledger-build` marker/);
   // The manual restore that an Undo failed message points to.
   expect(text).toContain('### Restoring after a failed publication');
 });
@@ -625,7 +614,7 @@ test.concurrent('Sandboxed build', async context => {
   expect(existsSync(fakeHome)).toBe(false);
   expect(snapshot(folder)).toEqual(before);
   // The same files as the unrestricted build of the same catalogue and date.
-  expect(snapshot(out)).toEqual(snapshot(twoSites.out));
+  expect(snapshot(out)).toEqual(snapshot(oneSite.out));
 }, 120_000);
 
 // Every server the build opens (Astro's Fonts API opens one per site) listens on 127.0.0.1 and is
@@ -636,7 +625,7 @@ test.concurrent('Font server on loopback', async () => {
   expect(result.status, result.stderr).toBe(0);
   expect(trapProblems(result.stderr)).toEqual([]);
   const bound = trapBound(result.stderr);
-  expect(bound.length).toBeGreaterThanOrEqual(readdirSync(out).filter(entry => entry === 'full' || entry === 'staff').length);
+  expect(bound.length).toBeGreaterThanOrEqual(1);
   for (const address of bound) expect(address).toMatch(/^127\.0\.0\.1:\d+$/);
 }, 120_000);
 
@@ -648,7 +637,7 @@ test.concurrent('One error', async () => {
     build(['map', folder, '--date', DATE]),
   ]);
   expect(result.status, result.stderr).toBe(0);
-  for (const site of ['full', 'staff']) expect(existsSync(join(out, site, 'index.html'))).toBe(true);
+  expect(existsSync(join(out, 'index.html'))).toBe(true);
   // The report: counts with the hint, the map's lines as `stackledger map` writes them, the sites, the reminder.
   const mapLines = lines(map.stderr);
   expect(mapLines[0]).toMatch(/^stackledger map: 1 error, \d+ warnings?; run stackledger validate for details$/);
@@ -656,8 +645,7 @@ test.concurrent('One error', async () => {
   expect(lines(result.stderr)).toEqual([
     mapLines[0]!.replace('stackledger map:', 'stackledger build:'),
     ...mapLines.slice(1),
-    `Built the staff site in ${join(out, 'staff')} (${pagesIn(join(out, 'staff'))} pages)`,
-    `Built the full site in ${join(out, 'full')} (${pagesIn(join(out, 'full'))} pages)`,
+    `Built the site in ${out} (${pagesIn(out)} pages)`,
     expect.stringMatching(PROXY),
   ]);
 }, 120_000);
@@ -667,8 +655,8 @@ test.concurrent('One error', async () => {
 describe('Font delivery faults', () => {
   const faults: [string, Omit<Plan, 'out'>, RegExp][] = [
     ['Missing font file', { missingFont: 'source-serif-4-latin-700-italic.woff2' }, /@fontsource\/source-serif-4\/files\/source-serif-4-latin-700-italic\.woff2 is missing/],
-    ['Other style still fails', { pageEdit: { site: 'full', page: 'map/index.html', kind: 'style' } }, /The full site has style the build does not allow: map\/index\.html: a <style> element with "p"/],
-    ['Font CSS differs between pages', { pageEdit: { site: 'staff', page: 'software/index.html', kind: 'font-css' } }, /The staff site has style the build does not allow: software\/index\.html: font CSS differs from index\.html's/],
+    ['Other style still fails', { pageEdit: { page: 'map/index.html', kind: 'style' } }, /The site has style the build does not allow: map\/index\.html: a <style> element with "p"/],
+    ['Font CSS differs between pages', { pageEdit: { page: 'software/index.html', kind: 'font-css' } }, /The site has style the build does not allow: software\/index\.html: font CSS differs from index\.html's/],
   ];
   test.concurrent.each(faults)('%s', async (_, plan, message) => {
     const out = fresh('font-fault');
@@ -713,7 +701,7 @@ test('Large catalogue', async () => {
   console.info(`build-command: 300 items, 20 lines: ${(result.ms / 1000).toFixed(1)} s`);
   expect(result.status, result.stderr).toBe(0);
   // At least 280 components + 20 licences + 20 journeys + map, software list and journeys list.
-  expect(pagesIn(join(out, 'full'))).toBeGreaterThanOrEqual(323);
-  expect(result.stderr).toContain(`Built the full site in ${join(out, 'full')} (${pagesIn(join(out, 'full'))} pages)`);
+  expect(pagesIn(out)).toBeGreaterThanOrEqual(323);
+  expect(result.stderr).toContain(`Built the site in ${out} (${pagesIn(out)} pages)`);
   expect(result.ms).toBeLessThan(90_000);
 }, 180_000);

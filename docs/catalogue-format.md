@@ -45,7 +45,7 @@ Every checked document has `apiVersion`, `kind`, and `metadata.name`. A name is 
 | `Resource` | `backstage.io/v1alpha1` | Licence when `spec.type` is exactly `licence` |
 | `Line` | `stackledger/v1alpha1` | Ordered journey through components |
 | `MapLayout` | `stackledger/v1alpha1` | Station positions and zones |
-| `Settings` | `stackledger/v1alpha1` | Fields hidden from the staff view; the site's title and colours |
+| `Settings` | `stackledger/v1alpha1` | The site's title, home page, colours and map backdrop, and the skills folders (the hidden-field list of the deprecated staff view too) |
 
 Any other pair is an error, except `System`, `API`, `Group`, `User`, `Domain`, `Location` and `Template`: these are counted as ignored regardless of apiVersion, without checking names, fields or secrets. The one use of them is the [site](site.md#pages): it shows an owner such as `group:northwind` by the title of the `Group` or `User` document of that name, when that document has apiVersion `backstage.io/v1alpha1`, a valid name and nothing the secret scan rejects.
 
@@ -170,9 +170,9 @@ Station references must match existing components. Two entries cannot occupy the
 
 ## Settings and views
 
-> **Planned:** [ADR 13](adr/0013-one-private-site-at-the-root.md) makes the site a single one where everyone with access sees every field; the `staff` view then stays in the code, deprecated and unused (change `single-site`). [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md) allows several named maps (change `named-maps`). Both are described here only once built.
+> **Planned:** [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md) allows several named maps (change `named-maps`); it is described here only once built.
 
-stackledger has two views ([ADR 7](adr/0007-two-views-built-as-separate-sites.md)): `full` shows every field, and `staff` drops licence fields so that everyone can see the software without seeing what it costs. By default `staff` hides `cost`, `currency`, `cycle`, `renewsOn`, `paidBy`, `seats`, `vaultItem` and `note`. One `Settings` document changes that list. Keep it by convention in `stackledger.yaml` at the top of the catalogue; any file name works.
+The site shows every field ([ADR 13](adr/0013-one-private-site-at-the-root.md), which supersedes [ADR 7](adr/0007-two-views-built-as-separate-sites.md)'s two sites), so the `Settings` document now sets the site's title, home page, colours and map. Two things in it are **deprecated** and still accepted, each with a warning: `spec.views.staff.hide` and `spec.sites`. They change nothing in the site. The `staff` view they belonged to stays in the code, used only by `stackledger mcp --view staff` and `stackledger map --view staff`, which are deprecated too (a line on stderr says so). One `Settings` document holds the settings. Keep it by convention in `stackledger.yaml` at the top of the catalogue; any file name works.
 
 ```yaml
 apiVersion: stackledger/v1alpha1
@@ -180,9 +180,6 @@ kind: Settings
 metadata:
   name: settings
 spec:
-  views:
-    staff:
-      hide: [cost, currency, renewsOn, paidBy, vaultItem, note]
   site:
     title: Northwind software
     colors:
@@ -194,23 +191,23 @@ spec:
 | `metadata.name`, `metadata.namespace` | Identity and namespace rules above |
 | `metadata.title` | Optional non-empty string |
 | `spec` | Required mapping; may be empty (`spec: {}`) |
-| `spec.views.staff.hide` | Optional list of licence field names without repeats, each one of `vendor`, `status`, `cycle`, `cost`, `currency`, `renewsOn`, `seats`, `paidBy`, `vaultItem` and `note` |
-| `spec.site.title` | Optional title of both [sites](site.md), a non-empty string of at most 60 characters; default `stackledger` (up to 0.3.0, `Software map`) |
+| `spec.views.staff.hide` | **Deprecated** (a warning; the site shows every field). Optional list of licence field names without repeats, each one of `vendor`, `status`, `cycle`, `cost`, `currency`, `renewsOn`, `seats`, `paidBy`, `vaultItem` and `note` |
+| `spec.site.title` | Optional title of the [site](site.md), a non-empty string of at most 60 characters; default `stackledger` (up to 0.3.0, `Software map`) |
 | `spec.site.home.text` | Optional text of the home page's banner, a non-empty string of at most 200 characters |
 | `spec.site.home.links` | Optional list of 1 to 20 links for the home page, each with `title` (at most 60 characters), `url` (`http://` or `https://`, with a host, no user name or password, at most 2,048 characters) optionally `description` (at most 200 characters) and optionally `icon` (`github`, `website`, `linkedin`, `email`, `stackledger` or `brunosouzas`: the design system's link icon, in the light or dark version). A link with `icon` is shown as that icon alone, in a row before the other links, named by its `title` and " (opens in a new tab)" for screen readers (`aria-label`, no tooltip); every link opens in a new tab, and its name for screen readers ends with " (opens in a new tab)" (hidden text after a text link's title); the `description` is not shown when `icon` is set, and is accepted without a warning. With the OpenStreetMap credit under a city map (`spec.map.backdrop`), the only links from the site to other sites |
 | `spec.site.colors` | Optional mapping with any of `primary`, `accent`, `body` and `text`, each `#` and six hexadecimal digits (quote it: `#` starts a YAML comment). They replace the matching colours of the light theme only; the dark theme keeps its own |
 | `spec.map.backdrop` | Optional backdrop of the software map, `neutral` (the default, a flat panel) or `london` (central London from OpenStreetMap data, with its credit). Any other value, or any other field under `spec.map`, is an error, and the map then draws `neutral`. `stackledger map --backdrop` overrides it. See [the map](map.md#backdrop) |
 | `spec.skills.folders` | Optional list of 1 to 20 skills folders for `stackledger build`, without repeats, each relative to the catalogue folder (`..` allowed; no leading `/`, `\\` or `~`, and no drive letter such as `C:`). `--skills` replaces it. From 0.3.0; 0.2.0 reads it as an error: pin one version everywhere. See [Skills on the site](../README.md#skills-on-the-site) |
 | `spec.skills.map` | Optional path, relative to the catalogue folder in the same way, of the [skills map file](skills.md#the-skills-map-file) of journeys and marketplace zones; its last part must be exactly `stackledger-skills.yaml`. Read first when a skill set is read. |
-| `spec.sites` | Optional list of the sites `stackledger build` writes: `[full]` (personal mode) or `[full, staff]` (corporate mode, the default), in any order, without repeats. `[staff]` alone, an empty list or any other value is an error |
+| `spec.sites` | **Deprecated** (a warning, ignored): `stackledger build` always writes the one site. Still checked as before: `[full]` or `[full, staff]` in any order, without repeats; `[staff]` alone, an empty list or any other value is an error |
 
-Unlisted fields anywhere in a Settings document are errors, so `spec.view` instead of `spec.views` is reported, and so is `spec.site.logo`. While the Settings document has an error, the sites use the default title and colours, and the home page shows the default text and no links. When `hide` is given it replaces the default list entirely: `[cost]` hides only the cost, and `[]` hides nothing. Without `hide`, the default list applies.
+Unlisted fields anywhere in a Settings document are errors, so `spec.view` instead of `spec.views` is reported, and so is `spec.site.logo`. While the Settings document has an error, the site uses the default title and colours, and the home page shows the default text and no links. When `hide` is given it replaces the default list entirely: `[cost]` hides only the cost, and `[]` hides nothing. Without `hide`, the default list applies.
 
-**Personal or corporate.** Without `spec.sites`, `stackledger build` writes both sites: the corporate mode, where finance reads `full` and everyone else `staff`. When you are the only reader, `sites: [full]` is the personal mode: only the `full` site is built and published, and `/` leads to it. While the Settings document has an error, the build uses the default and writes both sites. See [docs/hosting.md](hosting.md) for the access setup of each mode.
+**One site.** `stackledger build` writes one site at the root, whatever `spec.sites` says, and warns when it is set. See [docs/hosting.md](hosting.md) for the access setup.
 
 At most one Settings document is allowed; the earliest is used. A later one with another name gets an error naming the earlier file; one with the same name gets only the duplicate-name error.
 
-**Broken settings hide everything.** While any document whose kind is `Settings` in any case has an error, or any file named `stackledger.yaml` or `stackledger.yml` has an error, the `staff` view hides every licence field above, until it is fixed. A document that reads as `Settings` in a file with a YAML syntax error, or that cannot be expanded, counts too. A typo can never hide less than you asked for. Keep the document in `stackledger.yaml`: any error in that file, even one that stops it from being read at all (too large, unreadable), also hides everything, whereas a broken file of another name is recognised only on a best-effort reading of its `kind`, and a symbolic link is never followed.
+**Broken settings hide everything (the deprecated `staff` view only).** While any document whose kind is `Settings` in any case has an error, or any file named `stackledger.yaml` or `stackledger.yml` has an error, the `staff` view hides every licence field above, until it is fixed. A document that reads as `Settings` in a file with a YAML syntax error, or that cannot be expanded, counts too. A typo can never hide less than you asked for. Keep the document in `stackledger.yaml`: any error in that file, even one that stops it from being read at all (too large, unreadable), also hides everything, whereas a broken file of another name is recognised only on a best-effort reading of its `kind`, and a symbolic link is never followed.
 
 In `staff`, components and licences are rebuilt from the fields this reference lists, so a field written in the wrong place (for example `spec.cost` next to `spec.licence`, or a `spec.licence` block on a component) never reaches staff. Free text is not filtered: **keep prices, renewal terms and payment details in licence fields**, not in `metadata.description`, annotations, tags or titles, which staff can read.
 

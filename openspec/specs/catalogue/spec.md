@@ -401,7 +401,7 @@ A `Settings` document SHALL have `metadata.name` and MAY have `metadata.namespac
 
 #### Scenario: Staff hide list
 - **WHEN** a `Settings` document has `spec.views.staff.hide: [cost, renewsOn]`
-- **THEN** it has no problem
+- **THEN** it has no error and one warning on `spec.views.staff.hide`, and the build reports the warning
 
 #### Scenario: Unknown field name in the hide list
 - **WHEN** `spec.views.staff.hide` lists `price`
@@ -477,39 +477,6 @@ An identifier that an earlier component (in document order) already lists for th
 #### Scenario: Same identifier for two sources
 - **WHEN** one component has `stackledger/brew: forge` and another has `stackledger/npm: forge`
 - **THEN** neither gets a warning
-
-### Requirement: Site modes
-A `Settings` document MAY have `spec.sites`, the list of sites `stackledger build` writes: `[full]` is the personal mode and `[full, staff]`, in any order, the corporate mode. Without `spec.sites` the corporate mode applies. A value other than `full` or `staff`, a repeated value, a list without `full` (`[staff]` alone or an empty list) or a value that is not a list SHALL be an error with the file, line and field.
-#### Scenario: Personal mode
-- **WHEN** a `Settings` document has `spec.sites: [full]`
-- **THEN** it has no problem and the sites to build are `full` only
-
-#### Scenario: Corporate mode in any order
-- **WHEN** a `Settings` document has `spec.sites: [full, staff]` or `[staff, full]`
-- **THEN** it has no problem and the sites to build are `full` and `staff`
-
-#### Scenario: Corporate mode by default
-- **WHEN** the catalogue has no `Settings` document, or one without `spec.sites`
-- **THEN** the sites to build are `full` and `staff`
-
-#### Scenario: Staff site alone
-- **WHEN** `stackledger.yaml` has `spec.sites: [staff]` on line 6
-- **THEN** it gets an error at `stackledger.yaml` line 6 on `spec.sites` saying `full` is required, and an empty list gets the same error
-
-#### Scenario: Unknown site
-- **WHEN** `spec.sites` lists `full` and, on line 8, `finance`
-- **THEN** it gets an error at line 8 on `spec.sites[1]` listing `full` and `staff`
-
-#### Scenario: Repeated site
-- **WHEN** `spec.sites` is `[full, full]`
-- **THEN** the second `full` gets exactly one error
-
-### Requirement: Broken settings choose the corporate mode
-While the Settings in use has an error, the corporate mode SHALL apply, on purpose, to fail safe: the staff view then hides every licence field and both sites stay behind the same access control, so a typo never leaves fewer protections than intended.
-
-#### Scenario: Broken settings build both sites
-- **WHEN** the Settings document has `spec.sites: [full]` and an error elsewhere, or `spec.sites: [staff]`
-- **THEN** the sites to build are `full` and `staff`
 
 ### Requirement: Skills settings
 `spec.skills` MAY have `folders`: a list of 1 to 20 paths without repeats, where `stackledger build` reads a skill set, each a non-empty string relative to the catalogue folder: not starting with `/`, `\` or `~`, and not starting with a letter and `:`. `..` is allowed. It MAY also have `map`: one path, relative in the same way, whose last part is exactly `stackledger-skills.yaml`. Any other field under `spec.skills` SHALL be an error.
@@ -637,3 +604,41 @@ A home link's `icon` SHALL be one of `github`, `website`, `linkedin`, `email`, `
 #### Scenario: Typo under map
 - **WHEN** a `Settings` document has `spec.map.background: london`
 - **THEN** it gets an error on `spec.map.background`
+
+### Requirement: Deprecated site settings
+`spec.sites` is deprecated and has no effect: `stackledger build` writes one site whatever it holds. A valid `spec.sites` (a list of `full` and `staff` without repeats that includes `full`) SHALL get a warning on `spec.sites` saying it is ignored because the build writes one site at the root. An invalid one (a value other than `full` or `staff`, a repeated value, a list without `full`, or a value that is not a list) SHALL be an error with the file, line and field, as before.
+
+#### Scenario: Personal list
+- **WHEN** a `Settings` document has `spec.sites: [full]`
+- **THEN** it has no error and one warning on `spec.sites`, and the build writes the one site
+
+#### Scenario: Corporate list
+- **WHEN** a `Settings` document has `spec.sites: [full, staff]` or `[staff, full]`
+- **THEN** it has no error and one warning on `spec.sites`, and the build writes the one site, with no `staff` folder
+
+#### Scenario: No sites setting
+- **WHEN** the catalogue has no `Settings` document, or one without `spec.sites`
+- **THEN** there is no warning about sites
+
+#### Scenario: Staff site alone
+- **WHEN** `stackledger.yaml` has `spec.sites: [staff]` on line 6, or an empty list
+- **THEN** it gets an error at `stackledger.yaml` line 6 on `spec.sites` saying `full` is required
+
+#### Scenario: Unknown site
+- **WHEN** `spec.sites` lists `full` and, on line 8, `finance`
+- **THEN** it gets an error at line 8 on `spec.sites[1]` listing `full` and `staff`
+
+#### Scenario: Repeated site
+- **WHEN** `spec.sites` is `[full, full]`
+- **THEN** the second `full` gets exactly one error
+
+### Requirement: Deprecated staff hide list
+A valid `spec.views.staff.hide` SHALL get a warning on it saying the site shows every licence field, so a catalogue that hid fields from a staff site learns they are no longer hidden. The list is still read by the deprecated staff view of `stackledger mcp` and `stackledger map`.
+
+#### Scenario: Hide list warning
+- **WHEN** a `Settings` document has `spec.views.staff.hide: [cost]`
+- **THEN** it has one warning on `spec.views.staff.hide` and the built site shows the cost
+
+#### Scenario: Invalid hide list
+- **WHEN** `spec.views.staff.hide` lists `price`
+- **THEN** it gets the error on `spec.views.staff.hide[0]`, not the warning

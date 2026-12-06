@@ -113,25 +113,30 @@ const svgCatalogue = {
 // catalogue-site "Diagram box titles": a title of spaces is valid in the catalogue.
 const blankCatalogue = { 'catalogue.yaml': yaml(set(depends(component('forge'), ['component:vault']), 'metadata.title', ' '), component('vault'), depends(component('editor'), ['component:forge'])) };
 
-let main: Built, other: Built, customA: Built, customB: Built, broken: Built, hostile: Built, example: Built, linked: Built, empty: Built, blank: Built, iconed: Built, svgHostile: Built, city: Built, iconOnly: Built;
+let main: Built, withStaffSettings: Built, other: Built, customA: Built, customB: Built, broken: Built, hostile: Built, example: Built, linked: Built, empty: Built, blank: Built, iconed: Built, svgHostile: Built, city: Built, iconOnly: Built;
 
 beforeAll(async () => {
   const exampleFiles = Object.fromEntries(['catalog-info.yaml', 'stackledger.yaml'].map(file => [file, read(join(root, 'examples/northwind'), file)]));
-  [main, other, customA, customB, broken, hostile, example, linked, empty, blank, iconed, svgHostile, city, iconOnly] = await Promise.all([
+  // The example's Settings is `spec: {}`; the cases below put their settings under it.
+  const withSpec = (extra: string) => exampleFiles['stackledger.yaml']!.replace('spec: {}\n', `spec:\n${extra}`);
+  [main, withStaffSettings, other, customA, customB, broken, hostile, example, linked, empty, blank, iconed, svgHostile, city, iconOnly] = await Promise.all([
     buildSites(mainCatalogue(DEFAULT_HIDDEN), '2027-06-01'),
+    // The same catalogue with the two deprecated settings: they must change nothing in the site.
+    buildSites({ ...mainCatalogue(DEFAULT_HIDDEN), 'stackledger.yaml': settingsFile({ site: { title: 'Northwind software', colors: { accent: '#E4002B' } },
+      sites: ['full', 'staff'], views: { staff: { hide: ['cost', 'note'] } } }) }, '2027-06-01'),
     buildSites(mainCatalogue(OTHER_HIDDEN), '2031-01-01'),
     buildSites(customHidden('Northwind Studio', 'to-confirm'), '2027-06-01'),
     buildSites(customHidden('Zeta Supplies', 'expired'), '2027-06-01'),
     buildSites(brokenCatalogue),
     buildSites(hostileCatalogue),
     buildSites(exampleFiles),
-    buildSites({ ...exampleFiles, 'stackledger.yaml': exampleFiles['stackledger.yaml']! + HOME_SETTINGS }),
+    buildSites({ ...exampleFiles, 'stackledger.yaml': withSpec(HOME_SETTINGS) }),
     buildSites(emptyCatalogue),
     buildSites(blankCatalogue),
-    buildSites({ ...exampleFiles, 'stackledger.yaml': exampleFiles['stackledger.yaml']! + ICON_SETTINGS }),
+    buildSites({ ...exampleFiles, 'stackledger.yaml': withSpec(ICON_SETTINGS) }),
     buildSites(svgCatalogue),
-    buildSites({ ...exampleFiles, 'stackledger.yaml': exampleFiles['stackledger.yaml']! + HOME_SETTINGS + CITY_SETTINGS }),
-    buildSites({ ...exampleFiles, 'stackledger.yaml': exampleFiles['stackledger.yaml']! + ICON_ONLY_SETTINGS }),
+    buildSites({ ...exampleFiles, 'stackledger.yaml': withSpec(HOME_SETTINGS + CITY_SETTINGS) }),
+    buildSites({ ...exampleFiles, 'stackledger.yaml': withSpec(ICON_ONLY_SETTINGS) }),
   ]);
 }, 180_000);
 
@@ -147,21 +152,21 @@ const decode = (value: string) => value.replaceAll('&#39;', "'").replaceAll('&qu
 // catalogue-site
 
 test('Item pages', () => {
-  for (const site of [main.full, main.staff]) {
+  for (const site of [main.site]) {
     for (const page of ['software/editor/index.html', 'software/forge/index.html', 'licences/licence-editor/index.html']) expect(pages(site)).toContain(page);
   }
-  expect(pages(main.full)).not.toContain('licences/orders-db/index.html');
+  expect(pages(main.site)).not.toContain('licences/orders-db/index.html');
 });
 
 test('No journeys', () => {
-  for (const site of [broken.full, broken.staff]) {
+  for (const site of [broken.site]) {
     expect(read(site, 'map/index.html')).toContain('No journeys yet');
     expect(read(site, 'journeys/index.html')).toContain('There are no journeys yet.');
   }
 });
 
 test('Site title', () => {
-  for (const site of [main.full, main.staff]) {
+  for (const site of [main.site]) {
     for (const page of pages(site)) {
       const html = read(site, page);
       // The home's title is the site title alone (catalogue-site, Home page chrome).
@@ -172,17 +177,21 @@ test('Site title', () => {
 });
 
 test('View in the footer', () => {
-  for (const page of pages(main.staff)) expect(read(main.staff, page), page).toMatch(/<footer[\s\S]*staff view · stackledger \d+\.\d+\.\d+/);
-  expect(read(main.full, 'index.html')).toMatch(/<footer[\s\S]*full view · stackledger/);
+  // The footer says the stackledger version and no view name (catalogue-site, Layout).
+  for (const page of pages(main.site)) {
+    const footer = /<footer[\s\S]*<\/footer>/.exec(read(main.site, page))![0];
+    expect(footer, page).toMatch(/stackledger \d+\.\d+\.\d+/);
+    expect(footer, page).not.toMatch(/\b(full|staff) view\b/);
+  }
 });
 
 // catalogue-site "Parent brand endorsement".
 test('Footer endorsement', () => {
-  for (const [view, site] of [['full', main.full], ['staff', main.staff]] as const) {
+  for (const site of [main.site]) {
     for (const page of pages(site)) {
       const footer = /<footer[\s\S]*<\/footer>/.exec(read(site, page))![0];
       const depth = '(?:\\.\\.\\/)*';
-      expect(footer, page).toMatch(new RegExp(`${view} view · stackledger \\d+\\.\\d+\\.\\d+ · <span class="endorsement">`
+      expect(footer, page).toMatch(new RegExp(`<p class="container">stackledger \\d+\\.\\d+\\.\\d+ · <span class="endorsement">`
         + `<img class="symbol-mark themed-light" src="${depth}symbol-light\\.svg" alt="" width="16" height="16">`
         + `<img class="symbol-mark themed-dark" src="${depth}symbol-dark\\.svg" alt="" width="16" height="16"> by Bruno Souza</span>`));
       // No link holds the symbols or the words.
@@ -192,7 +201,7 @@ test('Footer endorsement', () => {
 });
 
 test('No SVG of the sites holds a style', () => {
-  for (const site of [iconed.full, iconed.staff]) {
+  for (const site of [iconed.site]) {
     const svgs = [...tree(site)].filter(([file]) => file.endsWith('.svg'));
     expect(svgs.map(([file]) => file)).toEqual(expect.arrayContaining(['symbol-light.svg', 'symbol-dark.svg', 'home-banner.svg', 'favicon.svg', 'link-icons/github-light.svg']));
     for (const [file, content] of svgs) expect(content, file).not.toMatch(/<style\b/i);
@@ -202,7 +211,7 @@ test('No SVG of the sites holds a style', () => {
 // catalogue-site "Family mark": the templates write img elements only for these files.
 test('No other images', () => {
   const allowed = /^(?:\.\.\/)*(?:favicon\.svg|symbol-light\.svg|symbol-dark\.svg|home-banner\.svg|link-icons\/[a-z]+-(?:light|dark)\.svg)$/;
-  for (const site of [iconed.full, iconed.staff]) {
+  for (const site of [iconed.site]) {
     let icons = 0;
     for (const page of pages(site)) {
       for (const tag of tagsOf(read(site, page)).filter(tag => tag.name === 'img')) {
@@ -253,20 +262,19 @@ function systemDark(site: string, name: string): string | undefined {
 }
 
 test('Accent override', () => {
-  expect(accents(main.full)).toEqual({ light: '#e4002b', dark: DEFAULT_ACCENTS.dark });
-  expect(accents(main.staff)).toEqual({ light: '#e4002b', dark: DEFAULT_ACCENTS.dark });
+  expect(accents(main.site)).toEqual({ light: '#e4002b', dark: DEFAULT_ACCENTS.dark });
 });
 
 // catalogue-site "Override keeps the dark accent".
 test('Override keeps the dark accent', () => {
-  for (const site of [main.full, main.staff]) {
+  for (const site of [main.site]) {
     expect(resolved(site, '--color-accent', 'light')).toBe('#e4002b');
     expect(resolved(site, '--color-accent', 'dark')).toBe('#7d8cff');
   }
 });
 
 test('Broken settings', () => {
-  for (const site of [broken.full, broken.staff]) {
+  for (const site of [broken.site]) {
     expect(accents(site)).toEqual(DEFAULT_ACCENTS);
     expect(read(site, 'map/index.html')).toContain('<title>Map | stackledger</title>');
     expect(read(site, 'map/index.html')).not.toContain('Northwind software');
@@ -275,7 +283,7 @@ test('Broken settings', () => {
 
 // catalogue-site "Site tokens from the design system".
 test('Palette from the design system', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     expect(themeVar(site, '--ds-site-light-body').light).toBe('#f6f3ec');
     expect(themeVar(site, '--ds-site-dark-body').light).toBe('#121110');
     expect(themeVar(site, '--color-body')).toEqual({ light: 'var(--ds-site-light-body)', dark: 'var(--ds-site-dark-body)' });
@@ -283,7 +291,7 @@ test('Palette from the design system', () => {
 });
 
 test("Accent stays stackledger's", () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     expect(accents(site)).toEqual(DEFAULT_ACCENTS);
     expect(systemDark(site, '--color-accent')).toBe(DEFAULT_ACCENTS.dark);
     expect([resolved(site, '--color-accent', 'light'), resolved(site, '--color-accent', 'dark')]).toEqual(['#3b5bdb', '#7d8cff']);
@@ -292,7 +300,7 @@ test("Accent stays stackledger's", () => {
 
 // catalogue-site "Family mark": the header shows the mark before a custom title.
 test('Header mark with a custom title', () => {
-  for (const site of [main.full, main.staff]) {
+  for (const site of [main.site]) {
     for (const page of ['index.html', 'map/index.html', 'software/editor/index.html']) {
       const html = read(site, page);
       expect(html, page).toMatch(/<a class="navbar-brand" href="[^"]*"><img class="brand-mark" src="(?:\.\.\/)*favicon\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
@@ -304,7 +312,7 @@ test('Header mark with a custom title', () => {
 
 // catalogue-site "Diagram box titles": the build succeeds and every neighbourhood diagram shows the reference.
 test('Blank title', () => {
-  for (const site of [blank.full, blank.staff]) {
+  for (const site of [blank.site]) {
     for (const page of ['software/forge/index.html', 'software/vault/index.html', 'software/editor/index.html']) {
       const html = read(site, page);
       const box = /<g data-ref="component:forge">[\s\S]*?<\/g>/.exec(html)![0];
@@ -314,13 +322,13 @@ test('Blank title', () => {
 });
 
 test('Journeys', () => {
-  const html = read(main.full, 'software/editor/index.html');
+  const html = read(main.site, 'software/editor/index.html');
   expect(html).toContain('href="../../journeys/design/"');
   expect(html).toContain('href="../../journeys/ship/"');
 });
 
 test('Line with one served stop', () => {
-  for (const site of [main.full, main.staff]) {
+  for (const site of [main.site]) {
     const html = read(site, 'software/editor/index.html');
     expect(html).toContain('<span>old</span>');
     expect(html).not.toContain('journeys/old/');
@@ -328,24 +336,22 @@ test('Line with one served stop', () => {
   }
 });
 
-test('Staff licence page', () => {
-  const html = read(main.staff, 'licences/licence-editor/index.html');
-  expect(html).toContain('<dt>Vendor</dt><dd>Northwind Studio</dd>');
-  expect(html).toContain('<dt>Status</dt><dd>active</dd>');
-  for (const label of ['Cost', 'Currency', 'Cycle', 'Renews on', 'Paid by', 'Seats', 'Vault item', 'Note']) expect(html).not.toContain(`<dt>${label}</dt>`);
-  for (const value of Object.values(DEFAULT_HIDDEN)) expect(html).not.toContain(String(value));
-  // The full site shows them.
-  expect(read(main.full, 'licences/licence-editor/index.html')).toContain('<dt>Cost</dt><dd>98765</dd>');
+test('Every licence field', () => {
+  // catalogue-site, Licence page content: the site shows every field, the default-hidden ones too.
+  const html = read(main.site, 'licences/licence-editor/index.html');
+  for (const label of ['Vendor', 'Status', 'Cost', 'Currency', 'Cycle', 'Renews on', 'Paid by', 'Seats', 'Vault item', 'Note']) expect(html).toContain(`<dt>${label}</dt>`);
+  expect(html).toContain('<dt>Cost</dt><dd>98765</dd>');
+  for (const value of Object.values(DEFAULT_HIDDEN)) expect(html).toContain(String(value));
 });
 
 test('Indirect dependant', () => {
-  const html = read(main.full, 'software/vault/index.html');
+  const html = read(main.site, 'software/vault/index.html');
   expect(html).toContain('<td><a href="../../software/forge/">forge</a></td><td>1</td>');
   expect(html).toContain('<td><a href="../../software/editor/">Northwind Editor</a></td><td>2</td>');
 });
 
 test('Interchange on a strip', () => {
-  const html = read(main.full, 'journeys/ship/index.html');
+  const html = read(main.site, 'journeys/ship/index.html');
   // The strip shows slack's stop with the design badge, which links to the design journey.
   expect(html).toMatch(/<g data-ref="component:slack" data-line="line:ship line:design">/);
   expect(html).toMatch(/<g data-ref="line:design" data-line="line:design"><title>design<\/title>/);
@@ -355,7 +361,7 @@ test('Interchange on a strip', () => {
 });
 
 test('Diagram alternative', () => {
-  const html = read(main.full, 'software/forge/index.html');
+  const html = read(main.site, 'software/forge/index.html');
   expect(html).toMatch(/<div class="diagram[^"]* themed-light"><svg [^>]*role="img"/);
   const dependencies = /<ul class="plain-list" data-dependencies>([\s\S]*?)<\/ul>/.exec(html)![1]!;
   expect(dependencies).toContain('<span>orders-db</span>');
@@ -365,7 +371,7 @@ test('Diagram alternative', () => {
 });
 
 test('Without JavaScript (table present)', () => {
-  const html = read(example.full, 'software/index.html');
+  const html = read(example.site, 'software/index.html');
   const rows = /<tbody>([\s\S]*?)<\/tbody>/.exec(html)![1]!.match(/<tr>/g) ?? [];
   expect(rows).toHaveLength(17 + 14);
   expect(html).not.toMatch(/<tr[^>]*hidden/);
@@ -373,7 +379,7 @@ test('Without JavaScript (table present)', () => {
 });
 
 test('Map page legends in HTML, not in the map', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     const html = read(site, 'map/index.html');
     const svg = /<div class="map-canvas themed-light">([\s\S]*?)<\/div>/.exec(html)![1]!;
     for (const chrome of ['Lines (journeys)', '>Symbols<', 'stackledger · ']) expect(svg).not.toContain(chrome);
@@ -382,12 +388,12 @@ test('Map page legends in HTML, not in the map', () => {
     expect(html).toMatch(/<div class="map-lines" data-map-lines>/);
     const symbols = /<ul class="map-symbols">([\s\S]*?)<\/ul>/.exec(html)![1]!;
     for (const label of ['Interchange', 'Licence', 'Licence to buy']) expect(symbols).toContain(label);
-    expect(symbols.includes('Renewal within 30 days')).toBe(site === example.full);
+    expect(symbols.includes('Renewal within 30 days')).toBe(site === example.site);
   }
 });
 
 test('Owners by name', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     expect(read(site, 'software/slack/index.html')).toContain('<dt>Owner</dt><dd>Northwind team</dd>');
     expect(read(site, 'licences/licence-slack/index.html')).toContain('<dt>Owner</dt><dd>Northwind team</dd>');
     const list = read(site, 'software/index.html');
@@ -396,15 +402,15 @@ test('Owners by name', () => {
     expect(list).not.toContain('group:northwind');
   }
   // Without an owner document, the reference itself is shown.
-  expect(read(main.full, 'software/editor/index.html')).toContain('<dt>Owner</dt><dd>user:alex</dd>');
+  expect(read(main.site, 'software/editor/index.html')).toContain('<dt>Owner</dt><dd>user:alex</dd>');
 });
 
-test('Reports in full only', () => {
+test('Reports at the root', () => {
+  // catalogue-site, Site pages / "Reports at the root": the Reports page and the calendar, and nothing under full/ or staff/.
   for (const built of [main, example]) {
-    expect(pages(built.full)).toContain('reports/index.html');
-    expect(tree(built.full).has('renewals.ics')).toBe(true);
-    expect(pages(built.staff)).not.toContain('reports/index.html');
-    expect(tree(built.staff).has('renewals.ics')).toBe(false);
+    expect(pages(built.site)).toContain('reports/index.html');
+    expect(tree(built.site).has('renewals.ics')).toBe(true);
+    for (const file of tree(built.site).keys()) expect(file, file).not.toMatch(/^(full|staff)\//);
   }
 });
 
@@ -413,16 +419,15 @@ const subNav = (html: string) => /<nav class="sub-nav[^"]*" aria-label="Software
 
 test('Reports link', () => {
   // The home has no sub-navigation (Home page chrome); its Software card links Reports in full only.
-  for (const page of pages(main.full).filter(page => page !== 'index.html')) expect(subNav(read(main.full, page)), page).toMatch(REPORTS_LINK);
-  for (const page of pages(main.staff)) expect(read(main.staff, page), page).not.toContain('Reports');
+  for (const page of pages(main.site).filter(page => page !== 'index.html')) expect(subNav(read(main.site, page)), page).toMatch(REPORTS_LINK);
   // Relative from a nested page too.
-  expect(subNav(read(main.full, 'software/editor/index.html'))).toMatch(/href="\.\.\/\.\.\/reports\/"/);
+  expect(subNav(read(main.site, 'software/editor/index.html'))).toMatch(/href="\.\.\/\.\.\/reports\/"/);
 });
 
 const homeMain = (html: string) => /<main[\s\S]*<\/main>/.exec(html)![0];
 
 test('Map at /map/', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     expect(read(site, 'map/index.html')).toContain('data-ref="component:slack"');
     const home = read(site, 'index.html');
     expect(home).not.toContain('map-canvas');
@@ -437,7 +442,7 @@ test('Map at /map/', () => {
 });
 
 test('Default title', () => {
-  for (const site of [example.full, example.staff, broken.full, broken.staff]) {
+  for (const site of [example.site, broken.site]) {
     for (const page of pages(site)) {
       const html = read(site, page);
       expect(html, page).toMatch(page === 'index.html' ? /<title>stackledger<\/title>/ : /<title>[^<]* \| stackledger<\/title>/);
@@ -447,31 +452,31 @@ test('Default title', () => {
 });
 
 test('Home chrome', () => {
-  for (const site of [main.full, main.staff, example.full]) {
+  for (const site of [main.site, example.site]) {
     const html = read(site, 'index.html');
     expect(html).not.toContain('class="sub-nav');
     const header = /<header[\s\S]*?<\/header>/.exec(html)![0];
     expect(header).not.toContain('aria-current');
   }
-  expect(read(main.full, 'index.html')).toContain('<title>Northwind software</title>');
+  expect(read(main.site, 'index.html')).toContain('<title>Northwind software</title>');
 });
 
 test('Home text', () => {
-  const html = homeMain(read(linked.full, 'index.html'));
+  const html = homeMain(read(linked.site, 'index.html'));
   expect(html).toContain('Northwind tools');
   expect(html).not.toContain('Your software and skills, mapped.');
-  expect(homeMain(read(example.full, 'index.html'))).toContain('Your software and skills, mapped.');
+  expect(homeMain(read(example.site, 'index.html'))).toContain('Your software and skills, mapped.');
 });
 
 test('Empty catalogue', () => {
-  for (const site of [empty.full, empty.staff]) {
+  for (const site of [empty.site]) {
     const html = homeMain(read(site, 'index.html'));
     expect(html).toMatch(/0 components, 0 licences and 0 journeys\./);
   }
 });
 
 test('Two links', () => {
-  for (const site of [linked.full, linked.staff]) {
+  for (const site of [linked.site]) {
     const html = homeMain(read(site, 'index.html'));
     expect(html).toContain('<h2>Links</h2>');
     // Each anchor shows only its title; the new-tab note after it is visually hidden (External links in a new tab).
@@ -482,12 +487,12 @@ test('Two links', () => {
     expect(html.indexOf('What I write')).toBeGreaterThan(html.indexOf('>Articles<'));
     expect(html.indexOf('What I write')).toBeLessThan(html.indexOf('>Team wiki<'));
   }
-  expect(homeMain(read(example.full, 'index.html'))).not.toContain('<h2>Links</h2>');
+  expect(homeMain(read(example.site, 'index.html'))).not.toContain('<h2>Links</h2>');
 });
 
 // catalogue-site "Home banner art": after the h1 and the text, a decorative image from the site's folder.
 test('Banner on the home', () => {
-  for (const site of [example.full, example.staff, linked.full]) {
+  for (const site of [example.site, linked.site]) {
     const banner = /<section class="home-banner">([\s\S]*?)<\/section>/.exec(read(site, 'index.html'))![1]!;
     expect(banner).toMatch(/<h1>[^<]+<\/h1>\s*<p class="lead">[^<]+<\/p>\s*<img class="home-banner-art" src="home-banner\.svg" alt="" width="1200" height="420">/);
     expect(existsSync(join(site, 'home-banner.svg'))).toBe(true);
@@ -523,7 +528,7 @@ const iconImages = (icon: string) => (['light', 'dark'] as const).map(surface =>
   ({ class: `themed-${surface}`, src: `link-icons/${icon}-${surface}.svg`, alt: '', width: '32', height: '32' }));
 
 test('Icon row before text links', () => {
-  for (const site of [iconed.full, iconed.staff]) {
+  for (const site of [iconed.site]) {
     const html = homeMain(read(site, 'index.html'));
     const heading = html.indexOf('<h2>Links</h2>');
     expect(heading).toBeGreaterThan(-1);
@@ -542,18 +547,18 @@ test('Icon row before text links', () => {
 });
 
 test('Only icon links', () => {
-  for (const site of [iconOnly.full, iconOnly.staff]) {
+  for (const site of [iconOnly.site]) {
     const html = homeMain(read(site, 'index.html'));
     expect(html).toContain('<h2>Links</h2>');
     expect(iconRow(html)!.map(anchor => anchor.attrs['aria-label'])).toEqual(['Site', 'Source', 'Catalogue'].map(newTab));
     expect(html).not.toContain('home-external');
   }
   // And a home with text links only has no row.
-  for (const site of [linked.full, linked.staff]) expect(homeMain(read(site, 'index.html'))).not.toContain('home-icon-links');
+  for (const site of [linked.site]) expect(homeMain(read(site, 'index.html'))).not.toContain('home-icon-links');
 });
 
 test('Link with an icon', () => {
-  for (const site of [iconed.full, iconed.staff]) {
+  for (const site of [iconed.site]) {
     const html = read(site, 'index.html');
     const source = iconRow(html)!.find(anchor => anchor.attrs['aria-label'] === newTab('Source'))!;
     expect(source.attrs).toEqual({ href: 'https://github.example.com/northwind/', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source (opens in a new tab)' });
@@ -568,7 +573,7 @@ test('Link with an icon', () => {
 
 test('Each icon link holds only its own icon', () => {
   const icons: Record<string, string> = { Site: 'website', Source: 'github', Catalogue: 'stackledger', Mirror: 'github', 'Bruno Souza': 'brunosouzas' };
-  for (const site of [iconed.full, iconed.staff, iconOnly.full, iconOnly.staff]) {
+  for (const site of [iconed.site, iconOnly.site]) {
     const row = iconRow(read(site, 'index.html'))!;
     expect(row.length).toBeGreaterThan(0);
     for (const anchor of row) expect(anchor.images, anchor.attrs['aria-label']).toEqual(iconImages(icons[anchor.attrs['aria-label']!.replace(NEW_TAB, '')]!));
@@ -576,7 +581,7 @@ test('Each icon link holds only its own icon', () => {
 });
 
 test('Same icon twice', () => {
-  for (const site of [iconed.full, iconed.staff]) {
+  for (const site of [iconed.site]) {
     const github = iconRow(read(site, 'index.html'))!.filter(anchor => anchor.images.some(image => image.src!.includes('github')));
     expect(github.map(anchor => [anchor.attrs.href, anchor.attrs['aria-label'], anchor.attrs.title])).toEqual([
       ['https://github.example.com/northwind/', newTab('Source'), undefined],
@@ -587,7 +592,7 @@ test('Same icon twice', () => {
 });
 
 test('Link with the stackledger icon', () => {
-  for (const site of [iconed.full, iconed.staff]) {
+  for (const site of [iconed.site]) {
     const catalogue = iconRow(read(site, 'index.html'))!.find(anchor => anchor.attrs.href === 'https://catalogue.example.com/')!;
     expect([catalogue.attrs['aria-label'], catalogue.attrs.title]).toEqual([newTab('Catalogue'), undefined]);
     expect(catalogue.images).toEqual(iconImages('stackledger'));
@@ -596,7 +601,7 @@ test('Link with the stackledger icon', () => {
 });
 
 test('Link with the brunosouzas icon', () => {
-  for (const site of [iconed.full, iconed.staff]) {
+  for (const site of [iconed.site]) {
     const bruno = iconRow(read(site, 'index.html'))!.find(anchor => anchor.attrs['aria-label'] === newTab('Bruno Souza'))!;
     expect(bruno.attrs).toEqual({ href: 'https://www.example.com/', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Bruno Souza (opens in a new tab)' });
     expect(bruno.images).toEqual(iconImages('brunosouzas'));
@@ -605,7 +610,7 @@ test('Link with the brunosouzas icon', () => {
 });
 
 test('Hostile icon title', () => {
-  for (const site of [hostile.full, hostile.staff]) {
+  for (const site of [hostile.site]) {
     const html = read(site, 'index.html');
     const [anchor] = iconRow(html)!;
     expect([anchor!.attrs['aria-label'], anchor!.attrs.title]).toEqual([newTab(HOSTILE_ICON), undefined]);
@@ -618,7 +623,7 @@ test('Hostile icon title', () => {
 });
 
 test('Icon with broken settings', () => {
-  for (const site of [broken.full, broken.staff]) {
+  for (const site of [broken.site]) {
     const html = homeMain(read(site, 'index.html'));
     expect(html).not.toContain('link-icons/');
     expect(html).not.toContain('home-icon-links');
@@ -626,7 +631,7 @@ test('Icon with broken settings', () => {
 });
 
 test('Broken settings, no links', () => {
-  for (const site of [broken.full, broken.staff]) {
+  for (const site of [broken.site]) {
     const html = homeMain(read(site, 'index.html'));
     expect(html).not.toContain('<h2>Links</h2>');
     expect(html).not.toContain('example.org');
@@ -635,14 +640,14 @@ test('Broken settings, no links', () => {
 });
 
 test('Hostile link text', () => {
-  const html = read(linked.full, 'index.html');
+  const html = read(linked.site, 'index.html');
   expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   expect(html).not.toContain(HOSTILE_LINK);
 });
 
 // catalogue-site, External links in a new tab: every anchor to another site opens in a new tab and says so.
 test('Text link in a new tab', () => {
-  for (const site of [iconed.full, iconed.staff]) {
+  for (const site of [iconed.site]) {
     const anchor = tagsOf(homeMain(read(site, 'index.html'))).filter(tag => tag.name === 'a')
       .map(tag => Object.fromEntries(attrsOf(tag.attrs).map(attr => [attr.name, decodeAll(attr.value)])))
       .find(attrs => attrs.href === 'https://blog.example.com/')!;
@@ -652,7 +657,7 @@ test('Text link in a new tab', () => {
 });
 
 test('Icon link in a new tab', () => {
-  for (const site of [iconed.full, iconed.staff]) {
+  for (const site of [iconed.site]) {
     const source = iconRow(read(site, 'index.html'))!.find(anchor => anchor.attrs.href === 'https://github.example.com/northwind/')!;
     expect(source.attrs).toEqual({ href: 'https://github.example.com/northwind/', target: '_blank', rel: 'noopener noreferrer', 'aria-label': 'Source (opens in a new tab)' });
     expect(source.text.trim()).toBe('');
@@ -660,7 +665,7 @@ test('Icon link in a new tab', () => {
 });
 
 test('Map credit in a new tab', () => {
-  for (const site of [city.full, city.staff]) {
+  for (const site of [city.site]) {
     const credit = /<p class="map-credit">([\s\S]*?)<\/p>/.exec(read(site, 'map/index.html'))![1]!;
     expect(credit.trim()).toBe(`Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors${NEW_TAB_NOTE}</a>`);
   }
@@ -676,7 +681,7 @@ const absolute = (url = '') => /^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/\/)/.test(url);
 
 // catalogue-site, Internal links in the same tab: only the anchors to other sites have a target.
 test('Only external anchors open a new tab', () => {
-  for (const site of [iconed.full, iconed.staff, linked.full, linked.staff, city.full, city.staff]) {
+  for (const site of [iconed.site, linked.site, city.site]) {
     const anchors = anchorsOf(site);
     const external = anchors.filter(anchor => absolute(anchor.attrs.href));
     expect(external.length, site).toBeGreaterThan(0);
@@ -692,12 +697,12 @@ test('Only external anchors open a new tab', () => {
     }
   }
   // Both kinds of page: the city sites' map pages hold the credit, the home pages the links.
-  expect(anchorsOf(city.full).filter(anchor => absolute(anchor.attrs.href)).map(anchor => anchor.page))
+  expect(anchorsOf(city.site).filter(anchor => absolute(anchor.attrs.href)).map(anchor => anchor.page))
     .toEqual(['index.html', 'index.html', 'index.html', 'map/index.html']);
 });
 
 test('No external link, no new tab', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     for (const page of pages(site)) {
       const html = read(site, page);
       expect(tagsOf(html).filter(tag => tag.name === 'a' && /\starget\s*=/.test(tag.attrs)), page).toEqual([]);
@@ -709,7 +714,7 @@ test('No external link, no new tab', () => {
 // site-security, No external requests: the configured links are the only absolute URLs, on the home only.
 test('Home links are the only external URLs', () => {
   const external = /^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/\/)/;
-  for (const site of [linked.full, linked.staff]) {
+  for (const site of [linked.site]) {
     const found: string[] = [];
     for (const [file, content] of tree(site)) {
       if (!file.endsWith('.html')) continue;
@@ -726,7 +731,7 @@ test('Home links are the only external URLs', () => {
 // site-security, Map credit link: over a city backdrop, the map page's credit anchor is the only other absolute URL.
 test('Map credit is the only other external URL', () => {
   const external = /^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/\/)/;
-  for (const site of [city.full, city.staff]) {
+  for (const site of [city.site]) {
     const found: string[] = [];
     for (const [file, content] of tree(site)) {
       if (!file.endsWith('.html')) continue;
@@ -743,7 +748,7 @@ test('Map credit is the only other external URL', () => {
 
 test('Software sub-navigation', () => {
   for (const page of ['journeys/index.html', 'journeys/ship/index.html']) {
-    const html = read(main.full, page);
+    const html = read(main.site, page);
     const header = /<header[\s\S]*?<\/header>/.exec(html)![0];
     expect(header).toMatch(/aria-current="page"[^>]*>\s*Software|>\s*Software\s*<\/a>/);
     expect(header).not.toContain('Journeys');
@@ -757,28 +762,23 @@ test('Software sub-navigation', () => {
 
 // licence-reports
 
-test('Not in staff', () => {
-  for (const built of [main, example, broken]) {
-    expect(pages(built.staff).some(page => page.startsWith('reports/'))).toBe(false);
-    for (const [file, content] of tree(built.staff)) {
-      for (const value of ['renewals.ics', 'reports/', '>Reports<', 'Recurring cost']) expect(content.includes(value), `${file} ${value}`).toBe(false);
-    }
-  }
+test('Home links Reports', () => {
+  expect(homeMain(read(main.site, 'index.html'))).toContain('href="reports/"');
 });
 
 test('Site report date', () => {
-  const html = read(example.full, 'reports/index.html');
+  const html = read(example.site, 'reports/index.html');
   expect(html).toContain('Licence costs and renewals on 2027-06-01, with renewals up to 2027-08-30 (90 days).');
-  const calendar = read(example.full, 'renewals.ics');
+  const calendar = read(example.site, 'renewals.ics');
   const stamps = [...calendar.matchAll(/^DTSTAMP:(.*)\r$/gm)].map(match => match[1]);
   expect(stamps.length).toBeGreaterThan(0);
   for (const stamp of stamps) expect(stamp).toBe('20270601T000000Z');
   // Another build date moves the report with it.
-  expect(read(other.full, 'reports/index.html')).toContain('renewals on 2031-01-01, with renewals up to 2031-04-01');
+  expect(read(other.site, 'reports/index.html')).toContain('renewals on 2031-01-01, with renewals up to 2031-04-01');
 });
 
 test('Page content', () => {
-  const html = read(example.full, 'reports/index.html');
+  const html = read(example.site, 'reports/index.html');
   const recurring = /<table data-report="recurring">([\s\S]*?)<\/table>/.exec(html)![1]!;
   expect(recurring).toContain('<th scope="col" class="amount">Per month</th><th scope="col" class="amount">Per year</th>');
   expect(recurring).toContain('<tr><td>GBP</td><td class="amount">131.50</td><td class="amount">1578.00</td><td class="amount">1</td></tr>');
@@ -792,41 +792,33 @@ test('Page content', () => {
 });
 
 test('Empty report', () => {
-  expect(read(hostile.full, 'reports/index.html')).toContain('There are no licences.');
-  expect(read(hostile.full, 'renewals.ics')).not.toContain('BEGIN:VEVENT');
+  expect(read(hostile.site, 'reports/index.html')).toContain('There are no licences.');
+  expect(read(hostile.site, 'renewals.ics')).not.toContain('BEGIN:VEVENT');
 });
 
 // site-security
 
-test('No trace of the cost', () => {
-  for (const [file, content] of tree(main.staff)) for (const value of ['98765', 'ZETA-NOTE']) expect(content.includes(value), `${file} ${value}`).toBe(false);
-  expect([...tree(main.full).values()].some(content => content.includes('98765'))).toBe(true);
+// site-security, One site from the full view.
+test('Costs are in the site', () => {
+  expect([...tree(main.site).values()].some(content => content.includes('98765'))).toBe(true);
+  expect(read(main.site, 'licences/licence-editor/index.html')).toContain('ZETA-NOTE');
+  expect(read(main.site, 'reports/index.html')).toContain('98765');
 });
 
-test('Staff ignores hidden fields and the date', () => {
-  expect(tree(other.staff)).toEqual(tree(main.staff));
-  // The full sites do differ, so the fixtures really carry different values.
-  expect(tree(other.full)).not.toEqual(tree(main.full));
+test('Staff settings have no effect', () => {
+  expect(tree(withStaffSettings.site)).toEqual(tree(main.site));
+  // customHidden hides vendor and status for the staff view; the site shows them.
+  expect(read(customA.site, 'licences/licence-editor/index.html')).toContain('Northwind Studio');
+  expect(read(customB.site, 'licences/licence-editor/index.html')).toContain('Zeta Supplies');
+  expect(tree(other.site)).not.toEqual(tree(main.site));
 });
 
-test('Custom-hidden vendor and status', () => {
-  expect(tree(customB.staff)).toEqual(tree(customA.staff));
-  for (const [file, content] of tree(customA.staff)) {
-    for (const value of ['Northwind Studio', 'to-confirm', '<dt>Vendor</dt>', '<dt>Status</dt>']) expect(content.includes(value), `${file} ${value}`).toBe(false);
-  }
-  for (const [file, content] of tree(customB.staff)) for (const value of ['Zeta Supplies', 'expired']) expect(content.includes(value), `${file} ${value}`).toBe(false);
-  expect(read(customA.full, 'licences/licence-editor/index.html')).toContain('Northwind Studio');
-});
-
-test('Broken settings hide the defaults', () => {
-  for (const [file, content] of tree(broken.staff)) {
-    for (const value of Object.values(DEFAULT_HIDDEN)) expect(content.includes(String(value)), `${file} ${value}`).toBe(false);
-  }
-  expect(read(broken.full, 'licences/licence-editor/index.html')).toContain('98765');
+test('Broken settings still show every field', () => {
+  expect(read(broken.site, 'licences/licence-editor/index.html')).toContain('98765');
 });
 
 test('Same policy everywhere', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     expect(pages(site).length).toBeGreaterThan(30);
     for (const page of pages(site)) {
       const tags = tagsOf(read(site, page));
@@ -849,7 +841,7 @@ test('Same policy everywhere', () => {
 test('Only local URLs', () => {
   const external = /^(?:[A-Za-z][A-Za-z0-9+.-]*:|\/\/)/;
   let checked = 0;
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     for (const [file, content] of tree(site)) {
       if (file.endsWith('.html')) {
         for (const tag of tagsOf(content)) {
@@ -883,12 +875,12 @@ const HEADERS = `/*
 `;
 
 test('Root headers', () => {
-  for (const dir of [example.root, example.full, example.staff]) expect(read(dir, '_headers')).toBe(HEADERS);
+  for (const dir of [example.site]) expect(read(dir, '_headers')).toBe(HEADERS);
   expect(read(example.root, '.stackledger-build')).toBe('This folder is written by stackledger build. The next build replaces it.\n');
 });
 
 test('Root robots', () => {
-  for (const dir of [example.root, example.full, example.staff]) expect(read(dir, 'robots.txt')).toBe('User-agent: *\nDisallow: /\n');
+  for (const dir of [example.site]) expect(read(dir, 'robots.txt')).toBe('User-agent: *\nDisallow: /\n');
 });
 
 // catalogue-site "Look and theme": the Source families replace Heebo, Signika and Lato.
@@ -901,7 +893,7 @@ const fontsourceFiles = () => FONT_PACKAGES.flatMap(name => {
 });
 
 test('Lato shipped locally', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     for (const [file, content] of tree(site)) {
       if (/\.(?:woff2?|ttf)$/.test(file)) continue;
       expect(content, file).not.toMatch(/Heebo|Signika|Lato/);
@@ -913,7 +905,7 @@ test('Lato shipped locally', () => {
 test('Source font packages', () => {
   for (const name of FONT_PACKAGES) expect(pkg.dependencies[name], name).toBe('5.3.1');
   const shipped = new Set(fontsourceFiles());
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     const fonts = [...tree(site)].filter(([file]) => /\.(?:woff2?|ttf|otf)$/.test(file));
     expect(fonts.length).toBe(7);
     for (const [file, bytes] of fonts) expect(shipped.has(bytes), file).toBe(true);
@@ -932,7 +924,7 @@ function faces(site: string): { family: string; weight: string; style: string; u
 
 // catalogue-site "Font delivery".
 test('Source fonts shipped locally', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     const real = faces(site).filter(face => face.url);
     const named = real.map(face => `${face.family.replace(/^"|"$/g, '').replace(/-[0-9a-f]{16}$/, '')} ${face.weight} ${face.style}`).sort();
     expect(named).toEqual(['Source Code Pro 400 normal', 'Source Sans 3 400 normal', 'Source Sans 3 600 normal', 'Source Sans 3 700 normal',
@@ -954,7 +946,7 @@ test('Source fonts shipped locally', () => {
 });
 
 test('Font CSS moved to a file', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     const css = read(site, '_astro/fonts.css');
     const urls = [...css.matchAll(/url\(([^)]*)\)/g)].map(match => match[1]!.replace(/^"|"$/g, ''));
     expect(urls.length).toBe(7);
@@ -975,12 +967,12 @@ test('Font CSS moved to a file', () => {
       for (const preload of html.matchAll(/<link rel="preload"[^>]*as="font"/g)) expect(preload.index, page).toBeGreaterThan(csp);
     }
   }
-  for (const site of [main.full, main.staff]) expect(read(site, 'software/editor/index.html')).toContain('<link rel="stylesheet" href="../../_astro/fonts.css">');
+  for (const site of [main.site]) expect(read(site, 'software/editor/index.html')).toContain('<link rel="stylesheet" href="../../_astro/fonts.css">');
 });
 
 // catalogue-site "Font variables": only _astro/fonts.css defines --font-*.
 test('Font variables only from the Fonts API', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     for (const [file, content] of tree(site)) {
       if (!file.endsWith('.css')) continue;
       const defined = [...content.matchAll(/(--font-[a-z-]+)\s*:/g)].map(match => match[1]);
@@ -991,7 +983,7 @@ test('Font variables only from the Fonts API', () => {
 });
 
 test('Hostile title', () => {
-  for (const site of [hostile.full, hostile.staff]) {
+  for (const site of [hostile.site]) {
     let shown = 0;
     for (const page of pages(site)) {
       const html = read(site, page);
@@ -1016,7 +1008,7 @@ const inlineIcons = (html: string) => [...html.matchAll(/<svg\b[^>]*aria-hidden=
 const button = (html: string, attr: string) => new RegExp(`<button[^>]*${attr}[^>]*>([\\s\\S]*?)</button>`).exec(html)![1]!;
 
 test('Zoom buttons with icons', () => {
-  for (const site of [example.full, example.staff]) {
+  for (const site of [example.site]) {
     const html = read(site, 'map/index.html');
     const zoomIn = button(html, 'data-zoom="in"'), zoomOut = button(html, 'data-zoom="out"'), reset = button(html, 'data-zoom="reset"');
     expect(inlineIcons(zoomIn)).toEqual([ICONS.zoomIn]);expect(inlineIcons(zoomOut)).toEqual([ICONS.zoomOut]);expect(inlineIcons(reset)).toEqual([ICONS.reset]);
@@ -1030,7 +1022,7 @@ test('Zoom buttons with icons', () => {
 });
 
 test('Calendar button with an icon', () => {
-  const html = read(example.full, 'reports/index.html');
+  const html = read(example.site, 'reports/index.html');
   const link = /<a class="btn"[^>]*download="renewals.ics"[^>]*>([\s\S]*?)<\/a>/.exec(html)![1]!;
   expect(link.trimStart().startsWith('<span class="icon">' + ICONS.download)).toBe(true);
   expect(link.replace(/<[^>]+>/g, '').trim()).toBe('Download the renewal calendar (renewals.ics)');
@@ -1039,7 +1031,7 @@ test('Calendar button with an icon', () => {
 test('Interface icons are inert', () => {
   const known = new Set(Object.values(ICONS));
   let seen = 0;
-  for (const built of [example, main, svgHostile]) for (const site of [built.full, built.staff]) for (const page of pages(site)) {
+  for (const built of [example, main, svgHostile]) for (const site of [built.site]) for (const page of pages(site)) {
     for (const icon of inlineIcons(read(site, page))) {
       seen++;
       expect(known.has(icon), page).toBe(true);
@@ -1055,7 +1047,7 @@ test('Interface icons are inert', () => {
 
 test('No icon from catalogue text', () => {
   const known = new Set(Object.values(ICONS));
-  for (const site of [svgHostile.full, svgHostile.staff]) {
+  for (const site of [svgHostile.site]) {
     let shown = 0;
     for (const page of pages(site)) {
       const html = read(site, page);

@@ -1,11 +1,11 @@
-/** Browser checks of the built Northwind sites (catalogue-site task 5.1), served under /full/ and
- * /staff/ of one origin by test/browser/serve.mjs. Run npm run test:browser (Chromium).
+/** Browser checks of the built Northwind sites (catalogue-site task 5.1), served at the root of one origin by
+ * test/browser/serve.mjs. Run npm run test:browser (Chromium).
  *
  * Every page of both sites is opened under the fixed CSP: no policy violation (DOM event and console),
  * no failed request, no request outside the page's site prefix and none to another origin. Then the
  * interactions of the catalogue-site spec: zoom, reset, pan, zone filter, line highlight, station
  * links (click and Enter), diagram links, search, nothing matches, the remembered theme, and the
- * map and table without JavaScript, and the full site's Reports page and calendar file (licence-reports).
+ * map and table without JavaScript, and the Reports page and calendar file (licence-reports).
  * Data is the fictitious example in examples/northwind.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -67,29 +67,26 @@ async function crawl(page: Page, prefix: string): Promise<string[]> {
   return [...seen].sort();
 }
 
-for (const site of ['full', 'staff']) {
-  test(`Pages work under the policy and stay in /${site}/ (Two sites on one host)`, async ({ page }) => {
-    test.setTimeout(120_000);
-    const prefix = `/${site}/`;
-    const watched = await watch(page, prefix);
-    const paths = await crawl(page, prefix);
-    // Map, list, journeys list, reports, 17 components, 14 licences and 7 journeys.
-    expect(paths.length).toBeGreaterThanOrEqual(40);
-    for (const kind of ['software/', 'licences/', 'journeys/']) expect(paths.some(path => path.startsWith(prefix + kind) && path !== prefix + kind)).toBe(true);
-    for (const path of paths) {
-      await page.goto(path);
-      await page.waitForLoadState('networkidle');
-      expect(await violations(page), path).toEqual([]);
-      // The page script ran (the theme switch is shown by it).
-      await expect(page.locator('[data-theme-switch]'), path).toBeVisible();
-    }
-    expect(watched.problems).toEqual([]);
-  });
-}
+for (const prefix of ['/', '/catalogue/']) test(`Pages work under the policy and stay in ${prefix} (One site on one host, any path prefix)`, async ({ page }) => {
+  test.setTimeout(120_000);
+  const watched = await watch(page, prefix);
+  const paths = await crawl(page, prefix);
+  // Map, list, journeys list, reports, 17 components, 14 licences and 7 journeys.
+  expect(paths.length).toBeGreaterThanOrEqual(40);
+  for (const kind of ['software/', 'licences/', 'journeys/']) expect(paths.some(path => path.startsWith(prefix + kind) && path !== prefix + kind)).toBe(true);
+  for (const path of paths) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+    expect(await violations(page), path).toEqual([]);
+    // The page script ran (the theme switch is shown by it).
+    await expect(page.locator('[data-theme-switch]'), path).toBeVisible();
+  }
+  expect(watched.problems).toEqual([]);
+});
 
 test('The violation detector works (positive control)', async ({ page }) => {
-  await watch(page, '/full/');
-  await page.goto('/full/');
+  await watch(page, '/');
+  await page.goto('/');
   await page.evaluate(() => document.body.setAttribute('style', 'color: red'));
   await expect.poll(() => violations(page)).toContainEqual(expect.stringMatching(/^style-src/));
 });
@@ -102,7 +99,7 @@ async function viewBox(page: Page): Promise<number[]> {
 
 test.describe('Map page', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/full/map/');
+    await page.goto('/map/');
   });
 
   test('Zoom', async ({ page }) => {
@@ -129,7 +126,7 @@ test.describe('Map page', () => {
     const moved = await viewBox(page);
     expect(moved[0]).toBeLessThan(initial[0]!);
     expect(moved[1]).toBeGreaterThan(initial[1]!);
-    expect(page.url()).toMatch(/\/full\/map\/$/);
+    expect(page.url()).toMatch(/\/map\/$/);
   });
 
   test('Highlight a line', async ({ page }) => {
@@ -162,7 +159,7 @@ test.describe('Map page', () => {
 
   test('Station link (click)', async ({ page }) => {
     await page.locator('.map-canvas.themed-light svg g[data-ref="component:slack"]').click();
-    await expect(page).toHaveURL(/\/full\/software\/slack\/$/);
+    await expect(page).toHaveURL(/\/software\/slack\/$/);
     await expect(page.locator('h1')).toHaveText('Slack');
   });
 
@@ -171,31 +168,31 @@ test.describe('Map page', () => {
     await expect(station).toHaveAttribute('role', 'link');
     await station.focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/full\/software\/slack\/$/);
+    await expect(page).toHaveURL(/\/software\/slack\/$/);
   });
 });
 
 test.describe('Diagram links', () => {
   test('Neighbourhood box (click and Enter)', async ({ page }) => {
-    await page.goto('/full/software/slack/');
+    await page.goto('/software/slack/');
     const box = page.locator('.diagram.themed-light svg g[data-ref="resource:licence-slack"]');
     await box.click();
-    await expect(page).toHaveURL(/\/full\/licences\/licence-slack\/$/);
+    await expect(page).toHaveURL(/\/licences\/licence-slack\/$/);
     await page.goBack();
     await page.locator('.diagram.themed-light svg g[data-ref="resource:licence-slack"]').focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/full\/licences\/licence-slack\/$/);
+    await expect(page).toHaveURL(/\/licences\/licence-slack\/$/);
   });
 
   test('Journey strip stop and interchange badge', async ({ page }) => {
-    await page.goto('/staff/journeys/ship/');
+    await page.goto('/journeys/ship/');
     await page.locator('.diagram.themed-light svg g[data-ref="component:linear"]').click();
-    await expect(page).toHaveURL(/\/staff\/software\/linear\/$/);
+    await expect(page).toHaveURL(/\/software\/linear\/$/);
     await page.goBack();
     const badge = page.locator('.diagram.themed-light svg g[data-ref^="line:"]:not([data-ref="line:ship"])').first();
     const ref = await badge.getAttribute('data-ref');
     await badge.click();
-    await expect(page).toHaveURL(new RegExp(`/staff/journeys/${ref!.slice('line:'.length)}/$`));
+    await expect(page).toHaveURL(new RegExp(`/journeys/${ref!.slice('line:'.length)}/$`));
   });
 });
 
@@ -203,7 +200,7 @@ test.describe('Software list', () => {
   const visibleRows = (page: Page) => page.locator('[data-software] tbody tr:visible');
 
   test('Search', async ({ page }) => {
-    await page.goto('/full/software/');
+    await page.goto('/software/');
     const total = await visibleRows(page).count();
     await page.locator('[data-search]').fill('north');
     for (const text of await visibleRows(page).allTextContents()) expect(text.toLowerCase()).toContain('north');
@@ -218,7 +215,7 @@ test.describe('Software list', () => {
   });
 
   test('Filters', async ({ page }) => {
-    await page.goto('/full/software/');
+    await page.goto('/software/');
     await page.locator('select[data-filter="kind"]').selectOption('licence');
     const kinds = await page.locator('[data-software] tbody tr:visible td[data-column="kind"]').allTextContents();
     expect(kinds.length).toBeGreaterThan(0);
@@ -226,7 +223,7 @@ test.describe('Software list', () => {
   });
 
   test('Nothing matches', async ({ page }) => {
-    await page.goto('/full/software/');
+    await page.goto('/software/');
     await page.locator('[data-search]').fill('zzz-no-such-item');
     await expect(visibleRows(page)).toHaveCount(0);
     await expect(page.locator('[data-no-match]')).toBeVisible();
@@ -235,11 +232,11 @@ test.describe('Software list', () => {
 });
 
 test('Theme remembered', async ({ page }) => {
-  await page.goto('/full/map/');
+  await page.goto('/map/');
   await expect(page.locator('.map-canvas.themed-light')).toBeVisible();
   await page.locator('[data-theme-switch]').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.goto('/full/software/slack/');
+  await page.goto('/software/slack/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('[data-theme-switch]')).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.diagram.themed-dark')).toBeVisible();
@@ -256,7 +253,7 @@ const frameOf = (page: Page, selector: string) => page.locator(selector).first()
 test('Banner keeps its ratio', async ({ page }) => {
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/full/');
+    await page.goto('/');
     const sizes = await page.locator('.home-banner-art').evaluate(image => {
       const box = image.getBoundingClientRect(), container = image.parentElement!;
       const style = getComputedStyle(container);
@@ -296,7 +293,7 @@ for (const [how, set] of [
 ] as const) {
   test(`Mark follows the theme (${how})`, async ({ page }) => {
     for (const scheme of ['light', 'dark'] as const) {
-      await page.goto('/full/map/');
+      await page.goto('/map/');
       await set(page, scheme);
       // The brand link is a flex box, so its shown mark is a flex item (computed display block).
       expect((await shownImages(page, '.navbar-brand img')).map(([src]) => src), scheme).toEqual(['favicon.svg']);
@@ -309,7 +306,7 @@ for (const [how, set] of [
   // catalogue-site "Parent brand endorsement": one symbol per theme, inline before "by Bruno Souza".
   test(`Symbol follows the theme (${how})`, async ({ page }) => {
     for (const scheme of ['light', 'dark'] as const) {
-      await page.goto('/staff/software/');
+      await page.goto('/software/');
       await set(page, scheme);
       expect(await shownImages(page, '.footer-bottom img'), scheme).toEqual([[`symbol-${scheme}.svg`, 'inline']]);
       const after = await page.locator(`.footer-bottom img.themed-${scheme}`).evaluate(image => {
@@ -334,7 +331,7 @@ for (const [how, set] of [
   // (:root[data-theme]), which tokens.css styles in separate blocks.
   for (const scheme of ['light', 'dark'] as const) {
     test(`Card frame in ${scheme} (${how})`, async ({ page }) => {
-      await page.goto('/full/');
+      await page.goto('/');
       await set(page, scheme);
       expect(await frameOf(page, '.card')).toEqual(FRAME[scheme]);
       expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(BODY[scheme]);
@@ -343,7 +340,7 @@ for (const [how, set] of [
 
   test(`Pressed button keeps its frame (${how})`, async ({ page }) => {
     for (const scheme of ['light', 'dark'] as const) {
-      await page.goto('/full/map/');
+      await page.goto('/map/');
       await set(page, scheme);
       const chip = page.locator('.line-chips .btn').first();
       await chip.hover();
@@ -359,7 +356,7 @@ for (const [how, set] of [
 test('Colour on primary', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('/full/map/');
+    await page.goto('/map/');
     const button = page.getByRole('button', { name: 'Zoom in' });
     await button.hover();
     // The button's colour transition is 0.2s.
@@ -370,7 +367,7 @@ test('Colour on primary', async ({ page }) => {
 test('Accent readable on the page', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('/full/');
+    await page.goto('/');
     const colours = await page.evaluate(() => {
       const probe = document.createElement('span');
       probe.style.setProperty('color', 'var(--color-accent)');
@@ -392,7 +389,7 @@ test('Accent readable on the page', async ({ page }) => {
 test('Focus still visible', async ({ page }) => {
   for (const [scheme, accent] of [['light', ACCENT.light], ['dark', ACCENT.dark]] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('/full/map/');
+    await page.goto('/map/');
     const chips = page.locator('.line-chips .btn');
     // Reach the second chip with the keyboard, so the browser treats the focus as keyboard focus.
     await chips.first().focus();
@@ -517,10 +514,10 @@ test('No combined image', async ({ page }) => {
 });
 
 test('The Reports page under the CSP', async ({ page }) => {
-  const watched = await watch(page, '/full/');
-  await page.goto('/full/');
+  const watched = await watch(page, '/');
+  await page.goto('/');
   await page.getByRole('link', { name: 'Reports', exact: true }).first().click();
-  await expect(page).toHaveURL(/\/full\/reports\/$/);
+  await expect(page).toHaveURL(/\/reports\/$/);
   await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { level: 1, name: 'Reports' })).toBeVisible();
   await expect(page.locator('table[data-report="recurring"] tbody tr').first()).toContainText('GBP');
@@ -532,21 +529,17 @@ test('The Reports page under the CSP', async ({ page }) => {
   expect(await calendar.text()).toMatch(/^BEGIN:VCALENDAR\r\n/);
   expect(await violations(page)).toEqual([]);
   expect(watched.problems).toEqual([]);
-  // The staff site has neither the page nor a link to it.
-  await page.goto('/staff/');
-  await expect(page.getByRole('link', { name: 'Reports', exact: true })).toHaveCount(0);
-  expect((await page.request.get('/staff/reports/')).status()).toBe(404);
 });
 
 test.describe('Without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
   test('The map and the full table are shown', async ({ page }) => {
-    await page.goto('/staff/map/');
+    await page.goto('/map/');
     await expect(page.locator('.map-canvas.themed-light svg')).toBeVisible();
     await expect(page.locator('[data-map-tools]')).toBeHidden();
     await expect(page.locator('[data-map-lines]')).toBeVisible();
-    await page.goto('/staff/software/');
+    await page.goto('/software/');
     const rows = page.locator('[data-software] tbody tr');
     expect(await rows.count()).toBeGreaterThan(20);
     await expect(page.locator('[data-software] tbody tr:visible')).toHaveCount(await rows.count());
@@ -558,7 +551,7 @@ test.describe('Without JavaScript', () => {
 test('Icon follows the button colour', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('/full/map/');
+    await page.goto('/map/');
     const button = page.getByRole('button', { name: 'Zoom in' });
     const paint = () => button.evaluate(element => {
       const path = element.querySelector('svg path')!;
@@ -579,14 +572,14 @@ test('Icon follows the button colour', async ({ page }) => {
 test('Theme switch icons', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('/full/');
+    await page.goto('/');
     const shown = await page.locator('[data-theme-switch] svg').evaluateAll(icons => icons
       .filter(icon => icon.getBoundingClientRect().width > 0)
       .map(icon => icon.parentElement!.className));
     expect(shown, scheme).toEqual([scheme === 'light' ? 'icon-sun' : 'icon-moon']);
   }
   // Each wrapper holds its own icon, as the build wrote it (not swapped).
-  const html = await (await page.request.get('/full/')).text();
+  const html = await (await page.request.get('/')).text();
   expect(html).toContain(`<span class="icon-sun">${siteIcons().sun}</span>`);
   expect(html).toContain(`<span class="icon-moon">${siteIcons().moon}</span>`);
 });
@@ -604,14 +597,14 @@ test.describe('Map shown size', () => {
   });
   test('Map wider than the page', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
-    await page.goto('/full/map/');
+    await page.goto('/map/');
     const size = await mapSize(page);
     expect(Math.abs(size.width - size.frameContentWidth)).toBeLessThanOrEqual(1);
     expect(Math.abs(size.height - size.width * size.viewBoxHeight / size.viewBoxWidth)).toBeLessThanOrEqual(1);
     expect(size.pageScrolls).toBe(false);
   });
   test('Zoom keeps the shown size', async ({ page }) => {
-    await page.goto('/full/map/');
+    await page.goto('/map/');
     const before = await mapSize(page);
     await page.getByRole('button', { name: 'Zoom in' }).click();
     await page.getByRole('button', { name: 'Zoom in' }).click();
@@ -679,16 +672,16 @@ test('The reader keeps their place', async ({ context, page }) => {
 
 // catalogue-site, Internal links in the same tab.
 test('Internal link in the same tab', async ({ context, page }) => {
-  await page.goto('/full/');
+  await page.goto('/');
   const card = page.locator('.home-cards .card').filter({ has: page.getByRole('heading', { name: 'Software' }) });
   await card.getByRole('link', { name: 'Map', exact: true }).click();
-  await expect(page).toHaveURL(/\/full\/map\/$/);
+  await expect(page).toHaveURL(/\/map\/$/);
   expect(context.pages()).toEqual([page]);
 });
 
-// catalogue-site, Map backdrop: /extra/ and /extra-staff/ are the full and staff sites of a scratch catalogue
+// catalogue-site, Map backdrop: /extra/ is the site of a scratch catalogue
 // with spec.map.backdrop: london (test/browser/serve.mjs).
-const cityViews = ['/extra/', '/extra-staff/'];
+const cityViews = ['/extra/'];
 test.describe('Map backdrop', () => {
   test('London map on the page', async ({ page }) => {
     for (const view of cityViews) {
@@ -758,7 +751,7 @@ test.describe('Map backdrop', () => {
     }
   });
   test('No credit without a city', async ({ page }) => {
-    for (const path of ['/full/', '/full/map/', '/staff/map/', '/full/software/', '/full/skill-map/']) {
+    for (const path of ['/', '/map/', '/map/', '/software/', '/skill-map/']) {
       await page.goto(path);
       expect(await page.content(), path).not.toContain('OpenStreetMap');
     }
@@ -780,9 +773,9 @@ async function loadedFaces(page: Page): Promise<string[]> {
 const computedFamily = (page: Page, selector: string) => page.locator(selector).first().evaluate(element => getComputedStyle(element).fontFamily);
 
 test('Fonts load under the policy', async ({ page }) => {
-  const watched = await watch(page, '/full/');
+  const watched = await watch(page, '/');
   const loaded = new Set<string>();
-  for (const path of ['/full/', '/full/software/slack/', '/full/map/']) {
+  for (const path of ['/', '/software/slack/', '/map/']) {
     await page.goto(path);
     for (const face of await loadedFaces(page)) loaded.add(face);
     expect(await violations(page), path).toEqual([]);
@@ -795,22 +788,22 @@ test('Fonts load under the policy', async ({ page }) => {
 test('Map drawn in the shipped face', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto('/full/map/');
+    await page.goto('/map/');
     const map = await computedFamily(page, `.map-canvas.themed-${scheme} svg`);
     expect(firstFamily(map), scheme).toMatch(/^Source Sans 3-/);
     const label = await computedFamily(page, `.map-canvas.themed-${scheme} svg text[data-line]`);
     expect(firstFamily(label), scheme).toBe(firstFamily(map));
-    await page.goto('/full/software/slack/');
+    await page.goto('/software/slack/');
     const diagram = await computedFamily(page, `.diagram.themed-${scheme} svg`);
     expect(firstFamily(diagram), scheme).toBe(firstFamily(map));
   }
 });
 
 test('Body and code faces', async ({ page }) => {
-  await page.goto('/full/');
+  await page.goto('/');
   expect(firstFamily(await computedFamily(page, 'body'))).toMatch(/^Source Sans 3-/);
   expect(firstFamily(await computedFamily(page, 'h1'))).toMatch(/^Source Serif 4-/);
-  await page.goto('/full/software/slack/');
+  await page.goto('/software/slack/');
   const code = firstFamily(await computedFamily(page, 'main code'));
   expect(code).toMatch(/^Source Code Pro-/);
   expect(await loadedFaces(page)).toContain('Source Code Pro 400 normal');
@@ -828,7 +821,7 @@ async function wordmark(page: Page) {
 test('Wordmark face', async ({ page }) => {
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme });
-    for (const path of ['/full/', '/staff/map/']) {
+    for (const path of ['/', '/map/']) {
       await page.goto(path);
       const mark = await wordmark(page);
       expect(mark.family, `${scheme} ${path}`).toMatch(/^Source Serif 4-[0-9a-f]{16}$/);
@@ -839,7 +832,7 @@ test('Wordmark face', async ({ page }) => {
 });
 
 test('Wordmark with the longest title', async ({ page }) => {
-  await page.goto('/full/');
+  await page.goto('/');
   const standard = await wordmark(page);
   await page.goto('/extra/');
   const longest = await wordmark(page);

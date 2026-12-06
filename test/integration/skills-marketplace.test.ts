@@ -54,12 +54,10 @@ test('Site pages of the same-named agents', () => {
   const out = join(temp, 'site');
   const result = run(['build', 'examples/northwind', '--out', out, '--date', '2027-06-01', '--skills', MARKET]);
   expect(result.status).toBe(0);
-  for (const view of ['full', 'staff']) {
-    for (const plugin of ['writing', 'review']) {
-      const file = join(out, view, 'agents', `${plugin}--reviewer`, 'index.html');
-      expect(existsSync(file)).toBe(true);
-      expect(readFileSync(file, 'utf8')).toContain('data-plugin');
-    }
+  for (const plugin of ['writing', 'review']) {
+    const file = join(out, 'agents', `${plugin}--reviewer`, 'index.html');
+    expect(existsSync(file)).toBe(true);
+    expect(readFileSync(file, 'utf8')).toContain('data-plugin');
   }
 }, 240_000);
 

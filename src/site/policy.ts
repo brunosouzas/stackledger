@@ -1,4 +1,4 @@
-/** Fixed files and policy of every built site: the Content Security Policy, `_headers`, `robots.txt`
+/** Fixed files and policy of the built site: the Content Security Policy, `_headers`, `robots.txt`
  * and the output-folder marker (site-security, build-command specs).
  *
  * Why one module: the layout's CSP meta (written into each working copy as src/data/policy.json),
@@ -20,9 +20,10 @@ export const HEADERS = [
 
 export const ROBOTS = 'User-agent: *\nDisallow: /\n';
 
-/** Cloudflare Pages / Netlify style root redirect: `/` leads to the staff site, or to the full site
- * in the personal mode, where there is no staff site. */
-export const redirects = (sites: readonly string[]) => `/ /${sites.includes('staff') ? 'staff' : 'full'}/ 302\n`;
+/** Cloudflare Pages / Netlify style redirects: a link to the former `/full/` site (`renewals.ics`
+ * included) reaches the same path at the root (build-command, Old addresses redirect). There is no
+ * rule for `/staff/`: that site has no destination (ADR 13). */
+export const REDIRECTS = '/full / 301\n/full/* /:splat 301\n';
 
 /** Written at the root of the output folder; its presence lets a later build replace the folder. */
 export const MARKER_NAME = '.stackledger-build';

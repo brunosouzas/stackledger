@@ -1,13 +1,12 @@
-/** Build both sites of a catalogue into a staging folder: the internal building block of
- * `stackledger build` (design D1, D2, D8).
+/** Build the one site of a catalogue into a staging folder: the internal building block of
+ * `stackledger build` (design D1, D2, D8; ADR 13).
  *
- * What: prepareBuild(folder or loaded folder, staging, date) validates the catalogue, builds the staff site and then
- * the full site, each from its own SiteData, working copy and caches, and writes the root files:
- *   <staging>/site-staff/   <staging>/site-full/   <staging>/root/{_headers, robots.txt, _redirects, .stackledger-build}
- * In the personal mode (Settings spec.sites: [full]) there is no site-staff; the empty file
- * <staging>/full-only says so to the publication and to the manual restore.
- * Each site also holds `_headers` and `robots.txt`; the full site also holds `renewals.ics`.
- * Nothing is written outside `staging`.
+ * What: prepareBuild(folder or loaded folder, staging, date) validates the catalogue, builds the site
+ * from the `full` view (one SiteData, working copy and cache) and writes:
+ *   <staging>/site/   the site's entries: pages, `_astro/`, `renewals.ics`, `_headers`, `robots.txt`, `_redirects`
+ *   <staging>/root/.stackledger-build   the marker, published last
+ *   <staging>/entries   the names of the entries of site/, one per line, for the manual restore
+ * Nothing is written outside `staging`. The `staff` view is not built: no site comes from it.
  *
  * The command (src/site/command.ts) checks the options and the output folder, creates `staging` as
  * `<out>/.stackledger-tmp-*`, publishes the entries (src/site/publish.ts) and writes the report;
@@ -32,13 +31,12 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadFolder, type Loaded } from '../source.js';
 import { validateLoaded, type Catalogue } from '../validate.js';
-import { resolveSites, type ViewName } from '../views.js';
 import { siteColorNames } from '../schema.js';
 import { mapNotes } from '../map/command.js';
 import { buildSiteData, CALENDAR_FILE, type SiteData } from './data.js';
 import { ownerNames } from './owners.js';
-import { HEADERS, MARKER, MARKER_NAME, POLICY, redirects, ROBOTS } from './policy.js';
-import { FULL_ONLY } from './staging.js';
+import { HEADERS, MARKER, MARKER_NAME, POLICY, REDIRECTS, ROBOTS } from './policy.js';
+import { ENTRIES_NAME, ROOT_NAME, SITE_NAME } from './staging.js';
 import { listFiles, moveFontCss, relativise, scan } from './relative.js';
 import { withLoopbackServers } from './loopback.js';
 import { buildSkillsData } from './skills-data.js';
@@ -103,9 +101,8 @@ const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
 const ASTRO_PREFERENCES = { devToolbar: { enabled: false } };
 
 export interface BuiltSite { dir: string; pages: number }
-/** `notes` are the map's diagnostic lines for the full view, as `stackledger map` writes them;
- * `staff` is absent in the personal mode. */
-export interface PreparedBuild { catalogue: Catalogue; staff?: BuiltSite; full: BuiltSite; root: string; notes: string[] }
+/** `notes` are the map's diagnostic lines, as `stackledger map` writes them. */
+export interface PreparedBuild { catalogue: Catalogue; site: BuiltSite; root: string; notes: string[] }
 
 export function packageVersion(): string {
   return (JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf8')) as { version: string }).version;
@@ -133,8 +130,8 @@ function makeWritable(dir: string): void {
   }
 }
 
-function prepareWorkingCopy(staging: string, view: ViewName, data: SiteData, hooks: BuildHooks): string {
-  const work = join(staging, `work-${view}`);
+function prepareWorkingCopy(staging: string, data: SiteData, hooks: BuildHooks): string {
+  const work = join(staging, 'work');
   cpSync(siteSource, work, { recursive: true });
   makeWritable(work);
   mkdirSync(join(work, 'src', 'data'), { recursive: true });
@@ -179,7 +176,7 @@ export interface FontConfig {
 /** The Astro configuration of one build. Exported for test/unit/site-fonts.test.ts: the fonts use only
  * the local provider and root-relative paths, so the build makes no network call for them. Astro's
  * own `security.csp` stays off: the site writes its own policy meta, and the scan requires one. */
-export async function astroConfig(staging: string, view: ViewName, work: string): Promise<{ fonts: FontConfig[] } & Record<string, unknown>> {
+export async function astroConfig(staging: string, work: string): Promise<{ fonts: FontConfig[] } & Record<string, unknown>> {
   const { fontProviders } = await import('astro/config');
   const fonts = FONT_FAMILIES.map((family): FontConfig => ({
     name: family.name,
@@ -196,14 +193,14 @@ export async function astroConfig(staging: string, view: ViewName, work: string)
     output: 'static' as const,
     trailingSlash: 'always' as const,
     outDir: join(work, 'dist'),
-    cacheDir: join(staging, `cache-${view}`, 'astro'),
+    cacheDir: join(staging, 'cache', 'astro'),
     integrations: [],
     fonts,
     devToolbar: { enabled: false },
     prefetch: false,
     build: { format: 'directory' as const, inlineStylesheets: 'never' as const },
     vite: {
-      cacheDir: join(staging, `cache-${view}`, 'vite'),
+      cacheDir: join(staging, 'cache', 'vite'),
       build: { assetsInlineLimit: 0, modulePreload: false },
       // Bundle every dependency into the render step, so a package of the same name hoisted
       // elsewhere in the tree (cookie 0.7 from the MCP SDK) is never picked up instead of Astro's.
@@ -214,13 +211,13 @@ export async function astroConfig(staging: string, view: ViewName, work: string)
   };
 }
 
-/** Build one site; `calendar` (full site only) is written as renewals.ics before the scan, so it is
- * checked and published with the pages. */
-async function buildView(staging: string, view: ViewName, data: SiteData, hooks: BuildHooks, calendar?: string): Promise<BuiltSite> {
-  const work = prepareWorkingCopy(staging, view, data, hooks);
+/** Build the site; `calendar` is written as renewals.ics before the scan, so it is checked and
+ * published with the pages. */
+async function buildSite(staging: string, data: SiteData, hooks: BuildHooks, calendar: string): Promise<BuiltSite> {
+  const work = prepareWorkingCopy(staging, data, hooks);
   // Telemetry must be off before Astro is first loaded.
   process.env.ASTRO_TELEMETRY_DISABLED = '1';
-  const config = await astroConfig(staging, view, work);
+  const config = await astroConfig(staging, work);
   const { build } = await import('astro');
   // Astro writes its prerender bundle inside outDir only when outDir is inside the current directory.
   const previous = process.cwd();
@@ -231,45 +228,39 @@ async function buildView(staging: string, view: ViewName, data: SiteData, hooks:
   } finally {
     process.chdir(previous);
   }
-  const dir = join(staging, `site-${view}`);
+  const dir = join(staging, SITE_NAME);
   renameSync(join(work, 'dist'), dir);
-  if (calendar !== undefined) writeFileSync(join(dir, CALENDAR_FILE), calendar);
+  writeFileSync(join(dir, CALENDAR_FILE), calendar);
   hooks.afterAstro?.(dir);
   // The Fonts API's inline <style> elements become one stylesheet file, so no page holds inline style.
   const fontProblems = moveFontCss(dir);
-  if (fontProblems.length) throw new Error(`The ${view} site has style the build does not allow: ${fontProblems.join('; ')}`);
+  if (fontProblems.length) throw new Error(`The site has style the build does not allow: ${fontProblems.join('; ')}`);
   relativise(dir);
   // The staging folder's absolute path and random name, and the working copy, must not leak into a file.
   const problems = scan(dir, [staging, work, basename(staging)], data.home.links.map(link => link.url), data.map.credit);
-  if (problems.length) throw new Error(`The ${view} site has URL forms or inline code the build does not allow: ${problems.join('; ')}`);
+  if (problems.length) throw new Error(`The site has URL forms or inline code the build does not allow: ${problems.join('; ')}`);
   writeFileSync(join(dir, '_headers'), HEADERS);
   writeFileSync(join(dir, 'robots.txt'), ROBOTS);
+  writeFileSync(join(dir, '_redirects'), REDIRECTS);
   return { dir, pages: listFiles(dir).filter(file => file.endsWith('.html')).length };
 }
 
-/** Build both sites and the root files into `staging`, which must exist and be empty. */
+/** Build the site and the marker into `staging`, which must exist and be empty. */
 export async function prepareBuild(folder: string | Loaded, stagingPath: string, date: string, version = packageVersion(), skillSet?: SkillSet, hooks: BuildHooks = {}): Promise<PreparedBuild> {
   // Astro compares module paths with process.cwd(), which is always the real path (on macOS the
-  // temporary folder /var is a link to /private/var), so the working copies use the real path too.
+  // temporary folder /var is a link to /private/var), so the working copy uses the real path too.
   const staging = realpathSync(stagingPath);
   const loaded = typeof folder === 'string' ? await loadFolder(folder) : folder;
   const catalogue = validateLoaded(loaded);
-  // The staff site is built first, before the full data exists anywhere (site-security, One view per site).
   const owners = ownerNames(loaded.sources);
-  const sites = resolveSites(catalogue);
-  // One Skills section for every site (skills-site, Same skills in every site): built once, copied into each.
   const skills = skillSet ? buildSkillsData(skillSet) : undefined;
-  const withSkills = <T extends SiteData>(data: T): T => (skills ? { ...data, skills: skills.data } : data);
-  const staff = sites.includes('staff') ? await buildView(staging, 'staff', withSkills(buildSiteData(catalogue, 'staff', version, undefined, owners).data), hooks) : undefined;
-  if (!staff) writeFileSync(join(staging, FULL_ONLY), '');
-  const fullData = buildSiteData(catalogue, 'full', version, date, owners);
-  const full = await buildView(staging, 'full', withSkills(fullData.data), hooks, fullData.calendar);
-  const root = join(staging, 'root');
+  // The site comes from the `full` view only (site-security, One site from the full view).
+  const siteData = buildSiteData(catalogue, 'full', version, date, owners);
+  const site = await buildSite(staging, skills ? { ...siteData.data, skills: skills.data } : siteData.data, hooks, siteData.calendar!);
+  writeFileSync(join(staging, ENTRIES_NAME), readdirSync(site.dir).sort().join('\n') + '\n');
+  const root = join(staging, ROOT_NAME);
   mkdirSync(root);
-  writeFileSync(join(root, '_headers'), HEADERS);
-  writeFileSync(join(root, 'robots.txt'), ROBOTS);
-  writeFileSync(join(root, '_redirects'), redirects(sites));
   writeFileSync(join(root, MARKER_NAME), MARKER);
-  const notes = [...mapNotes(loaded, catalogue, fullData.geometry), ...(skills && skillSet ? skillsReport(skillSet, skills.geometry) : [])];
-  return { ...(staff ? { staff } : {}), catalogue, full, root, notes };
+  const notes = [...mapNotes(loaded, catalogue, siteData.geometry), ...(skills && skillSet ? skillsReport(skillSet, skills.geometry) : [])];
+  return { catalogue, site, root, notes };
 }

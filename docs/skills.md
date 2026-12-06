@@ -361,5 +361,5 @@ The catalogue pipeline needs the skills too. Check out the skills repository fro
 - The site changes when the skills change: rebuild on a schedule, or trigger the catalogue pipeline from the skills repository's main branch.
 - Any Git host works the same way: two checkouts, then one command.
 - A map file kept in the catalogue repository is read from the catalogue checkout (`spec.skills.map`); no extra step.
-- No software catalogue yet? A catalogue folder with only `stackledger.yaml` (`spec.sites: [full]` and `spec.skills.folders`) builds a site whose Software map is empty and whose Skills section is complete.
+- No software catalogue yet? A catalogue folder with only `stackledger.yaml` (`spec.skills.folders`) builds a site whose Software map is empty and whose Skills section is complete.
 

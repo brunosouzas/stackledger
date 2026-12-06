@@ -277,8 +277,8 @@ test('Clean stdout', async () => {
 test('Start line', async () => {
   const root = catalogue(component());
   await withSession(root, 'staff', async session => {
-    const lines = (await waitFor(session.stderr, '\n')).split('\n').filter(Boolean);
-    expect(lines).toHaveLength(1); expect(lines[0]).toContain(root); expect(lines[0]).toContain('staff'); expect(lines[0]).toContain('4 tools');
+    const lines = (await waitFor(session.stderr, 'tools\n')).split('\n').filter(Boolean);
+    expect(lines).toHaveLength(2); expect(lines[0]).toContain(root); expect(lines[0]).toContain('staff'); expect(lines[0]).toContain('4 tools'); expect(lines[1]).toContain('staff view is deprecated');
   });
 });
 test('Failed call line', async () => {
@@ -294,6 +294,6 @@ test('Failed call line for a tool the view does not offer', async () => {
     await waitFor(session.stderr, 'tools\n');
     failed(await session.call('renewals', { from: '2027-06-01' }));
     const lines = (await waitFor(session.stderr, 'renewals')).split('\n').filter(Boolean);
-    expect(lines).toHaveLength(2); expect(lines[1]).toMatch(/renewals.*not found/);
+    expect(lines).toHaveLength(3); expect(lines[2]).toMatch(/renewals.*not found/);
   });
 });

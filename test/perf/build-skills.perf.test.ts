@@ -49,6 +49,6 @@ test('Large catalogue and skill set', async () => {
   console.info(`build-command: 300 items, 20 lines, 230 skill items, 2,000 rules, 10 skill lines: ${(ms / 1000).toFixed(1)} s`);
   expect(result.status, result.stderr).toBe(0);
   expect(result.stderr).toContain('Skills: 200 skills, 20 playbooks, 10 agents, 2000 rules');
-  expect(readdirSync(join(out, 'full', 'skills')).length).toBe(201);
+  expect(readdirSync(join(out, 'skills')).length).toBe(201);
   expect(ms).toBeLessThan(150_000);
 }, 300_000);

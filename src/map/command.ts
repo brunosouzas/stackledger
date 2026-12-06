@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { loadFolder, type Loaded } from '../source.js';
 import { validateLoaded, type Catalogue } from '../validate.js';
-import { applyView, resolveBackdrop, resolveHidden, viewNames, type ViewName } from '../views.js';
+import { applyView, resolveBackdrop, resolveHidden, STAFF_DEPRECATED, viewNames, type ViewName } from '../views.js';
 import { isDate, localDate } from '../graph.js';
 import { buildMapModel } from './model.js';
 import { layoutMap, type MapGeometry } from './layout.js';
@@ -76,6 +76,7 @@ export async function mapCommand(args: string[]): Promise<void> {
 
   const diagnostics: string[] = [];
   if (view === 'full') diagnostics.push(...problemCounts('map', catalogue));
+  else diagnostics.push(STAFF_DEPRECATED('map').trimEnd());
   diagnostics.push(...mapNotes(loaded, catalogue, geometry));
   if (diagnostics.length) process.stderr.write(diagnostics.join('\n') + '\n');
   process.stdout.write(svg + '\n');

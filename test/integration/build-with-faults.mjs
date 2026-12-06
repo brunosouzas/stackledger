@@ -10,7 +10,7 @@
  * The plan is the one wrapOps documents, for example {"out": "/tmp/x", "fail": [{"op": "rename", "nth": 3}]},
  * plus two build hooks (src/site/build.ts BuildHooks): `missingFont` names a font file of the fonts
  * configuration that the installed packages then lack (catalogue-site, Missing font file), and
- * `pageEdit` { site: 'full' | 'staff', page, kind } changes one page right after Astro wrote it: kind
+ * `pageEdit` { page, kind } changes one page right after Astro wrote it: kind
  * `style` adds <style>p{color:red}</style> to its head (Other style still fails), kind `font-css`
  * changes one character of its font CSS (Font CSS differs between pages).
  * Failures are reported as src/cli.ts reports them (exit 1 for internal errors, 2 for usage errors).
@@ -22,7 +22,7 @@ import { reportFailure } from '../../dist/errors.js';
 import { wrapOps } from '../fs-wrapper.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const [json, ...args] = process.argv.slice(2);
@@ -36,9 +36,8 @@ if (plan.missingFont) {
   };
 }
 if (plan.pageEdit) {
-  const { site, page, kind } = plan.pageEdit;
+  const { page, kind } = plan.pageEdit;
   hooks.afterAstro = dir => {
-    if (basename(dir) !== `site-${site}`) return;
     const path = join(dir, page);
     const html = readFileSync(path, 'utf8');
     const edited = kind === 'style' ? html.replace('</head>', '<style>p{color:red}</style></head>') : html.replace('font-display:swap', 'font-display:swaq');

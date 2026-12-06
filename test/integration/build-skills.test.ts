@@ -82,7 +82,7 @@ afterAll(() => { if (base) rmSync(base, { recursive: true, force: true }); });
 test('Two sites with skills', () => {
   const { out, result } = withSkills;
   expect(result.status, result.stderr).toBe(0);
-  for (const site of ['full', 'staff']) expect(existsSync(join(out, site, 'skills', 'index.html'))).toBe(true);
+  expect(existsSync(join(out, 'skills', 'index.html'))).toBe(true);
 });
 test('Counts line', () => {
   expect(lines(withSkills.result.stderr)).toContain('Skills: 3 skills, 1 playbook, 2 agents, 10 rules');
@@ -106,11 +106,11 @@ test.concurrent('Folders from the settings', async () => {
   const out = fresh('settings-out');
   const result = await build([cat, '--out', out, '--date', DATE]);
   expect(result.status, result.stderr).toBe(0);
-  for (const site of ['full', 'staff']) expect(existsSync(join(out, site, 'skills', 'writer', 'index.html'))).toBe(true);
+  expect(existsSync(join(out, 'skills', 'writer', 'index.html'))).toBe(true);
 }, 180_000);
 
 const JOURNEY = 'apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: ship\n  title: Ship a change\nspec:\n  color: "#E4002B"\n  stops: ["skill:writer", "agent:reviewer"]\n';
-const page = (out: string, path: string) => readFileSync(join(out, 'full', path, 'index.html'), 'utf8');
+const page = (out: string, path: string) => readFileSync(join(out, path, 'index.html'), 'utf8');
 
 test.concurrent('Journeys in the catalogue', async () => {
   const top = fresh('journeys');
@@ -139,7 +139,7 @@ test.concurrent('Map setting without folders', async () => {
   const out = fresh('map-only-out');
   const result = await build([cat, '--out', out, '--date', DATE]);
   expect(result.status, result.stderr).toBe(0);
-  expect(existsSync(join(out, 'full', 'skill-map'))).toBe(false);
+  expect(existsSync(join(out, 'skill-map'))).toBe(false);
 }, 180_000);
 
 test.concurrent('The option replaces the settings', async () => {
@@ -147,7 +147,7 @@ test.concurrent('The option replaces the settings', async () => {
   const out = fresh('replace-out');
   const result = await build([cat, '--out', out, '--date', DATE, '--skills', kit]);
   expect(result.status, result.stderr).toBe(0);
-  expect(existsSync(join(out, 'full', 'skills', 'writer', 'index.html'))).toBe(true);
+  expect(existsSync(join(out, 'skills', 'writer', 'index.html'))).toBe(true);
 }, 180_000);
 
 test.concurrent('Several option folders', async () => {
@@ -157,8 +157,8 @@ test.concurrent('Several option folders', async () => {
   const result = await build([catalogue, '--out', out, '--date', DATE, '--skills', team, '--skills', vendor]);
   expect(result.status, result.stderr).toBe(0);
   // One set, team first: the vendor's writer is a duplicate name (an error), linter joins.
-  expect(readFileSync(join(out, 'full', 'skills', 'writer', 'index.html'), 'utf8')).toContain('Helps the Northwind team with writer.');
-  expect(existsSync(join(out, 'full', 'skills', 'linter', 'index.html'))).toBe(true);
+  expect(readFileSync(join(out, 'skills', 'writer', 'index.html'), 'utf8')).toContain('Helps the Northwind team with writer.');
+  expect(existsSync(join(out, 'skills', 'linter', 'index.html'))).toBe(true);
   expect(result.stderr).toMatch(/Skill set: 1 error/);
 }, 180_000);
 
@@ -166,7 +166,7 @@ test.concurrent('No skill set', async () => {
   const out = fresh('none-out');
   const result = await build([catalogue, '--out', out, '--date', DATE]);
   expect(result.status, result.stderr).toBe(0);
-  for (const site of ['full', 'staff']) for (const folder of ['skills', 'skill-map', 'rules', 'playbooks', 'agents']) expect(existsSync(join(out, site, folder))).toBe(false);
+  for (const folder of ['skills', 'skill-map', 'rules', 'playbooks', 'agents']) expect(existsSync(join(out, folder))).toBe(false);
   expect(result.stderr).not.toContain('Skills:');
 }, 180_000);
 
@@ -192,7 +192,7 @@ test.concurrent('Broken settings and the option', async () => {
   const out = fresh('broken-option-out');
   const result = await build([cat, '--out', out, '--date', DATE, '--skills', kit]);
   expect(result.status, result.stderr).toBe(0);
-  expect(existsSync(join(out, 'full', 'skills', 'writer', 'index.html'))).toBe(true);
+  expect(existsSync(join(out, 'skills', 'writer', 'index.html'))).toBe(true);
 }, 180_000);
 
 test.concurrent('Unreadable settings file', async () => {
@@ -200,7 +200,7 @@ test.concurrent('Unreadable settings file', async () => {
   const out = fresh('unreadable-out');
   const result = await build([cat, '--out', out, '--date', DATE]);
   expect(result.status, result.stderr).toBe(0);
-  expect(existsSync(join(out, 'full', 'skills'))).toBe(false);
+  expect(existsSync(join(out, 'skills'))).toBe(false);
   expect(result.stderr).toMatch(/Skill folders could not be read from the settings/);
 }, 180_000);
 
@@ -209,7 +209,7 @@ test.concurrent('Broken settings without skills', async () => {
   const out = fresh('broken-no-skills-out');
   const result = await build([cat, '--out', out, '--date', DATE]);
   expect(result.status, result.stderr).toBe(0);
-  for (const site of ['full', 'staff']) expect(existsSync(join(out, site, 'skills'))).toBe(false);
+  expect(existsSync(join(out, 'skills'))).toBe(false);
 }, 180_000);
 
 test.concurrent('Missing skills folder', async () => {
@@ -245,8 +245,8 @@ test.concurrent('Skill set with errors', async () => {
   const out = fresh('with-errors-out');
   const result = await build([catalogue, '--out', out, '--date', DATE, '--skills', set]);
   expect(result.status, result.stderr).toBe(0);
-  expect(existsSync(join(out, 'full', 'skills', 'writer', 'index.html'))).toBe(true);
-  expect(existsSync(join(out, 'full', 'skills', 'editor'))).toBe(false);
+  expect(existsSync(join(out, 'skills', 'writer', 'index.html'))).toBe(true);
+  expect(existsSync(join(out, 'skills', 'editor'))).toBe(false);
 }, 180_000);
 
 test.concurrent('Colliding page names', async () => {
@@ -289,18 +289,18 @@ test.concurrent('Output holds a linked input', async () => {
   const top = fresh('linked-input');
   const out = join(top, 'public');
   expect((await build([catalogue, '--out', out, '--date', DATE])).status).toBe(0);
-  writeFileSync(join(out, 'full', 'notes.md'), '# Notes\n');
+  writeFileSync(join(out, 'notes.md'), '# Notes\n');
   writeFolder(join(top, 'skills'), { 'writer/SKILL.md': skill('writer') });
-  symlinkSync(join(out, 'full', 'notes.md'), join(top, 'skills', 'writer', 'rules.md'));
+  symlinkSync(join(out, 'notes.md'), join(top, 'skills', 'writer', 'rules.md'));
   const result = await build([catalogue, '--out', 'public', '--date', DATE, '--skills', 'skills'], { cwd: top });
-  expect(result.status).toBe(2); expect(readFileSync(join(out, 'full', 'notes.md'), 'utf8')).toBe('# Notes\n');
+  expect(result.status).toBe(2); expect(readFileSync(join(out, 'notes.md'), 'utf8')).toBe('# Notes\n');
 }, 180_000);
 
 test.concurrent('Building inside the skills repository', async () => {
   const repo = writeFolder(fresh('repo'), { ...kitFiles(), ...Object.fromEntries(Object.entries(catalogueFiles()).map(([file, text]) => [`catalog/${file}`, text])) });
   const result = await build(['catalog', '--skills', '.', '--out', 'public', '--date', DATE], { cwd: repo });
   expect(result.status, result.stderr).toBe(0);
-  expect(existsSync(join(repo, 'public', 'full', 'skills', 'writer', 'index.html'))).toBe(true);
+  expect(existsSync(join(repo, 'public', 'skills', 'writer', 'index.html'))).toBe(true);
 }, 180_000);
 
 test.concurrent('Output inside a linked skill folder', async () => {
@@ -368,7 +368,7 @@ test.concurrent('Sandboxed build', async context => {
 // exit 1, so an output inside a skill folder that holds one must still be refused with exit 2.
 test.concurrent('Output inside a skill folder, with a staging folder left behind', async () => {
   const top = fresh('order');
-  writeFolder(join(top, 'skills'), { ...kitFiles(), 'writer/site/.stackledger-tmp-0123456789abcdef/old/full/index.html': 'old\n' });
+  writeFolder(join(top, 'skills'), { ...kitFiles(), 'writer/site/.stackledger-tmp-0123456789abcdef/old/index.html': 'old\n' });
   const result = await build([catalogue, '--out', './skills/writer/site', '--date', DATE, '--skills', './skills'], { cwd: top });
   expect(result.status, result.stderr).toBe(2);
 }, 60_000);

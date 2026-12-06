@@ -1,15 +1,13 @@
 ---
 // Reports page (licence-reports, Reports page): renewals, recurring cost per currency and per
-// group, one-off and planned costs, incomplete licences and the calendar link. The full site only:
-// the route is dynamic so that getStaticPaths can return no page at all when SiteData has no
-// report (the staff site), instead of a page that would have to hide itself. All text and amounts
+// group, one-off and planned costs, incomplete licences and the calendar link. All text and amounts
 // are prepared by src/site/data.ts; the tables are plain HTML, with no script.
 import Base from '../layouts/Base.astro';
 import LinkOrText from '../components/LinkOrText.astro';
 import { href, rootFor, site } from '../lib/site';
 
 export function getStaticPaths() {
-  return 'report' in site ? [{ params: { reports: 'reports' }, props: { report: site.report } }] : [];
+  return [{ params: { reports: 'reports' }, props: { report: site.report } }];
 }
 
 const { report } = Astro.props;
