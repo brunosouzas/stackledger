@@ -325,5 +325,5 @@ The catalogue pipeline needs the skills too. Check out the skills repository fro
 - A private skills repository needs a token that can only read it. Keep it out of pull requests from forks: build those without the skills (no `--skills` and no `spec.skills`), and never publish a pull-request build.
 - The site changes when the skills change: rebuild on a schedule, or trigger the catalogue pipeline from the skills repository's main branch.
 - Any Git host works the same way: two checkouts, then one command.
-- No software catalogue yet? A catalogue folder with only `stackledger.yaml` (`spec.sites: [full]` and `spec.skills.folders`) builds a site whose Software map is empty and whose Skills section is complete.
+- No software catalogue yet? A catalogue folder with only `stackledger.yaml` (`spec.skills.folders`) builds a site whose Software map is empty and whose Skills section is complete.
 

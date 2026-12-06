@@ -12,7 +12,7 @@ flowchart LR
   skills["Skill folders<br/>SKILL.md, agents, rules"]
   machine["A Mac"]
   tool["stackledger"]
-  site["Static sites<br/>full and staff"]
+  site["One static site<br/>at the root"]
   files["SVG map, reports,<br/>calendar file"]
   pages["Markdown pages<br/>with Mermaid"]
   agent["AI agent<br/>(MCP client)"]
@@ -37,7 +37,7 @@ Three properties shape the design:
 - Publishing needs only what a pipeline can see. Reading a machine happens on that machine: `discover` writes a snapshot there, which `drift` compares with a catalogue.
 - Skills are read where they are. Only what a folder cannot say, the skills map, is written by hand.
 
-## Main flow: build the sites
+## Main flow: build the site
 
 ```mermaid
 sequenceDiagram
@@ -53,11 +53,7 @@ sequenceDiagram
   C->>S: read the skill set, when one is given
   C->>O: check the folder, create a staging folder
   C->>B: prepare the build
-  B->>B: apply the staff view, unless the mode is full only
-  B->>A: build the staff site
-  B->>B: make its URLs relative and scan it
-  B->>B: apply the full view
-  B->>A: build the full site
+  B->>A: build the site from the full view
   B->>B: make its URLs relative and scan it
   C->>O: publish by renames
   C-->>U: build report on stderr
@@ -93,7 +89,7 @@ Kept by hand: update it in the pull request that adds, moves or removes a module
 |---|---|
 | `src/cli.ts` | Command dispatch and exit codes |
 | `src/source.ts`, `schema.ts`, `validate.ts`, `secrets.ts`, `identity.ts` | Read the catalogue, check shapes and references, refuse secrets |
-| `src/views.ts` | `full` and `staff`, rebuilt from allow-lists |
+| `src/views.ts` | `full` and the deprecated `staff` view, rebuilt from allow-lists; the build uses `full` only |
 | `src/graph.ts`, `reports.ts`, `money.ts`, `ics.ts`, `report-*.ts` | Relations, impact, licence report and calendar |
 | `src/map/` | Positions, routing, labels, zones, themes, SVG and the other diagrams; `backdrops/` is generated |
 | `src/site/` | Site data, build, output scan and publication |
@@ -119,8 +115,9 @@ Status is in the [ADR index](adr/README.md).
 - [ADR 4](adr/0004-own-map-engine-with-stored-positions.md): the project's own map engine, with positions stored as data.
 - [ADR 5](adr/0005-static-site-no-server.md): the website is static.
 - [ADR 6](adr/0006-authentication-at-an-identity-aware-proxy.md): sign-in happens at an identity-aware proxy.
-- [ADR 7](adr/0007-two-views-built-as-separate-sites.md): two views, built as separate sites (superseded by ADR 13; still what the code builds).
+- [ADR 7](adr/0007-two-views-built-as-separate-sites.md): two views, built as separate sites (superseded by ADR 13 for the site; the `staff` view stays in the code, deprecated).
 - [ADR 8](adr/0008-read-only-mcp-early-no-ai-in-the-core.md): a read-only MCP server and no AI model in the core.
 - [ADR 9](adr/0009-typescript-end-to-end.md): TypeScript end to end.
 - [ADR 10](adr/0010-agent-skills-are-a-second-ledger-read-from-their-folders.md): agent skills are a second ledger in the same tool.
-- [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md), [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md) and [ADR 13](adr/0013-one-private-site-at-the-root.md): planned, not built; see the [roadmap](roadmap.md).
+- [ADR 11](adr/0011-skills-are-read-from-plugin-marketplaces.md) and [ADR 12](adr/0012-several-named-maps-and-stations-of-any-kind.md): planned, not built; see the [roadmap](roadmap.md).
+- [ADR 13](adr/0013-one-private-site-at-the-root.md): one private site at the root, built (the `staff` view stays in the code, deprecated).

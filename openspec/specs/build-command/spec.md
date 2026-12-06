@@ -5,39 +5,6 @@ Defines `stackledger build`, the command that turns a catalogue folder into the 
 
 ## Requirements
 
-### Requirement: Command
-`stackledger build <folder> --out <dir> [--date YYYY-MM-DD] [--skills <folder>]...` SHALL build the `full` site into `<dir>/full/` and, unless in the personal mode, the `staff` site into `<dir>/staff/`, write the root redirect `<dir>/_redirects`, and exit 0. `--date` sets the map date and the report date of the `full` site (default: the machine's local date, captured once); a date whose 90-day report window ends after `9999-12-30` is a usage error. A missing `<dir>` is created.
-
-#### Scenario: Two sites
-- **WHEN** the command runs as `stackledger build ./catalogue --out ./public`
-- **THEN** `./public/full/index.html` and `./public/staff/index.html` exist and the exit code is 0
-
-#### Scenario: Two sites with skills
-- **WHEN** the command runs as `stackledger build ./catalogue --out ./public --skills ./skills`
-- **THEN** `./public/full/skills/index.html` and `./public/staff/skills/index.html` exist and the exit code is 0
-
-### Requirement: Root redirect
-`_redirects` SHALL hold exactly `/ /staff/ 302` followed by a newline, or `/ /full/ 302` followed by a newline in the personal mode.
-
-#### Scenario: Root redirect
-- **WHEN** a catalogue without `spec.sites` is built
-- **THEN** `_redirects` in the output folder holds exactly `/ /staff/ 302` and a newline
-
-### Requirement: Personal mode
-When the catalogue's Settings choose the personal mode (`spec.sites: [full]`), the command SHALL build and write no file of a staff site.
-
-#### Scenario: Personal build
-- **WHEN** a catalogue whose Settings have `spec.sites: [full]` is built into an empty folder
-- **THEN** the exit code is 0, the folder holds `full`, `_headers`, `robots.txt`, `_redirects` holding `/ /full/ 302` and the marker, no `staff`, and stderr names no staff site
-
-#### Scenario: Stale staff site removed
-- **WHEN** a personal build runs into a folder holding an earlier corporate build
-- **THEN** `staff` is gone and the folder equals a personal build into an empty folder; a later corporate build brings `staff` back
-
-#### Scenario: A failed personal build leaves the corporate site
-- **WHEN** a personal build over a corporate one fails at any rename before the commit
-- **THEN** the exit code is 1 and the corporate build, `staff` included, is unchanged
-
 ### Requirement: Usage errors
 When `--help` is among the arguments, the command SHALL print usage on stdout and exit 0. Otherwise a missing folder or `--out`, an unknown option, a `--date` that is not a real `YYYY-MM-DD` date, more than one folder, a catalogue folder that does not exist, is not a folder or cannot be read, or an `--out` that is a file SHALL print the reason and usage on stderr and exit 2, without creating or changing anything.
 
@@ -50,7 +17,7 @@ When `--help` is among the arguments, the command SHALL print usage on stdout an
 - **THEN** the exit code is 2 and nothing is written
 
 ### Requirement: Safe output folder
-After resolving symbolic links, the output folder SHALL be refused, with exit 2 and no change, when it is the catalogue folder, inside it, contains it, or is a non-empty folder without the marker `.stackledger-build`: a regular file with fixed content, no date or version. It SHALL also be refused when `full`, `staff`, `_headers`, `robots.txt`, `_redirects`, the marker or a `.stackledger-tmp-*` entry is a symbolic link, or a `.stackledger-tmp-*` entry is a file.
+After resolving symbolic links, the output folder SHALL be refused, with exit 2 and no change, when it is the catalogue folder, inside it, contains it, or is a non-empty folder without the marker `.stackledger-build`: a regular file with fixed content, no date or version. It SHALL also be refused when any entry of the folder, the marker and a `.stackledger-tmp-*` entry included, is a symbolic link, or a `.stackledger-tmp-*` entry is a file.
 
 #### Scenario: Output inside the catalogue
 - **WHEN** `--out` is `./catalogue/site`
@@ -65,7 +32,7 @@ After resolving symbolic links, the output folder SHALL be refused, with exit 2 
 - **THEN** the exit code is 2 and nothing changes
 
 #### Scenario: Linked published entry
-- **WHEN** `full` in a marked `--out` is a symbolic link to another folder
+- **WHEN** `map` in a marked `--out` is a symbolic link to another folder
 - **THEN** the exit code is 2 and the link's target is untouched
 
 ### Requirement: Interrupted publication
@@ -91,7 +58,7 @@ The command SHALL record the output folder's real path and file identity after v
 - **THEN** the exit code is 1 and the other folder is untouched
 
 ### Requirement: Atomic replace
-The sites and the root files SHALL be fully prepared in a staging folder `.stackledger-tmp-*` inside the output folder before anything published changes, then published by renames whose last one is the commit point. A failure before the commit SHALL restore every previous entry byte for byte and exit 1. After the commit, a failure to remove the staging folder is a warning, with exit 0.
+The site and the root files SHALL be fully prepared in a staging folder `.stackledger-tmp-*` inside the output folder before anything published changes, then published by renames whose last one is the commit point. A failure before the commit SHALL restore every previous entry byte for byte and exit 1. After the commit, a failure to remove the staging folder is a warning, with exit 0.
 
 #### Scenario: Rebuild
 - **WHEN** the command runs twice with the same `--out`
@@ -99,17 +66,10 @@ The sites and the root files SHALL be fully prepared in a staging folder `.stack
 
 #### Scenario: Failure leaves the old site
 - **WHEN** a build fails, at any step before the commit, after an earlier successful build into the same `--out`
-- **THEN** the earlier sites and root files are unchanged, no `.stackledger-tmp-*` folder remains and the exit code is 1
-
-### Requirement: Personal publication
-A personal build SHALL mark its staging folder with an empty `full-only` file and move an earlier `staff` into `old/` without putting a new one in place.
-
-#### Scenario: Undo failed in a personal build
-- **WHEN** a personal build over a corporate one fails at a rename and its undo fails too, and the manual restore of `docs/site.md` is followed
-- **THEN** the corporate build, `staff` included, is back byte for byte
+- **THEN** the earlier site and root files are unchanged, no `.stackledger-tmp-*` folder remains and the exit code is 1
 
 ### Requirement: Publishing the output
-The output folder SHALL NOT be served while a build runs. Only `full/`, `staff/` (absent in the personal mode), `_headers`, `robots.txt` and `_redirects` SHALL be published, after an exit code 0; `docs/site.md` SHALL say so, because staging folders hold `full` view files outside the protected `/full/` path.
+The output folder SHALL NOT be served while a build runs. After an exit code 0, only the content of the output folder other than the marker `.stackledger-build` and any `.stackledger-tmp-*` entry SHALL be published; `docs/site.md` SHALL say so, because a staging folder holds the build's working files.
 
 #### Scenario: Documented
 - **WHEN** a reader opens `docs/site.md`
@@ -120,25 +80,25 @@ The build reads only the catalogue folder and the skill set's files. The build c
 
 #### Scenario: Sandboxed build
 - **WHEN** the command runs with `--skills` under the Node.js permission model with read access to the catalogue folder, the skills folder and the package, write access only to `--out`, and `--allow-addons --allow-child-process --allow-worker`, with `--allow-net` where Node has it and a network trap preloaded that refuses any host other than loopback and reports every server the process opens
-- **THEN** both sites are built with their Skills pages, no connection to a host other than loopback is attempted, no server listens on an address other than loopback, and child processes, which the model does not restrict, are outside this check
+- **THEN** the site is built with its Skills pages, no connection to a host other than loopback is attempted, no server listens on an address other than loopback, and child processes, which the model does not restrict, are outside this check
 
 #### Scenario: Font server on loopback
 - **WHEN** a build runs
 - **THEN** every server the build opens listens on 127.0.0.1 and none remains open after the build
 
 ### Requirement: Build report
-stderr SHALL show, in order: with a catalogue error or warning, one line with both counts and a hint to run `stackledger validate`; the map's suggestion, unrouted-hop and unused-layout lines as `stackledger map` writes them for `full`; the lines of "Skills build report"; one line per site built with its folder and page count; a last line saying the folders must be served behind an identity-aware proxy. A catalogue with errors SHALL still be built, with exit 0.
+stderr SHALL show, in order: with a catalogue error or warning, one line with both counts and a hint to run `stackledger validate`; the map's suggestion, unrouted-hop and unused-layout lines as `stackledger map` writes them; the lines of "Skills build report"; one line for the site built with its page count; a last line saying the site shows everything and must be served only behind a sign-in for people who may see it all. A catalogue with errors SHALL still be built, with exit 0.
 
 #### Scenario: One error
 - **WHEN** the catalogue has one error
-- **THEN** both sites are built, the exit code is 0 and stderr says there is 1 error
+- **THEN** the site is built, the exit code is 0 and stderr says there is 1 error
 
 #### Scenario: Proxy reminder
 - **WHEN** a build succeeds
-- **THEN** the last stderr line says the folders must be served behind an identity-aware proxy
+- **THEN** the last stderr line says the site shows everything and must be served only behind an identity-aware proxy for the people allowed to see all of it
 
 ### Requirement: Deterministic build
-The same catalogue, skill files, `--date` and stackledger version SHALL produce byte-identical files in both sites, whatever the order of files and documents in the catalogue folder, the order in which folders list their entries, and where the catalogue and skills folders are on disk, as long as the same documents and items are served.
+The same catalogue, skill files, `--date` and stackledger version SHALL produce byte-identical files, whatever the order of files and documents in the catalogue folder, the order in which folders list their entries, and where the catalogue and skills folders are on disk, as long as the same documents and items are served.
 
 #### Scenario: Built twice
 - **WHEN** the same catalogue is built twice with the same `--date`
@@ -149,7 +109,7 @@ The same catalogue, skill files, `--date` and stackledger version SHALL produce 
 - **THEN** every file of both builds is identical
 
 ### Requirement: Build time
-Both sites for a catalogue of 300 items and 20 lines SHALL be built within 90 seconds.
+The site for a catalogue of 300 items and 20 lines SHALL be built within 90 seconds.
 
 #### Scenario: Large catalogue
 - **WHEN** a generated catalogue of 300 items and 20 lines is built
@@ -160,7 +120,7 @@ The skill set SHALL be read as `stackledger skills validate` reads it, from the 
 
 #### Scenario: Folders from the settings
 - **WHEN** the catalogue `cat` has `spec.skills.folders: [../kit]` and the command has no `--skills`
-- **THEN** the skill set is read from `cat/../kit` and both sites have the Skills pages
+- **THEN** the skill set is read from `cat/../kit` and the site has the Skills pages
 
 #### Scenario: The option replaces the settings
 - **WHEN** the catalogue has `spec.skills.folders: [../missing]`, a folder that does not exist, and the command has `--skills team`
@@ -191,11 +151,11 @@ Without `--skills`, when the Settings in use has an error (as catalogue-views de
 
 #### Scenario: Unreadable settings file
 - **WHEN** `settings.yaml` holds a `Settings` document and a YAML syntax error, and the command has no `--skills`
-- **THEN** both sites are built without a Skills section, the exit code is 0, and stderr says skill folders could not be read from the settings
+- **THEN** the site is built without a Skills section, the exit code is 0, and stderr says skill folders could not be read from the settings
 
 #### Scenario: Broken settings without skills
 - **WHEN** the Settings has an error in `spec.site.colors` and no `spec.skills`
-- **THEN** both sites are built without a Skills section and the exit code is 0, as before this change
+- **THEN** the site is built without a Skills section and the exit code is 0, as before this change
 
 ### Requirement: Skill folder errors
 An empty `--skills` value, or a skills folder in use that does not exist, is not a folder or cannot be listed, SHALL be a usage error: exit 2, stderr naming the folder as given or written (and `spec.skills.folders` when it comes from there), nothing created or changed. Every exit-2 check, refused output folders included, comes before any exit-1 check; a skills folder in which nothing is found SHALL exit 1 before anything is written, with nothing published changed.
@@ -243,12 +203,12 @@ After resolving symbolic links, the output folder SHALL also be refused, with ex
 - **THEN** the exit code is 2 and nothing is written
 
 #### Scenario: Output holds a linked input
-- **WHEN** an earlier build exists in `public`, and `skills/writer/rules.md` is a link to `public/full/notes.md`
-- **THEN** the command with `--skills skills --out public` exits 2 and `public/full/notes.md` is unchanged
+- **WHEN** an earlier build exists in `public`, and `skills/writer/rules.md` is a link to `public/notes.md`
+- **THEN** the command with `--skills skills --out public` exits 2 and `public/notes.md` is unchanged
 
 #### Scenario: Building inside the skills repository
 - **WHEN** the command runs at the top of a repository holding `catalog/` and skills as `stackledger build catalog --skills . --out public`, and `public` does not exist
-- **THEN** both sites are built into `public` and the exit code is 0
+- **THEN** the site is built into `public` and the exit code is 0
 
 #### Scenario: Output inside a linked skill folder
 - **WHEN** `tool/writer` links to `kit/skills/writer`, the command has `--skills tool`, and `--out` is `kit/skills/writer/site`
@@ -278,8 +238,45 @@ With a skill set, the report SHALL hold, in order: `Skills: <n> skills, <n> play
 - **THEN** no stderr line holds U+001B
 
 ### Requirement: Build time with skills
-Both sites for a catalogue of 300 items and 20 lines, with a skill set of 200 skills, 20 playbooks, 10 agents, 2,000 rules and 10 skill lines, SHALL be built within 150 seconds.
+The site for a catalogue of 300 items and 20 lines, with a skill set of 200 skills, 20 playbooks, 10 agents, 2,000 rules and 10 skill lines, SHALL be built within 150 seconds.
 
 #### Scenario: Large catalogue and skill set
 - **WHEN** a generated catalogue of 300 items and 20 lines is built with a generated skill set of that size
 - **THEN** the command finishes within 150 seconds
+
+### Requirement: Build command
+`stackledger build <folder> --out <dir> [--date YYYY-MM-DD] [--skills <folder>]...` SHALL build one site at the root of `<dir>`, with `index.html`, `_headers`, `robots.txt`, `_redirects` and the marker `.stackledger-build`, write no `full/` or `staff/` folder, and exit 0. `--date` sets the map date and the report date (default: the machine's local date, captured once); a date whose 90-day report window ends after `9999-12-30` is a usage error. A missing `<dir>` is created.
+
+#### Scenario: One site at the root
+- **WHEN** the command runs as `stackledger build ./catalogue --out ./public`
+- **THEN** `./public/index.html`, `./public/map/index.html`, `./public/reports/index.html` and `./public/renewals.ics` exist, `./public/full` and `./public/staff` do not, and the exit code is 0
+
+#### Scenario: One site with skills
+- **WHEN** the command runs as `stackledger build ./catalogue --out ./public --skills ./skills`
+- **THEN** `./public/skills/index.html` exists and the exit code is 0
+
+#### Scenario: The staff view is not built
+- **WHEN** the catalogue's Settings have `spec.views.staff.hide: [vendor]` and `spec.sites: [full, staff]`
+- **THEN** the site is the same as without those two settings, the licences show every field including the vendor, and no `staff` folder exists
+
+### Requirement: Replace the whole folder
+Every entry of a marked output folder other than the marker and the staging folders belongs to the build: publication SHALL move it into the staging folder's `old/` and move the new build's entries into place, so nothing of an earlier build remains, the `full/` and `staff/` folders of a two-site build included.
+
+#### Scenario: A two-site build is replaced
+- **WHEN** `--out` holds a marked build of an earlier version with `full/`, `staff/`, `_redirects` and the marker, and the command runs
+- **THEN** the exit code is 0, `full` and `staff` are gone and the folder equals a build into an empty folder
+
+#### Scenario: A failed replacement keeps the two-site build
+- **WHEN** the same build fails at any rename before the commit
+- **THEN** the exit code is 1 and the two-site build, `full/` and `staff/` included, is unchanged byte for byte
+
+### Requirement: Old addresses redirect
+`_redirects` SHALL hold exactly the lines `/full / 301` and `/full/* /:splat 301`, each followed by a newline (the Cloudflare Pages and Netlify format), so a link to the former `/full/` site, `renewals.ics` included, reaches the same path at the root. It SHALL hold no rule for `/` or `/staff/`: the former staff site has no destination.
+
+#### Scenario: Redirect file
+- **WHEN** a build succeeds
+- **THEN** `_redirects` in the output folder holds exactly `/full / 301`, a newline, `/full/* /:splat 301` and a newline
+
+#### Scenario: No rule for the staff site
+- **WHEN** `_redirects` is read
+- **THEN** no line starts with `/staff` and none starts with `/ `

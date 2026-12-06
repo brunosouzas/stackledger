@@ -24,7 +24,7 @@ const example = readFileSync(join(root, 'examples', 'hosting', 'Caddyfile'), 'ut
 const placeholders = { site: 'catalogue.example.org', auth: '127.0.0.1:4180', root: '/srv/stackledger/publish' };
 
 /** Groups the stand-in returns per X-Test-Session value; null means signed in without groups. */
-const sessions: Record<string, string | null> = { staff: 'staff', finance: 'staff,finance', contractors: 'contractors', nogroups: null };
+const sessions: Record<string, string | null> = { reader: 'readers', both: 'staff,readers', staff: 'staff', contractors: 'contractors', nogroups: null };
 
 const freePort = () => new Promise<number>(resolve => {
   const probe = createServer().listen(0, '127.0.0.1', () => { const { port } = probe.address() as AddressInfo; probe.close(() => resolve(port)); });
@@ -32,22 +32,19 @@ const freePort = () => new Promise<number>(resolve => {
 
 describe.runIf(caddy)('Caddy in front of oauth2-proxy (examples/hosting/Caddyfile)', () => {
   let proxy: ChildProcess | undefined, auth: Server | undefined, base = '', publish = '', caddyLog = '';
-  let fullAsset = '', staffAsset = '', work = '';
+  let asset = '', work = '';
 
   beforeAll(async () => {
-    // A built Northwind site, published as the template does: only the four entries.
+    // A built Northwind site, published as the template does: everything except the marker.
     work = tempFolder('hosting');
     const out = join(work, 'out');
     publish = join(work, 'publish');
     const built = spawnSync(process.execPath, [cli, 'build', join(root, 'examples', 'northwind'), '--out', out, '--date', '2027-06-01'], { encoding: 'utf8', timeout: 240_000, env: { ...process.env, NODE_OPTIONS: '' } });
     if (built.status !== 0) throw new Error(`build failed: ${built.stderr}`);
     mkdirSync(publish);
-    for (const entry of ['full', 'staff', '_headers', 'robots.txt']) cpSync(join(out, entry), join(publish, entry), { recursive: true });
-    const asset = (site: string) => {
-      const files = readdirSync(join(publish, site), { recursive: true, withFileTypes: true }).filter(entry => entry.isFile() && /\.(css|js)$/.test(entry.name));
-      return `/${relative(publish, join(files[0]!.parentPath, files[0]!.name))}`;
-    };
-    fullAsset = asset('full'); staffAsset = asset('staff');
+    for (const entry of readdirSync(out).filter(name => name !== '.stackledger-build')) cpSync(join(out, entry), join(publish, entry), { recursive: true });
+    const files = readdirSync(join(publish, '_astro'), { recursive: true, withFileTypes: true }).filter(entry => entry.isFile() && /\.(css|js)$/.test(entry.name));
+    asset = `/${relative(publish, join(files[0]!.parentPath, files[0]!.name))}`;
 
     // The oauth2-proxy stand-in.
     auth = createServer((request, response) => {
@@ -108,38 +105,41 @@ describe.runIf(caddy)('Caddy in front of oauth2-proxy (examples/hosting/Caddyfil
   const servesNothing = (body: string) => !/<html|Northwind/i.test(body);
 
   test('Anonymous request: no site content on any path', async () => {
-    for (const path of ['/', '/staff/', '/full/', '/full/renewals.ics', fullAsset, staffAsset]) {
+    for (const path of ['/', '/software/', '/renewals.ics', '/full/', '/full/renewals.ics', asset]) {
       const answer = await get(path);
       expect(answer.status, path).not.toBe(200);
       expect(servesNothing(answer.body), path).toBe(true);
-      // The host has no page at /; every other path names a published file.
-      if (path !== '/') expect(answer.body, path).not.toBe(file(path));
+      // Every path but / and the old ones names a published file.
+      if (path !== '/' && !path.startsWith('/full')) expect(answer.body, path).not.toBe(file(path));
     }
   });
 
-  test('Staff identity: /staff/ is served, every /full/ path answers 403', async () => {
-    const staff = await get('/staff/', 'staff');
-    expect(staff.status).toBe(200);
-    expect(staff.body).toBe(file('/staff/'));
-    for (const path of ['/full/', '/full/renewals.ics', fullAsset]) {
-      const answer = await get(path, 'staff');
-      expect(answer.status, path).toBe(403);
-      expect(answer.body, path).toBe('');
+  test('Reader identity: everything is served, with no split', async () => {
+    for (const session of ['reader', 'both']) {
+      for (const path of ['/', '/software/', '/reports/', '/renewals.ics', asset]) {
+        const answer = await get(path, session);
+        expect(answer.status, `${session} ${path}`).toBe(200);
+        expect(answer.body, `${session} ${path}`).toBe(file(path));
+      }
+    }
+    expect((await get('/renewals.ics', 'reader')).type).toMatch(/^text\/calendar/);
+  });
+
+  test('Old addresses redirect to the same path at the root, for a reader only', async () => {
+    const cases: [string, string][] = [['/full', '/'], ['/full/', '/'], ['/full/software/', '/software/'], ['/full/renewals.ics', '/renewals.ics']];
+    for (const [from, to] of cases) {
+      const answer = await fetch(`${base}${from}`, { headers: { 'X-Test-Session': 'reader' }, redirect: 'manual' });
+      expect(answer.status, from).toBe(301);
+      expect(new URL(answer.headers.get('location')!, base).pathname, from).toBe(to);
+      // Without the group there is no redirect, only the refusal.
+      expect((await get(from, 'staff')).status, from).toBe(403);
+      expect((await get(from)).status, from).not.toBe(301);
     }
   });
 
-  test('Finance identity: /full/ and /staff/ are served', async () => {
-    for (const path of ['/full/', '/staff/', '/full/renewals.ics']) {
-      const answer = await get(path, 'finance');
-      expect(answer.status, path).toBe(200);
-      expect(answer.body, path).toBe(file(path));
-    }
-    expect((await get('/full/renewals.ics', 'finance')).type).toMatch(/^text\/calendar/);
-  });
-
-  test('Signed in without an allowed group: every path answers 403', async () => {
-    for (const session of ['nogroups', 'contractors']) {
-      for (const path of ['/', '/staff/', '/full/']) {
+  test('Signed in without the readers group: every path answers 403', async () => {
+    for (const session of ['nogroups', 'contractors', 'staff']) {
+      for (const path of ['/', '/software/', '/renewals.ics', '/full/']) {
         const answer = await get(path, session);
         expect(answer.status, `${session} ${path}`).toBe(403);
         expect(answer.body, `${session} ${path}`).toBe('');
@@ -147,19 +147,18 @@ describe.runIf(caddy)('Caddy in front of oauth2-proxy (examples/hosting/Caddyfil
     }
   });
 
-  test('Forged group header: the client cannot claim finance', async () => {
-    expect((await get('/full/', 'staff', 'finance')).status).toBe(403);
-    expect((await get('/full/', 'nogroups', 'finance')).status).toBe(403);
-    expect((await get('/staff/', 'nogroups', 'finance')).status).toBe(403);
-    expect((await get('/staff/', 'nogroups', 'staff')).status).toBe(403);
+  test('Forged group header: the client cannot claim readers', async () => {
+    expect((await get('/', 'staff', 'readers')).status).toBe(403);
+    expect((await get('/', 'nogroups', 'readers')).status).toBe(403);
+    expect((await get('/renewals.ics', 'contractors', 'readers')).status).toBe(403);
   });
 
   // Last: it stops the stand-in for good.
   test('Auth service down: every path answers an error with no site content', async () => {
     await new Promise<void>(resolve => auth!.close(() => resolve()));
     auth = undefined;
-    for (const session of [undefined, 'finance']) {
-      for (const path of ['/', '/staff/', '/full/', '/full/renewals.ics', fullAsset]) {
+    for (const session of [undefined, 'reader']) {
+      for (const path of ['/', '/software/', '/renewals.ics', '/full/', asset]) {
         const answer = await get(path, session);
         expect(answer.status, `${session} ${path}`).toBeGreaterThanOrEqual(500);
         expect(servesNothing(answer.body), `${session} ${path}`).toBe(true);

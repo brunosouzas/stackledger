@@ -6,7 +6,6 @@ import { join } from 'node:path';
 import { stringify } from 'yaml';
 import { folder } from '../helpers.js';
 import { run } from '../integration/helpers.js';
-import { resolveSites } from '../../src/views.js';
 const hiding = (hide: unknown, name = 'settings') => settings(name, { views: { staff: { hide } } });
 test('Settings is a supported kind', () => { expect(check(settings()).problems).toEqual([]); });
 test('Unsupported pair', () => { const result = errors(set(settings(), 'apiVersion', 'backstage.io/v1alpha1')); expect(result).toMatchObject([{ field: 'apiVersion' }]); expect(result[0].message).toContain('stackledger/v1alpha1 Settings'); });
@@ -17,14 +16,22 @@ test('Settings needs a spec and accepts only its metadata', () => {
  expect(check(set(set(settings(), 'metadata.title', 'Northwind Studio'), 'metadata.namespace', 'default')).problems).toEqual([]);
  expect(errors(set(settings(), 'metadata.labels', { a: 'b' }))).toMatchObject([{ field: 'metadata.labels' }]);
 });
-test('Staff hide list', () => { expect(check(hiding(['cost', 'renewsOn'])).problems).toEqual([]); });
+test('Staff hide list', () => {
+ // catalogue, Settings / "Staff hide list" and Deprecated staff hide list: valid, with one warning.
+ const result = check(hiding(['cost', 'renewsOn']));
+ expect(result.problems).toMatchObject([{ field: 'spec.views.staff.hide', severity: 'warning' }]);
+ expect(result.problems[0]!.message).toContain('shows every licence field');
+ expect(check(hiding([])).problems).toMatchObject([{ field: 'spec.views.staff.hide', severity: 'warning' }]);
+});
+test('Invalid hide list gets the error, not the warning', () => { expect(check(hiding(['price'])).problems).toMatchObject([{ field: 'spec.views.staff.hide[0]', severity: 'error' }]); });
+test('Settings without a hide list have no warning', () => { expect(check(settings()).problems).toEqual([]); });
 test('Unknown field name in the hide list', () => {
  const result = errors(hiding(['price'])); expect(result).toMatchObject([{ field: 'spec.views.staff.hide[0]' }]);
  for (const field of ['vendor', 'status', 'cycle', 'cost', 'currency', 'renewsOn', 'seats', 'paidBy', 'vaultItem', 'note']) expect(result[0].message).toContain(field);
 });
 test('Repeated field name', () => { expect(errors(hiding(['cost', 'cost']))).toMatchObject([{ field: 'spec.views.staff.hide[1]' }]); expect(errors(hiding(['cost', 'cost']))).toHaveLength(1); });
 test('Second settings document', () => {
- const result = checkFiles({ 'a.yaml': [settings('settings')], 'b.yaml': [hiding(['vendor'], 'company')] });
+ const result = checkFiles({ 'a.yaml': [settings('settings')], 'b.yaml': [settings('company', { map: { backdrop: 'london' } })] });
  expect(result.problems).toHaveLength(1); expect(result.problems[0]).toMatchObject({ path: 'b.yaml', severity: 'error' }); expect(result.problems[0]!.message).toContain('a.yaml');
  expect(result.served.settings.map(s => s.metadata.name)[0]).toBe('settings');
 });
@@ -82,21 +89,18 @@ test('Logo not supported', () => {
 });
 const sites = (value: unknown) => settings('settings', { sites: value });
 const settingsText = (sitesText: string) => `apiVersion: stackledger/v1alpha1\nkind: Settings\nmetadata:\n  name: settings\nspec:\n${sitesText}`;
-test('Personal mode', () => {
+// catalogue, Deprecated site settings: a valid list is ignored by the build and warned about.
+test('Personal list', () => {
  const result = check(sites(['full']));
- expect(result.problems).toEqual([]);
- expect(resolveSites(result)).toEqual(['full']);
+ expect(result.problems).toMatchObject([{ field: 'spec.sites', severity: 'warning' }]);
+ expect(result.problems[0]!.message).toContain('one site at the root');
 });
-test('Corporate mode in any order', () => {
- for (const value of [['full', 'staff'], ['staff', 'full']]) {
-  const result = check(sites(value));
-  expect(result.problems).toEqual([]);
-  expect(resolveSites(result)).toEqual(['full', 'staff']);
- }
+test('Corporate list in any order', () => {
+ for (const value of [['full', 'staff'], ['staff', 'full']]) expect(check(sites(value)).problems).toMatchObject([{ field: 'spec.sites', severity: 'warning' }]);
 });
-test('Corporate mode by default', () => {
- expect(resolveSites(check(settings()))).toEqual(['full', 'staff']);
- expect(resolveSites(check(component()))).toEqual(['full', 'staff']);
+test('No sites setting, no warning', () => {
+ expect(check(settings()).problems).toEqual([]);
+ expect(check(component()).problems).toEqual([]);
 });
 test('Staff site alone', () => {
  const result = checkFiles({ 'stackledger.yaml': [settingsText('  sites: [staff]\n')] });
@@ -114,11 +118,6 @@ test('Repeated site', () => {
  const result = errors(sites(['full', 'full']));
  expect(result).toMatchObject([{ field: 'spec.sites[1]' }]);
  expect(result).toHaveLength(1);
-});
-test('Broken settings build both sites', () => {
- // A Settings document in error is not used, so the default applies: both sites (staff hides every licence field).
- expect(resolveSites(check(sites(['staff'])))).toEqual(['full', 'staff']);
- expect(resolveSites(check(settings('settings', { sites: ['full'], site: { logo: 'logo.png' } })))).toEqual(['full', 'staff']);
 });
 // catalogue spec, Skills settings.
 const skills = (value: unknown) => settings('settings', { skills: value });
@@ -146,8 +145,6 @@ test('Invalid backdrop falls back to neutral', () => {
   const out = join(folder(), 'site');
   const built = run(['build', f, '--out', out, '--date', '2027-06-01']);
   expect(built.status, built.stderr).toBe(0);
-  for (const view of ['full', 'staff']) {
-    const page = readFileSync(join(out, view, 'map', 'index.html'), 'utf8');
-    expect(page).toContain('<svg'); expect(page).not.toContain('OpenStreetMap');
-  }
+  const page = readFileSync(join(out, 'map', 'index.html'), 'utf8');
+  expect(page).toContain('<svg'); expect(page).not.toContain('OpenStreetMap');
 }, 120_000);

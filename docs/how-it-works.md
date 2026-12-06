@@ -36,14 +36,8 @@ flowchart TB
 4. **Pull requests never deploy.** They run the same checks and build, so a broken catalogue is caught before it reaches `main`.
 5. **Readers sign in first.** Cloudflare Access sits in front of every address of the Pages project ([hosting](hosting.md)). The site is static files only: it never reads GitHub, has no server code and makes no outside requests.
 
-## Personal or corporate
+## One private site
 
-| | Personal | Corporate (default) |
-| --- | --- | --- |
-| Who reads it | you alone | finance and the rest of the company |
-| `spec.sites` in `stackledger.yaml` | `[full]` | not set, or `[full, staff]` |
-| Sites | `full`, with costs | `full` for finance, `staff` without costs for everyone else |
-| Cloudflare Access | one application, only you | two: finance on `/full/*`, staff on the rest |
-| `/` leads to | `/full/` | `/staff/` |
+stackledger builds one site, at the root of the address, with everything in it: costs, renewals, payers and contract details ([ADR 13](adr/0013-one-private-site-at-the-root.md)). Whoever can open it sees all of it, so there is one Cloudflare Access application on the whole address, with a policy that lets in only the people who may see everything. `/` is the home page. Older `/full/...` addresses redirect to the same path at the root. The `staff` view that hid the costs is deprecated: it stays in the code, but nothing builds or serves it.
 
 The diagram is drawn by [`@brunosouzas/signwright`](https://www.npmjs.com/package/@brunosouzas/signwright) from the spec [`scripts/how-it-works.json`](../scripts/how-it-works.json), which follows the Mermaid block above, with its Source faces embedded as subsets (GitHub shows the file as an image, which never loads a page's fonts): after changing either, run `npm run build && node scripts/site-art.mjs`.

@@ -10,22 +10,22 @@ With Node.js 22.12 or later, `npx --yes @brunosouzas/stackledger@0.8.0 mcp /path
 npm ci
 npm run build
 node dist/cli.js mcp /path/to/catalogue
-node dist/cli.js mcp /path/to/catalogue --view staff
+node dist/cli.js mcp /path/to/catalogue --view staff   # deprecated
 ```
 
 `stackledger mcp <folder> [--view full|staff]`:
 
 - The folder is required, because MCP clients often start servers in `/` or the home folder. It is resolved to an absolute path at start.
-- `--view` is `full` (the default) or `staff`.
+- `--view` is `full` (the default) or `staff`. The `staff` view is **deprecated** ([ADR 13](adr/0013-one-private-site-at-the-root.md)): the site shows everything now and nothing builds a staff view, so choosing it prints one extra line on stderr saying so. It still works, and will be removed in a later release.
 - `--help` anywhere prints usage and exits 0. A missing folder argument, an unknown option, another view, two folders, or a folder that does not exist, is not a folder or cannot be read prints the reason and usage on stderr, nothing on stdout, and exits 2 before serving.
 - The server stops with exit 0 when the client closes its input.
-- stdout carries only protocol messages. stderr gets one line at start (folder, view, number of tools) and one line per failed tool call (tool and reason). Logs never contain catalogue values.
+- stdout carries only protocol messages. stderr gets one line at start (folder, view, number of tools; a deprecation line after it with `--view staff`) and one line per failed tool call (tool and reason). Logs never contain catalogue values.
 
 Every tool call reads and checks the folder again, so an agent that edits a YAML file sees its edit on the next call. The server keeps no state and no cache.
 
 ## Views
 
-The two views are those of [ADR 7](adr/0007-two-views-built-as-separate-sites.md):
+The two views come from [ADR 7](adr/0007-two-views-built-as-separate-sites.md), which [ADR 13](adr/0013-one-private-site-at-the-root.md) supersedes for the site: `full` is the view to use, and `staff` is kept only for old setups and is deprecated.
 
 | View | Shows | Tools |
 |---|---|---|
@@ -64,7 +64,7 @@ A failed call returns a tool error: a result marked `isError` with one text givi
 
 ## Client configuration
 
-Use absolute paths: the client may start the server from any folder. Replace `/path/to/stackledger` with your clone and `/path/to/catalogue` with your catalogue folder. Add `--view staff` to serve the staff view, for example on a machine you hand to a colleague who should not see costs.
+Use absolute paths: the client may start the server from any folder. Replace `/path/to/stackledger` with your clone and `/path/to/catalogue` with your catalogue folder. The deprecated `--view staff` serves the staff view; do not rely on it.
 
 ### Claude Code
 

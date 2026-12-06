@@ -8,7 +8,7 @@ import type { JSONRPCMessage } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { validateFolder, type Summary } from './validate.js';
 import type { Problem } from './source.js';
-import { applyView, resolveHidden, type ViewName } from './views.js';
+import { applyView, resolveHidden, STAFF_DEPRECATED, type ViewName } from './views.js';
 import { buildGraph, findItems, gaps, impact, isDate, itemDetail, localDate, lookup, renewals, addDays, type Graph, type ItemKind } from './graph.js';
 const version = '0.1.0';
 const kinds: readonly ItemKind[] = ['component', 'licence', 'resource', 'line'];
@@ -139,4 +139,5 @@ export async function serve(folder: string, view: ViewName): Promise<void> {
   logToolErrors(transport);
   // When the client closes stdin, nothing keeps the event loop alive: pending calls finish and the process exits with 0.
   process.stderr.write(`stackledger mcp: serving ${oneLine(folder)} in the ${view} view with ${offered.length} tools\n`);
+  if (view === 'staff') process.stderr.write(STAFF_DEPRECATED('mcp'));
 }

@@ -1,13 +1,13 @@
 /** Local host for the browser test (test/browser/site.spec.ts): builds examples/northwind with the
- * built CLI into a new temporary folder, then serves its `full/` and `staff/` sites under /full/ and
- * /staff/ of one origin, as a host behind the proxy would. The example is built with its skill set,
+ * built CLI into a new temporary folder, then serves its one site at the root of the origin, as a host
+ * behind the proxy would. The example is built with its skill set,
  * examples/northwind-skills (skills-site). A second, small catalogue (a zone named `Team tools`, a skill
- * set with one line, no zones and no rules, `spec.map.backdrop: london`, a 60-character title) is built too, its full site served under /extra/ and its staff site under /extra-staff/.
+ * set with one line, no zones and no rules, `spec.map.backdrop: london`, a 60-character title) is built too, its site served under /extra/.
  *
  * Run through `npm run test:browser` (Playwright starts it as its webServer); needs `npm run build`
  * first. Port: STACKLEDGER_BROWSER_PORT, default 4410. Like the hosts in docs/site.md it redirects a
  * folder path without a trailing slash to the path with one, serves index.html for folders, sends the
- * headers of `_headers`, and answers 404 for anything else (including the output folder's root).
+ * headers of `_headers`, and answers 404 for anything else.
  * The temporary folder is removed when the process ends.
  */
 import { execFileSync } from 'node:child_process';
@@ -72,12 +72,11 @@ function isFolder(path) {
 const server = createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   const path = decodeURIComponent(url.pathname);
-  const site = /^\/(full|staff|extra-staff|extra)(\/|$)/.exec(path)?.[1];
-  // /extra/ and /extra-staff/ are the small catalogue's full and staff sites.
-  const small = { extra: 'full', 'extra-staff': 'staff' }[site];
-  const top = small ? join(extra, 'out', small) : join(out, site ?? '');
-  const file = small ? normalize(join(top, path.slice(site.length + 1))) : normalize(join(out, path));
-  if (!site || !file.startsWith(top) || file.includes(`${sep}.`)) {
+  // /extra/ is the small catalogue's site; everything else is the example's, at the root.
+  const small = /^\/extra(\/|$)/.test(path);
+  const top = small ? join(extra, 'out') : out;
+  const file = normalize(join(top, small ? path.slice('/extra'.length) : path));
+  if (!file.startsWith(top) || file.includes(`${sep}.`)) {
     response.writeHead(404).end('Not found');
     return;
   }
@@ -102,4 +101,4 @@ const stop = () => {
 };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
-server.listen(port, '127.0.0.1', () => console.log(`Serving ${out} at http://127.0.0.1:${port}/full/ and /staff/`));
+server.listen(port, '127.0.0.1', () => console.log(`Serving ${out} at http://127.0.0.1:${port}/`));

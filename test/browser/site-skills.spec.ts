@@ -1,6 +1,6 @@
 /** Browser checks of the Skills section (skills-site spec) and of the zone filter with a multi-word
  * software zone (catalogue-site, Map interaction). Sites are built by test/browser/serve.mjs: the
- * example with examples/northwind-skills under /full/ and /staff/, and a small catalogue under /extra/
+ * example with examples/northwind-skills at the root, and a small catalogue under /extra/
  * (a zone named `Team tools`, one skill line, no playbook zones, no rules). Run npm run test:browser.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -22,18 +22,16 @@ test('Pages work under the policy', async ({ page }) => {
   page.on('console', message => { if (message.type() === 'error') problems.push(message.text()); });
   page.on('pageerror', error => problems.push(error.message));
   page.on('response', response => { if (response.status() >= 400) problems.push(`HTTP ${response.status()} ${response.url()}`); });
-  for (const site of ['full', 'staff']) {
-    for (const path of ['skills/', 'skill-map/', 'rules/', 'skills/writer/', 'playbooks/publishing/', 'agents/reviewer/']) {
-      await page.goto(`/${site}/${path}`);
-      await page.waitForLoadState('networkidle');
-      expect(await page.evaluate(() => window.cspViolations), path).toEqual([]);
-    }
+  for (const path of ['skills/', 'skill-map/', 'rules/', 'skills/writer/', 'playbooks/publishing/', 'agents/reviewer/']) {
+    await page.goto(`/${path}`);
+    await page.waitForLoadState('networkidle');
+    expect(await page.evaluate(() => window.cspViolations), path).toEqual([]);
   }
   expect(problems).toEqual([]);
 });
 
 test.describe('Skills list', () => {
-  test.beforeEach(async ({ page }) => { await page.goto('/full/skills/'); });
+  test.beforeEach(async ({ page }) => { await page.goto('/skills/'); });
   test('Search', async ({ page }) => {
     await page.locator('[data-search]').fill('REVIEW');
     const rows = visibleRows(page);
@@ -52,15 +50,15 @@ test.describe('Skills list', () => {
 });
 
 test.describe('Skills map page', () => {
-  test.beforeEach(async ({ page }) => { await page.goto('/full/skill-map/'); });
+  test.beforeEach(async ({ page }) => { await page.goto('/skill-map/'); });
   const svg = (page: Page) => page.locator('.map-canvas.themed-light svg');
   test('Station link', async ({ page }) => {
     await svg(page).locator('g[data-ref="skill:writer"]').click();
-    await expect(page).toHaveURL(/\/full\/skills\/writer\/$/);
+    await expect(page).toHaveURL(/\/skills\/writer\/$/);
     await page.goBack();
     await svg(page).locator('g[data-ref="skill:writer"]').focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/full\/skills\/writer\/$/);
+    await expect(page).toHaveURL(/\/skills\/writer\/$/);
   });
   test('Highlight a skill line', async ({ page }) => {
     const chip = page.locator('[data-map-lines] button[data-line="line:publish"]');
@@ -87,19 +85,19 @@ test.describe('Skills map page', () => {
 });
 
 test('Box link', async ({ page }) => {
-  await page.goto('/full/skills/writer/');
+  await page.goto('/skills/writer/');
   const box = page.locator('[data-diagram] .themed-light svg g[data-ref="playbook:publishing"]');
   await box.click();
-  await expect(page).toHaveURL(/\/full\/playbooks\/publishing\/$/);
+  await expect(page).toHaveURL(/\/playbooks\/publishing\/$/);
   await page.goBack();
   await box.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/full\/playbooks\/publishing\/$/);
+  await expect(page).toHaveURL(/\/playbooks\/publishing\/$/);
 });
 
 test.describe('Rules index', () => {
   test('Search rules', async ({ page }) => {
-    await page.goto('/full/rules/');
+    await page.goto('/rules/');
     await page.locator('[data-search]').fill('voi-01');
     await expect(visibleRows(page)).toHaveCount(1);
     expect((await visibleRows(page).innerText()).toLowerCase()).toContain('voi-01');
@@ -121,13 +119,13 @@ test('Zone with a space in its name', async ({ page }) => {
 test.describe('Without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('Without JavaScript', async ({ page }) => {
-    await page.goto('/staff/skills/');
+    await page.goto('/skills/');
     const rows = page.locator('[data-software] tbody tr');
     await expect(visibleRows(page)).toHaveCount(await rows.count());
     await expect(page.locator('[data-list-tools]')).toBeHidden();
   });
   test('Map without JavaScript', async ({ page }) => {
-    await page.goto('/staff/skill-map/');
+    await page.goto('/skill-map/');
     await expect(page.locator('.map-canvas.themed-light svg')).toBeVisible();
     await expect(page.locator('[data-map-tools]')).toBeHidden();
     // Whole, at the size "Skills map shown size" gives (the example map fits the 1360-pixel window).
@@ -136,7 +134,7 @@ test.describe('Without JavaScript', () => {
   });
   test('Skills shown size without JavaScript', async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 900 });
-    await page.goto('/full/skill-map/');
+    await page.goto('/skill-map/');
     await expect(page.locator('.map-canvas.themed-light svg')).toBeVisible();
     const size = await mapSize(page);
     expect(Math.abs(size.width - size.viewBoxWidth)).toBeLessThanOrEqual(1);
@@ -147,7 +145,7 @@ test.describe('Without JavaScript', () => {
 test.describe('Skills map shown size', () => {
   test('Skills map not enlarged', async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 900 });
-    await page.goto('/full/skill-map/');
+    await page.goto('/skill-map/');
     const size = await mapSize(page);
     expect(Math.abs(size.width - size.viewBoxWidth)).toBeLessThanOrEqual(1);
     expect(Math.abs(size.frameContentWidth - size.width)).toBeLessThanOrEqual(1);
@@ -155,9 +153,9 @@ test.describe('Skills map shown size', () => {
   });
   test('Same ink as the software map', async ({ page }) => {
     await page.setViewportSize({ width: 1360, height: 900 });
-    await page.goto('/full/map/');
+    await page.goto('/map/');
     const software = await mapSize(page);
-    await page.goto('/full/skill-map/');
+    await page.goto('/skill-map/');
     const skills = await mapSize(page);
     const softwareScale = software.width / software.viewBoxWidth;
     const skillsScale = skills.width / skills.viewBoxWidth;
@@ -167,7 +165,7 @@ test.describe('Skills map shown size', () => {
   });
   test('Skills map just wider than the room', async ({ page }) => {
     await page.setViewportSize({ width: 677, height: 900 });
-    await page.goto('/full/skill-map/');
+    await page.goto('/skill-map/');
     const size = await mapSize(page);
     expect(size.frameContentWidth).toBeLessThan(size.viewBoxWidth);
     expect(Math.abs(size.width - size.frameContentWidth)).toBeLessThanOrEqual(1);
@@ -175,13 +173,13 @@ test.describe('Skills map shown size', () => {
   });
   test('Skills map on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
-    await page.goto('/full/skill-map/');
+    await page.goto('/skill-map/');
     const size = await mapSize(page);
     expect(Math.abs(size.width - size.frameContentWidth)).toBeLessThanOrEqual(1);
     expect(size.pageScrolls).toBe(false);
   });
   test('Skills zoom keeps the shown size', async ({ page }) => {
-    await page.goto('/full/skill-map/');
+    await page.goto('/skill-map/');
     const before = await mapSize(page);
     await page.getByRole('button', { name: 'Zoom in' }).click();
     await page.getByRole('button', { name: 'Zoom in' }).click();

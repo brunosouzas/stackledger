@@ -46,7 +46,7 @@ What it does:
 - **A software list with one page per item.** Owner, lifecycle, licence, the journeys it serves, a diagram of what it depends on and what depends on it, and what breaks if you remove it.
 - **Licence reports.** Renewals, cost per month and year for each currency by owner, payer and zone, and items nobody owns, with a calendar file of renewal dates.
 - **Drift on a Mac.** What is installed but not declared, and what is declared but missing.
-- **Two views.** A `full` view for owners and finance, and a `staff` view without costs or renewal dates.
+- **One private site.** Everything in the catalogue on one site behind sign-in, for the people who may see all of it, costs and renewal dates included. (The `staff` view that hid them is deprecated.)
 - **An MCP server**, so your AI agent can query and check the catalogue.
 - **Your agent skills on the same site.** Skills, playbooks and agents with their declared relations, rules and a skills metro map whose zones are your playbooks.
 
@@ -67,17 +67,17 @@ The diagram as Mermaid, and the personal and corporate modes: [docs/how-it-works
 
 The context, the main flows and the module map are in [the architecture](docs/architecture.md).
 
-[How it works, end to end](docs/how-it-works.md) draws the publication path (a push to `main` of the private catalogue repository, GitHub Actions, Cloudflare Pages behind Cloudflare Access) and explains the personal (one site, one reader) and corporate (two sites) modes.
+[How it works, end to end](docs/how-it-works.md) draws the publication path (a push to `main` of the private catalogue repository, GitHub Actions, Cloudflare Pages behind Cloudflare Access) and explains the one private site.
 
 ## Security
 
 A software catalogue maps its owner's attack surface: which VPN, which secret store, which versions. stackledger is designed around that:
 
 - **No sign-in code in the tool.** The site sits behind an identity-aware proxy that uses your existing accounts (Google Workspace, Microsoft 365). [ADR 6](docs/adr/0006-authentication-at-an-identity-aware-proxy.md)
-- **Two views, built as two sites (today).** The `staff` site does not contain costs, renewal dates, payers, seats, password-manager references or notes at all, so nothing leaks through the browser. You choose the hidden fields. Planned: one private site at the root where whoever has access sees everything, licences included, and the `staff` view becomes deprecated and unreachable; this supersedes [ADR 7](docs/adr/0007-two-views-built-as-separate-sites.md) with [ADR 13](docs/adr/0013-one-private-site-at-the-root.md), change `single-site` in the [roadmap](docs/roadmap.md#v21-one-site-marketplaces-journeys-and-named-maps).
+- **One private site.** The site shows everything, licences and costs included, so it is served only behind sign-in, with one access rule on the whole address for the people who may see it all ([ADR 13](docs/adr/0013-one-private-site-at-the-root.md), which supersedes [ADR 7](docs/adr/0007-two-views-built-as-separate-sites.md)). The `staff` view, which hid the costs, stays in the code but is deprecated: nothing builds or serves it. Older `/full/...` addresses redirect to the root.
 - **No secrets in the catalogue.** `validate` rejects fields named like secrets, private keys and card numbers, and never repeats the value in its message.
 - **Nothing leaves your machine.** No telemetry, no analytics, no third-party scripts; discovery only reads and never uses `sudo`.
-- **Read access to the catalogue repository equals the `full` view.** Give everyone else the website.
+- **Read access to the catalogue repository equals the site.** Everyone who may open the site sees all of the catalogue.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
@@ -106,7 +106,7 @@ npm ci
 npm run build
 node dist/cli.js validate /path/to/catalogue
 node dist/cli.js validate /path/to/catalogue --json
-node dist/cli.js mcp /path/to/catalogue --view staff
+node dist/cli.js mcp /path/to/catalogue
 node dist/cli.js map examples/northwind --date 2027-06-01 > map.svg
 node dist/cli.js build examples/northwind --out ./public --date 2027-06-01
 node dist/cli.js build examples/northwind --out ./public --date 2027-06-01 --skills examples/northwind-skills
@@ -122,7 +122,7 @@ cd /path/to/skills && node /path/to/stackledger/dist/cli.js skills map . --out d
 | `stackledger validate [folder]` | Checks a catalogue and reports each problem with file, line and field. Exit 0: no errors (warnings allowed); 1: catalogue errors; 2: usage or folder problem | Available (npm 0.8.0, source) |
 | `stackledger mcp <folder> [--view full\|staff]` | Serves the catalogue read-only to AI agents over MCP on stdio; see [docs/mcp.md](docs/mcp.md). Exit 2: usage or folder problem | Available (npm 0.8.0, source) |
 | `stackledger map <folder> [--view full\|staff] [--theme light\|dark] [--backdrop neutral\|london] [--date YYYY-MM-DD]` | Draws a self-contained SVG on stdout; diagnostics and suggestions on stderr. Exit 0 even with catalogue errors; 2 for usage/folder problems. See [docs/map.md](docs/map.md) | Available (npm 0.8.0, source) |
-| `stackledger build <folder> --out <dir> [--date YYYY-MM-DD] [--skills <folder>]...` | Builds the `full` and `staff` static sites into `<dir>/full/` and `<dir>/staff/` (only `full` in the personal mode), with `_headers`, `robots.txt` and `_redirects`, replacing an earlier build atomically; with a skill set, both sites get the Skills section ([Skills on the site](#skills-on-the-site)); report on stderr. Exit 0 even with catalogue or skill-set errors; 1: internal failure, a broken `Settings` that sets `spec.skills`, a skills folder with nothing in it or two items with one page name (the earlier build is left as it was); 2: usage or folder problem. See [docs/site.md](docs/site.md) | Available (npm 0.8.0, source) |
+| `stackledger build <folder> --out <dir> [--date YYYY-MM-DD] [--skills <folder>]...` | Builds one static site at the root of `<dir>`, with `renewals.ics`, `_headers`, `robots.txt` and `_redirects` (which sends the old `/full/...` addresses to the root), replacing an earlier build atomically; with a skill set, the site gets the Skills section ([Skills on the site](#skills-on-the-site)); report on stderr. Exit 0 even with catalogue or skill-set errors; 1: internal failure, a broken `Settings` that sets `spec.skills`, a skills folder with nothing in it or two items with one page name (the earlier build is left as it was); 2: usage or folder problem. See [docs/site.md](docs/site.md) | Available (npm 0.8.0, source) |
 | `stackledger report <folder> [--date YYYY-MM-DD] [--days N] [--format text\|json\|csv\|ics]` | Prints the licence report of the `full` view on stdout: renewals in the next `--days` (default 90), recurring cost per currency by owner, payer and zone, one-off and planned costs, incomplete licences; or the renewal calendar. Exit 0 even with catalogue errors; 1: the report could not be computed or written; 2: usage or folder problem. See [docs/reports.md](docs/reports.md) | Available (npm 0.8.0, source) |
 | `stackledger discover` | Reads what this Mac has installed (Homebrew, App Store, applications, launchd and the helpers apps declare, mise, npm, pipx), with every program in the macOS sandbox, and writes `~/.stackledger/<machine>/snapshot.json`; one summary line per source on stdout. Exit 0 also with skipped sources; 1: not macOS, no sandbox or the file could not be written safely; 2: usage problem. See [docs/discovery.md](docs/discovery.md) | Available (npm 0.8.0, source) |
 | `stackledger drift <folder> [--snapshot <file>] [--format text\|json] [--scaffold <dir>]` | Compares the snapshot with the catalogue through `stackledger/<source>` annotations: what is not declared (with the annotation to add), what is missing, what could not be checked, and `dependsOn` relations to confirm; `--scaffold` writes draft component files into a new folder outside the catalogue. Exit 0 even with catalogue errors; 1: internal or write failure; 2: usage, folder or snapshot problem. See [docs/discovery.md](docs/discovery.md) | Available (npm 0.8.0, source) |
@@ -133,7 +133,7 @@ cd /path/to/skills && node /path/to/stackledger/dist/cli.js skills map . --out d
 
 ## The website
 
-`stackledger build` makes two static sites from one catalogue: `full` for owners and finance, `staff` for everyone else, without costs, renewal dates, payers, seats, password-manager references or notes. Each has a **Software** division (the map at `/map/`, list, journeys and, in `full`, reports) and, when given a skill set, a **Skills** division. The site title (`stackledger` unless `spec.site.title` sets one) opens a **home page** at `/` with a card per division and, if you list them in `spec.site.home.links`, your own links. Serve them behind an identity-aware proxy, publishing only `full/`, `staff/`, `_headers`, `robots.txt` and `_redirects`; with `spec.sites: [full]` (the personal mode) only `full` is built; `spec.map.backdrop: london` (from 0.6.0) draws the software map over central London from OpenStreetMap data, with the credit in the map and under it on the map page ([the map](docs/map.md#backdrop)). [docs/site.md](docs/site.md) explains the pages, the hosting and the security rules. Screenshots from the fictitious [Northwind catalogue](examples/northwind/), dated 2027-06-01:
+`stackledger build` makes one static site from one catalogue, with every field: costs, renewal dates, payers, seats, password-manager references and notes. It has a **Software** division (the map at `/map/`, list, journeys and reports) and, when given a skill set, a **Skills** division. The site title (`stackledger` unless `spec.site.title` sets one) opens a **home page** at `/` with a card per division and, if you list them in `spec.site.home.links`, your own links. Serve it only behind sign-in, for people who may see all of it, publishing every file of the output folder except its `.stackledger-build` marker; `spec.map.backdrop: london` (from 0.6.0) draws the software map over central London from OpenStreetMap data, with the credit in the map and under it on the map page ([the map](docs/map.md#backdrop)). [docs/site.md](docs/site.md) explains the pages, the hosting and the security rules. Screenshots from the fictitious [Northwind catalogue](examples/northwind/), dated 2027-06-01:
 
 | | |
 |---|---|
@@ -143,16 +143,16 @@ cd /path/to/skills && node /path/to/stackledger/dist/cli.js skills map . --out d
 | **Dark theme**, remembered across pages | |
 | ![Software list with search and filters](docs/images/site-software.png) | ![Component page for GitHub with its licence and neighbourhood diagram](docs/images/site-component.png) |
 | **Software**: every component and licence, with search and filters | **Component**: licence, journeys, what it depends on and what depends on it, removal impact |
-| ![Licence page in the full site with cost and renewal](docs/images/site-licence-full.png) | ![The same licence page in the staff site without cost or renewal](docs/images/site-licence-staff.png) |
-| **Licence, `full` site** | **The same licence, `staff` site**: the hidden fields are not in the files at all |
+| ![Licence page with cost and renewal](docs/images/site-licence-full.png) | |
+| **Licence**: cost, renewal, payer and seats | |
 | ![Journeys list with each line's badge and stop count](docs/images/site-journeys.png) | ![Journey page with its stops on a strip and the interchanges](docs/images/site-journey.png) |
 | **Journeys** | **Journey**: stops in order, with the other lines at each interchange |
 | ![Reports page with the recurring cost per currency and the renewals](docs/images/site-reports.png) | |
-| **Reports**, `full` site only: renewals, cost per month and year per currency and group, and the calendar file | |
+| **Reports**: renewals, cost per month and year per currency and group, and the calendar file | |
 
 ## Skills on the site
 
-Give `stackledger build` a skill set and both sites get a **Skills** division next to **Software**: a list of every skill, playbook and agent, a skills metro map, one page per item with a diagram of its declared relations, and an index of every rule. The pages are the same in the `full` and `staff` sites: nothing about a skill is hidden from staff.
+Give `stackledger build` a skill set and the site gets a **Skills** division next to **Software**: a list of every skill, playbook and agent, a skills metro map, one page per item with a diagram of its declared relations, and an index of every rule.
 
 There are two ways to say where the skills are, and **the option always wins**:
 

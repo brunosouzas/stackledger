@@ -54,6 +54,22 @@ export function sortProblems(problems: Problem[]): Problem[] {
   return problems.sort((a, b) => compareText(a.path, b.path) || a.line - b.line || a.column - b.column
     || compareText(a.field ?? '', b.field ?? '') || (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1) || compareText(a.message, b.message));
 }
+/** Warnings for settings the one-site build no longer uses (ADR 13): `spec.sites` is ignored and
+ * `spec.views.staff.hide` no longer hides anything on the site. A key with an error of its own gets
+ * the error only. */
+function deprecatedSettings(source: Source, fieldProblems: readonly Problem[]): Problem[] {
+  const spec = object(source.value.spec);
+  const broken = (key: string) => fieldProblems.some(p => p.field === key || p.field?.startsWith(`${key}[`) || p.field?.startsWith(`${key}.`));
+  const warnings: Problem[] = [];
+  if (Object.hasOwn(spec, 'sites') && !broken('spec.sites')) {
+    warnings.push(problem(source, ['spec', 'sites'], 'Ignored: stackledger build writes one site at the root, so spec.sites has no effect; remove it', 'warning'));
+  }
+  const hide = Object.hasOwn(object(object(spec.views).staff), 'hide');
+  if (hide && !broken('spec.views.staff.hide')) {
+    warnings.push(problem(source, ['spec', 'views', 'staff', 'hide'], 'Deprecated: the site shows every licence field, so this list hides nothing on it; only the deprecated staff view of stackledger mcp and map reads it', 'warning'));
+  }
+  return warnings;
+}
 export function validateLoaded(loaded: Loaded): Catalogue {
   const problems = [...loaded.problems];
   const identities: Identified[] = [];
@@ -101,6 +117,8 @@ export function validateLoaded(loaded: Loaded): Catalogue {
         }
       }
     }
+    // Deprecated settings (catalogue: Deprecated site settings, Deprecated staff hide list): a warning, never a silent change.
+    if (kind === 'Settings') problems.push(...deprecatedSettings(source, fieldProblems));
     if (fieldProblems.length || !parsed.success) { problems.push(...fieldProblems); return; }
     entities.push(parsed.data);
     const secrets = scanSecrets(source);

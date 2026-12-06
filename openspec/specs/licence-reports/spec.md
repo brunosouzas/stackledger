@@ -5,17 +5,6 @@ Defines the licence report stackledger computes from the `full` view and a date:
 
 ## Requirements
 
-### Requirement: Source and date
-The report SHALL be computed from the `full` view only, for a report date and a renewal window of `days` days (default 90). In the `full` site the report date is the same resolved date as the map (`build --date`, or the local date captured once) and the window is 90 days. Nothing of the report SHALL be computed for, or reach any file of, the `staff` site.
-
-#### Scenario: Not in staff
-- **WHEN** both sites are built
-- **THEN** the `staff` site has no `/reports/` page, no `renewals.ics` and no link to either
-
-#### Scenario: Site report date
-- **WHEN** the sites are built with `--date 2027-06-01`
-- **THEN** the Reports page and the calendar use `2027-06-01` as the report date
-
 ### Requirement: Renewals
 Among licences with status `active` or `to-confirm`, of any cycle, the report SHALL list those renewing from the report date to the date plus `days`, both included; those renewing before the report date (overdue); and those whose `renewsOn` is `unknown`. Entries are sorted by date, then reference, as the MCP `renewals` tool does.
 
@@ -151,8 +140,19 @@ Each event's `UID` SHALL be derived from the catalogue's calendar namespace (the
 - **THEN** their events have different UIDs
 
 ### Requirement: Reports page
-The `full` site SHALL have a Reports page at `/reports/` with the renewals, overdue and unknown dates; the recurring totals per currency with their incomplete counts; the three groupings; the one-off and planned lists; the incomplete licences; and a link to `renewals.ics`. Each licence links to its page.
+The site SHALL have a Reports page at `/reports/` with the renewals, overdue and unknown dates; the recurring totals per currency with their incomplete counts; the three groupings; the one-off and planned lists; the incomplete licences; and a link to `renewals.ics`. Each licence links to its page.
 
 #### Scenario: Page content
-- **WHEN** the `full` site of the example is built
+- **WHEN** the site of the example is built
 - **THEN** `/reports/` shows the GBP totals per month and per year and links `renewals.ics`
+
+### Requirement: Report source and date
+The report SHALL be computed from the `full` view only, for a report date and a renewal window of `days` days (default 90). In the site the report date is the same resolved date as the map (`build --date`, or the local date captured once) and the window is 90 days.
+
+#### Scenario: Reports at the root
+- **WHEN** the site is built
+- **THEN** it has `/reports/` and `/renewals.ics`, and the site's sub-navigation links the Reports page
+
+#### Scenario: Site report date
+- **WHEN** the site is built with `--date 2027-06-01`
+- **THEN** the Reports page and the calendar use `2027-06-01` as the report date

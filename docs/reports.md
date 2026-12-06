@@ -1,12 +1,12 @@
 # Licence reports
 
-stackledger adds up what the catalogue's licences cost and when they renew. The same report appears in three places, all from the `full` view only ([ADR 7](adr/0007-two-views-built-as-separate-sites.md)):
+stackledger adds up what the catalogue's licences cost and when they renew. The same report appears in three places, all from the `full` view ([ADR 13](adr/0013-one-private-site-at-the-root.md): the site shows everything):
 
-- the **Reports** page of the `full` site (`/reports/`), with a link to the calendar file `renewals.ics`, both written by `stackledger build` ([docs/site.md](site.md));
+- the **Reports** page of the site (`/reports/`), with a link to the calendar file `renewals.ics`, both written by `stackledger build` ([docs/site.md](site.md));
 - `stackledger report`, which prints it as text, JSON, CSV or an iCalendar file;
 - the calendar file itself, for import into a calendar program.
 
-The `staff` site has no Reports page, no calendar file and no link to either.
+The deprecated `staff` view has no licence costs or dates, so it has no report.
 
 ## What is counted
 
@@ -115,7 +115,7 @@ ref,title,vendor,status,cycle,cost,currency,monthly,yearly,renewsOn,owner,paidBy
 
 ## The calendar file
 
-`renewals.ics` (in the `full` site) and `stackledger report --format ics` are the same iCalendar file ([RFC 5545](https://www.rfc-editor.org/rfc/rfc5545)) for the report's renewals:
+`renewals.ics` (in the site) and `stackledger report --format ics` are the same iCalendar file ([RFC 5545](https://www.rfc-editor.org/rfc/rfc5545)) for the report's renewals:
 
 - One all-day event per licence renewing in the window (overdue licences and dates outside the window are not in it): it starts on the renewal date and ends the next day.
 - Summary `Renewal: <title>`; description with the vendor, the cost and currency, and the cycle.
@@ -129,7 +129,7 @@ ref,title,vendor,status,cycle,cost,currency,monthly,yearly,renewsOn,owner,paidBy
 
 **Event stamp.** `DTSTAMP` is the report date at midnight UTC, and the file has no `METHOD`, so RFC 5545 reads `DTSTAMP` as the time the information was last revised. This keeps the file reproducible: the same catalogue and date give the same bytes. The trade-off: after editing a licence, a file exported again with the same `--date` has the same `DTSTAMP`. Calendar programs that import a file replace events by `UID`; one that relies on `DTSTAMP` to accept an update needs a new `--date`.
 
-**Download, not subscription.** The file is meant to be downloaded and imported. A calendar subscription will not work for the copy in the `full` site: calendar services such as Google Calendar and Outlook fetch a feed from their own servers, without the reader's sign-in, and the identity-aware proxy in front of the site refuses them. Do not publish the file outside the proxy to make it subscribable: it holds costs and vendors. A pipeline that must publish it elsewhere should put it behind its own access control.
+**Download, not subscription.** The file is meant to be downloaded and imported. A calendar subscription will not work for the copy in the site: calendar services such as Google Calendar and Outlook fetch a feed from their own servers, without the reader's sign-in, and the identity-aware proxy in front of the site refuses them. Do not publish the file outside the proxy to make it subscribable: it holds costs and vendors. A pipeline that must publish it elsewhere should put it behind its own access control.
 
 ## Example
 
