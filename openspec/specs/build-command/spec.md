@@ -280,3 +280,10 @@ Every entry of a marked output folder other than the marker and the staging fold
 #### Scenario: No rule for the staff site
 - **WHEN** `_redirects` is read
 - **THEN** no line starts with `/staff` and none starts with `/ `
+
+### Requirement: Plugin agents folders in the output check
+The output folder SHALL also be refused, with exit 2 and no change, when it is or is inside the folder an agent file was read from (the folder it was found in, not that of a link's target), a plugin's `agents/` included.
+
+#### Scenario: Output in a plugin's agents folder
+- **WHEN** `--skills` is a marketplace root and `--out` is `./plugins/review/agents/site`, where `plugins/review/agents/reviewer.md` was read
+- **THEN** the exit code is 2 and nothing is written

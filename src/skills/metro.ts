@@ -14,6 +14,7 @@ import { compareText } from '../identity.js';
 import type { MapLine, MapModel, MapStation, MapZone, Point } from '../map/model.js';
 import { splitReference, zoneMembers, type ItemKind } from './lines.js';
 import { pageFileName } from './mermaid.js';
+import { indexNames, resolveName } from './resolve.js';
 import type { SkillSet } from './source.js';
 
 /** Control characters (C0, DEL, C1) and format characters (zero-width, bidirectional, tag characters). */
@@ -36,10 +37,14 @@ export function buildSkillsMapModel(set: Pick<SkillSet, 'skills' | 'agents' | 'm
   const items = new Map<string, { kind: ItemKind; name: string; rules: number }>();
   for (const skill of set.skills) items.set(`${skill.kind}:${skill.name}`, { kind: skill.kind, name: skill.name, rules: skill.rules.length });
   for (const agent of set.agents) items.set(`agent:${agent.name}`, { kind: 'agent', name: agent.name, rules: 0 });
+  type Named = { name: string; plain?: string; plugin?: string; kind: ItemKind };
+  const skillIndex = indexNames<Named>(set.skills), agentIndex = indexNames<Named>(set.agents.map(agent => ({ ...agent, kind: 'agent' as const })));
   /** The station reference of a map-file key, or undefined when it names no item of its kind. */
   const resolve = (value: string): string | undefined => {
     const ref = splitReference(value);
-    const item = ref ? items.get(`${ref.kind}:${ref.name}`) : undefined;
+    // An ambiguous name was an error at its file and names no item here.
+    const hit = ref ? resolveName(ref.kind === 'agent' ? agentIndex : skillIndex, ref.name) : undefined;
+    const item = hit && 'item' in hit && hit.item.kind === ref!.kind ? items.get(`${ref!.kind}:${hit.item.name}`) : undefined;
     return item ? stationRef(item.kind, item.name) : undefined;
   };
   const lines: MapLine[] = [...set.map.lines].sort(compareLines).map(line => ({
@@ -58,7 +63,7 @@ export function buildSkillsMapModel(set: Pick<SkillSet, 'skills' | 'agents' | 'm
   for (const zone of set.map.layout?.spec.zones ?? []) {
     const members = zoneMembers(set, zone.name);
     if (!members.length) continue;
-    const key = pageFileName(zone.name);
+    const key = pageFileName(members[0]!.slice('playbook:'.length));
     if (zones.some(earlier => earlier.name === key)) continue;
     zones.push({ name: key, title: cleanText(zone.title) || cleanText(zone.name) || key, color: zone.color });
     for (const member of members) {

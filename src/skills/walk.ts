@@ -29,6 +29,8 @@ import { lstat, readdir, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { compareText } from '../identity.js';
 import { fileProblem, SKILLS_MAP_FILE, type Problem } from '../source.js';
+import { realpath } from 'node:fs/promises';
+import { checkPluginManifest, insideRoot, MARKETPLACE_FILE, MARKETPLACE_FOLDER, readMarketplace } from './marketplace.js';
 import { createMatcher, IGNORE_FILE, ignores, readIgnoreFile, type Matcher } from './ignore.js';
 
 /** How many folder levels below a given folder are looked at: `a/b/c/d/e/SKILL.md` is read, `a/b/c/d/e/f/SKILL.md` is not. */
@@ -60,6 +62,9 @@ export interface FoundSkill {
   relative: string;
   /** Whether the folder holds an entry named exactly `rules.md`. */
   hasRules: boolean;
+  /** The plugin and marketplace it was found in; absent in a loose folder. */
+  plugin?: string;
+  marketplace?: string;
 }
 export interface FoundAgent {
   type: 'agent';
@@ -70,6 +75,8 @@ export interface FoundAgent {
   given: string;
   /** Path of the agent file below its given folder, `/`-separated (`agents/<file>.md`). */
   relative: string;
+  plugin?: string;
+  marketplace?: string;
 }
 export type Found = FoundSkill | FoundAgent;
 export interface Walked {
@@ -80,9 +87,11 @@ export interface Walked {
   ignored: string[];
   /** Per given folder, in argument order: its display name, how many items were found in it, counting
    * those already found through an earlier folder, and how many entries its ignore file skipped. */
-  folders: { path: string; found: number; ignored: number }[];
+  folders: { path: string; found: number; ignored: number; explained: boolean }[];
   /** Absolute paths of the `.stackledgerignore` files read (a link included), in argument order. */
   ignoreFiles: string[];
+  /** Absolute paths of the marketplace manifests read, in argument order. */
+  marketplaceFiles: string[];
   /** The skills map files at the top of the given folders, each target once, in argument order. */
   mapFiles: { path: string; absolute: string }[];
 }
@@ -115,7 +124,7 @@ function hidden(name: string): boolean {
 export async function walkSkillFolders(folders: string[], options: WalkOptions = {}): Promise<Walked> {
   const cwd = options.cwd ?? process.cwd();
   const list = options.list ?? listFolder;
-  const walked: Walked = { items: [], problems: [], ignored: [], folders: [], ignoreFiles: [], mapFiles: [] };
+  const walked: Walked = { items: [], problems: [], ignored: [], folders: [], ignoreFiles: [], mapFiles: [], marketplaceFiles: [] };
   const seenMapFiles = new Set<string>();
   const seenItems = new Set<string>();
   const seenProblems = new Set<string>();
@@ -124,8 +133,13 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
   // The ignore file of the given folder being walked (none: nothing is skipped), and how many entries it skipped.
   let matcher: Matcher | undefined;
   let skipped = 0;
+  // Whether the marketplace being walked gave an error: a folder with nothing found is then already explained.
+  let explained = false;
   // The absolute path of the given folder being walked, recorded on each item it gives.
   let given = '';
+  // The plugin being walked, recorded on each item it gives, and the folder its agent files are in.
+  let owner: { plugin: string; marketplace: string } | undefined;
+  let agentsAt = AGENTS_FOLDER;
 
   function problemOnce(key: string, problem: Problem): void {
     if (seenProblems.has(key)) return;
@@ -150,11 +164,11 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
   }
   async function addSkill(absolute: string, folder: string, folderName: string, names: string[], relative: string): Promise<void> {
     const key = await itemKey(absolute, folder || '.');
-    if (key) addItem(`skill:${key}`, { type: 'skill', folder, folderName, absolute, given, relative, hasRules: names.includes(RULES_FILE) });
+    if (key) addItem(`skill:${key}`, { type: 'skill', folder, folderName, absolute, given, relative, hasRules: names.includes(RULES_FILE), ...(owner ? { plugin: owner.plugin, marketplace: owner.marketplace } : {}) });
   }
   async function addAgent(absolute: string, path: string, relative: string): Promise<void> {
     const key = await itemKey(absolute, path);
-    if (key) addItem(`agent:${key}`, { type: 'agent', path, absolute, given, relative });
+    if (key) addItem(`agent:${key}`, { type: 'agent', path, absolute, given, relative, ...(owner ? { plugin: owner.plugin, marketplace: owner.marketplace } : {}) });
   }
   async function holdsSkill(absolute: string, names: string[]): Promise<boolean> {
     return names.includes(SKILL_FILE) && await isRegularFile(join(absolute, SKILL_FILE));
@@ -171,7 +185,7 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
   /** Walk the entries of a listed folder that is not a skill folder, `depth` levels below the given folder. */
   async function walkEntries(absolute: string, relative: string, depth: number, names: string[], prefix: string): Promise<void> {
     if (depth >= MAX_DEPTH) return;
-    const agents = depth === 1 && relative === AGENTS_FOLDER;
+    const agents = depth === 1 && relative === agentsAt;
     for (const name of [...names].sort(compareText)) {
       // Hidden entries and dependencies are skipped before any other check, links included.
       if (hidden(name)) continue;
@@ -227,6 +241,47 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
     }
   }
 
+  /** Walk a marketplace root through the plugins its manifest lists: each plugin's `skills` and `agents`. */
+  async function walkMarketplace(root: string, prefix: string): Promise<void> {
+    const market = await readMarketplace(root, prefix);
+    let realRoot = root;
+    try { realRoot = await realpath(root); } catch { /* the root was listed a moment ago; keep its path */ }
+    walked.marketplaceFiles.push(join(root, MARKETPLACE_FOLDER, MARKETPLACE_FILE));
+    for (const problem of market.problems) { problemOnce(`market:${problem.path}:${problem.message}`, problem); if (problem.severity === 'error') explained = true; }
+    for (const plugin of market.plugins) {
+      const display = plugin.relative ? below(prefix, plugin.relative) : prefix || '.';
+      if (plugin.relative) {
+        const key = await itemKey(plugin.absolute, display);
+        if (!key) continue;
+        if (skip(`${plugin.relative}/`, key, display)) continue;
+      }
+      for (const problem of await checkPluginManifest(plugin, prefix)) problemOnce(`plugin:${problem.path}:${problem.message}`, problem);
+      owner = { plugin: plugin.name, marketplace: market.name ?? '' };
+      const before = found;
+      const inPlugin = (name: string) => plugin.relative ? `${plugin.relative}/${name}` : name;
+      for (const [folder, depth] of [['skills', 0], ['agents', 1]] as const) {
+        const absolute = join(plugin.absolute, folder);
+        let info;
+        try { info = await stat(absolute); } catch { continue; }
+        if (!info.isDirectory()) continue;
+        // A link to a folder must stay inside the marketplace, as a plugin's source must.
+        let real = absolute;
+        try { real = await realpath(absolute); } catch { continue; }
+        if (!insideRoot(realRoot, real)) {
+          problemOnce(`plugin-link:${absolute}`, fileProblem(below(prefix, inPlugin(folder)), `Plugin ${plugin.name} ${folder} folder leaves the marketplace; not read`, 'warning'));
+          continue;
+        }
+        const names = await listOrProblem(absolute, below(prefix, inPlugin(folder)), `plugin:${absolute}`, 'Folder cannot be read');
+        if (!names) continue;
+        agentsAt = inPlugin('agents');
+        await walkEntries(absolute, inPlugin(folder), depth, names, prefix);
+      }
+      agentsAt = AGENTS_FOLDER;
+      owner = undefined;
+      if (found === before) problemOnce(`plugin-empty:${plugin.absolute}`, fileProblem(display, `Plugin ${plugin.name} holds no skill and no agent`, 'warning'));
+    }
+  }
+
   for (const argument of folders.length ? folders : [undefined]) {
     const prefix = argument === undefined ? '' : trimSeparators(argument);
     // How the given folder itself is named in problems and failures.
@@ -240,7 +295,7 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
     if (!info.isDirectory()) throw new SkillsFolderError(`Skills path is not a folder: ${self}`);
     let names;
     try { names = await list(absolute); } catch { throw new SkillsFolderError(`Skills folder cannot be read: ${self}`); }
-    found = 0; skipped = 0; matcher = undefined; given = absolute;
+    found = 0; skipped = 0; explained = false; matcher = undefined; given = absolute;
     // A given folder that is a skill folder gives that one skill, and no agents; its ignore file has no effect.
     if (await holdsSkill(absolute, names)) await addSkill(absolute, prefix, basename(absolute), names, '');
     else {
@@ -258,9 +313,11 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
         try { key = identity(await stat(mapAbsolute, { bigint: true })); } catch { /* reported when read */ }
         if (!seenMapFiles.has(key)) { seenMapFiles.add(key); walked.mapFiles.push({ path: below(prefix, SKILLS_MAP_FILE), absolute: mapAbsolute }); }
       }
-      await walkEntries(absolute, '', 0, names, prefix);
+      // A folder with a marketplace manifest is read through its plugins only; any other folder is walked.
+      if (names.includes(MARKETPLACE_FOLDER) && await isRegularFile(join(absolute, MARKETPLACE_FOLDER, MARKETPLACE_FILE))) await walkMarketplace(absolute, prefix);
+      else await walkEntries(absolute, '', 0, names, prefix);
     }
-    walked.folders.push({ path: self, found, ignored: skipped });
+    walked.folders.push({ path: self, found, ignored: skipped, explained });
   }
   return walked;
 }

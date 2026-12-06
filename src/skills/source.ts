@@ -33,7 +33,8 @@ import { readBounded, secretProblems } from './read.js';
 import { AGENTS_KEY, SKILLS_KEY, at, checkAgentFields, checkNameAndDescription, checkSkillFields, readFrontmatter,
   relationNames, type Frontmatter, type SkillKind } from './frontmatter.js';
 import { parseRules, type Rule } from './rules.js';
-import { readSkillsMap, type ItemKind, type SkillsMap } from './lines.js';
+import { readSkillsMap, type SetItem, type SkillsMap } from './lines.js';
+import { ambiguousMessage, indexNames, resolveName } from './resolve.js';
 import { RULES_FILE, SKILL_FILE, walkSkillFolders, type FoundAgent, type FoundSkill, type WalkOptions } from './walk.js';
 
 /** A file an item was read from. */
@@ -46,7 +47,13 @@ export interface SourceFile {
   real: string;
 }
 export interface Skill {
+  /** The item's identity: `plugin:plain` for an item of a plugin, the plain name for a loose one. */
   name: string;
+  /** The `name` of the SKILL.md frontmatter. */
+  plain: string;
+  /** The plugin and marketplace it was found in; absent for a loose folder. */
+  plugin?: string;
+  marketplace?: string;
   kind: SkillKind;
   /** Display path of the SKILL.md. */
   path: string;
@@ -55,20 +62,24 @@ export interface Skill {
   given: string;
   /** Its SKILL.md, then the rules.md read for it. */
   files: SourceFile[];
-  /** Declared relations, in the order written, repeats removed. */
+  /** Declared relations resolved to the targets' names (one that matches nothing stays as written), in the order written, repeats removed. */
   skills: string[];
   agents: string[];
   rules: Rule[];
 }
 export interface Agent {
+  /** As `Skill.name`. */
   name: string;
+  plain: string;
+  plugin?: string;
+  marketplace?: string;
   path: string;
   description: string;
   /** Absolute path of the given folder the agent file was found in. */
   given: string;
   /** The agent file. */
   files: SourceFile[];
-  /** Preloaded skills, as listed. */
+  /** Preloaded skills, resolved to their names (a name that matches no skill stays as written). */
   preloads: string[];
 }
 export interface SkillsSummary { skills: number; playbooks: number; agents: number; rules: number; ignored: number; errors: number; warnings: number }
@@ -89,8 +100,8 @@ export interface SkillSet {
 /** The error of a given folder in which nothing was found (`skills map` refuses to change the map then). */
 export const NOTHING_FOUND = 'No skill folder or agent file found in this folder';
 
-interface SkillCandidate { found: FoundSkill; frontmatter: Frontmatter; kind: SkillKind }
-interface AgentCandidate { found: FoundAgent; frontmatter: Frontmatter; preloads: string[] }
+interface SkillCandidate { found: FoundSkill; frontmatter: Frontmatter; kind: SkillKind; name: string; plain: string }
+interface AgentCandidate { found: FoundAgent; frontmatter: Frontmatter; preloads: string[]; name: string; plain: string }
 
 /** A file's display path inside a skill folder; a folder of `/` (or ending in `/`) adds no second separator. */
 function displayJoin(folder: string, file: string): string {
@@ -148,13 +159,18 @@ async function sourceFile(path: string, absolute: string, below: string): Promis
 const belowJoin = (relative: string, file: string) => relative ? `${relative}/${file}` : file;
 const hasError = (problems: Problem[]) => problems.some(problem => problem.severity === 'error');
 const distinct = (names: string[]) => [...new Set(names)];
+/** The first entry for each key, in order. */
+function distinctBy<T>(entries: T[], key: (entry: T) => string): T[] {
+  const seen = new Set<string>();
+  return entries.filter(entry => { const k = key(entry); if (seen.has(k)) return false; seen.add(k); return true; });
+}
 
 /** Read the given folders (none: the current folder) as one skill set. */
 export async function readSkillSet(folders: string[], options: WalkOptions = {}): Promise<SkillSet> {
   const walked = await walkSkillFolders(folders, options);
   const problems: Problem[] = [...walked.problems];
   for (const folder of walked.folders) {
-    if (folder.found) continue;
+    if (folder.found || folder.explained) continue;
     // Skipped entries are not found, so a pattern that hides everything fails; the message says it was the ignore file.
     const skipped = folder.ignored === 1 ? '; 1 entry was skipped by ' + IGNORE_FILE
       : folder.ignored ? `; ${folder.ignored} entries were skipped by ${IGNORE_FILE}` : '';
@@ -175,7 +191,9 @@ export async function readSkillSet(folders: string[], options: WalkOptions = {})
     const identity = checkNameAndDescription(frontmatter);
     problems.push(...identity);
     if (hasError(identity)) continue;
-    const name = frontmatter.value.name as string;
+    const plain = frontmatter.value.name as string;
+    // An item of a plugin is named plugin:plain; two plugins may hold one plain name (skill-source, Qualified names).
+    const name = found.plugin === undefined ? plain : `${found.plugin}:${plain}`;
     const paths = found.type === 'skill' ? skillPaths : agentPaths;
     if (found.type === 'skill') {
       const fields = checkSkillFields(frontmatter, found.folderName);
@@ -184,58 +202,64 @@ export async function readSkillSet(folders: string[], options: WalkOptions = {})
       const earlier = paths.get(name);
       if (earlier !== undefined) { problems.push(at(frontmatter, ['name'], `Name ${name} is already used by ${earlier}`)); continue; }
       paths.set(name, path);
-      skillCandidates.push({ found, frontmatter, kind: fields.kind });
+      skillCandidates.push({ found, frontmatter, kind: fields.kind, name, plain });
     } else {
       const fields = checkAgentFields(frontmatter);
       problems.push(...fields.problems);
       const earlier = paths.get(name);
       if (earlier !== undefined) { problems.push(at(frontmatter, ['name'], `Name ${name} is already used by ${earlier}`)); continue; }
       paths.set(name, path);
-      agentCandidates.push({ found, frontmatter, preloads: fields.preloads });
+      agentCandidates.push({ found, frontmatter, preloads: fields.preloads, name, plain });
     }
   }
 
   // Phase 3: the set is fixed; check what each item declares against it, without removing anything.
+  // A written name resolves as src/skills/resolve.ts says: the writer's own plugin first.
+  const skillIndex = indexNames(skillCandidates.map(candidate => ({ name: candidate.name, plain: candidate.plain, ...(candidate.found.plugin === undefined ? {} : { plugin: candidate.found.plugin }) })));
+  const agentIndex = indexNames(agentCandidates.map(candidate => ({ name: candidate.name, plain: candidate.plain, ...(candidate.found.plugin === undefined ? {} : { plugin: candidate.found.plugin }) })));
   const skills: Skill[] = [], agents: Agent[] = [];
   const ruleOwners = new Map<string, string>();
+  const owned = (found: FoundSkill | FoundAgent) => found.plugin === undefined ? {} : { plugin: found.plugin, marketplace: found.marketplace ?? '' };
   for (const candidate of skillCandidates) {
-    const { frontmatter, found } = candidate;
-    const name = frontmatter.value.name as string;
+    const { frontmatter, found, name, plain } = candidate;
     const files = [await sourceFile(frontmatter.path, join(found.absolute, SKILL_FILE), belowJoin(found.relative, SKILL_FILE))];
-    const skill: Skill = { name, kind: candidate.kind, path: frontmatter.path, description: frontmatter.value.description as string,
+    const skill: Skill = { name, plain, ...owned(found), kind: candidate.kind, path: frontmatter.path, description: frontmatter.value.description as string,
       given: found.given, files, skills: [], agents: [], rules: [] };
-    for (const [key, known, noun] of [[SKILLS_KEY, skillPaths, 'Skill'], [AGENTS_KEY, agentPaths, 'Agent']] as const) {
+    for (const [key, index, noun] of [[SKILLS_KEY, skillIndex, 'Skill'], [AGENTS_KEY, agentIndex, 'Agent']] as const) {
       const declared = (frontmatter.value.metadata as Record<string, unknown> | undefined)?.[key];
       if (typeof declared !== 'string') continue;
-      const names = relationNames(declared);
-      for (const missing of distinct(names.filter(target => !known.has(target)))) {
-        problems.push(at(frontmatter, ['metadata', key], `${noun} ${missing} is not in the set`));
+      // Each written name becomes the name it resolves to; one that matches nothing stays as written.
+      const resolved = relationNames(declared).map(written => ({ written, hit: resolveName(index, written, found.plugin) }));
+      const targets = resolved.map(({ written, hit }) => hit && 'item' in hit ? hit.item.name : written);
+      for (const { written, hit } of distinctBy(resolved, entry => entry.written)) {
+        if (hit && 'item' in hit) continue;
+        problems.push(at(frontmatter, ['metadata', key], hit ? ambiguousMessage(noun, written, hit.ambiguous) : `${noun} ${written} is not in the set`));
       }
-      for (const repeated of distinct(names.filter((target, index) => names.indexOf(target) !== index))) {
+      for (const repeated of distinct(targets.filter((target, position) => targets.indexOf(target) !== position))) {
         problems.push(at(frontmatter, ['metadata', key], `${repeated} is listed more than once`, 'warning'));
       }
-      if (key === SKILLS_KEY && names.includes(name)) problems.push(at(frontmatter, ['metadata', key], `${name} lists itself`, 'warning'));
-      skill[key === SKILLS_KEY ? 'skills' : 'agents'] = distinct(names);
+      if (key === SKILLS_KEY && targets.includes(name)) problems.push(at(frontmatter, ['metadata', key], `${name} lists itself`, 'warning'));
+      skill[key === SKILLS_KEY ? 'skills' : 'agents'] = distinct(targets);
     }
     if (found.hasRules) skill.rules = await readRules(found, name, ruleOwners, problems, files);
     skills.push(skill);
   }
   for (const candidate of agentCandidates) {
-    const { frontmatter, found } = candidate;
-    candidate.preloads.forEach((preload, index) => {
-      if (!skillPaths.has(preload)) problems.push(at(frontmatter, ['skills', index], `Skill ${preload} is not in the set; the tool skips it`, 'warning'));
+    const { frontmatter, found, name, plain } = candidate;
+    const preloads = candidate.preloads.map((preload, index) => {
+      const hit = resolveName(skillIndex, preload, found.plugin);
+      if (hit && 'item' in hit) return hit.item.name;
+      problems.push(at(frontmatter, ['skills', index], hit ? `${ambiguousMessage('Skill', preload, hit.ambiguous)}; the tool skips it` : `Skill ${preload} is not in the set; the tool skips it`, 'warning'));
+      return preload;
     });
-    agents.push({ name: frontmatter.value.name as string, path: frontmatter.path, description: frontmatter.value.description as string,
-      given: found.given, files: [await sourceFile(found.path, found.absolute, found.relative)], preloads: candidate.preloads });
+    agents.push({ name, plain, ...owned(found), path: frontmatter.path, description: frontmatter.value.description as string,
+      given: found.given, files: [await sourceFile(found.path, found.absolute, found.relative)], preloads });
   }
 
   // The map files are checked against the fixed set; their problems never remove an item.
-  const kinds = new Map<string, ItemKind[]>();
-  for (const item of [...skills, ...agents]) {
-    const kind: ItemKind = 'kind' in item ? item.kind : 'agent';
-    kinds.set(item.name, [...(kinds.get(item.name) ?? []), kind]);
-  }
-  const map = await readSkillsMap(walked.mapFiles, kinds, problems);
+  const items: SetItem[] = [...skills, ...agents].map(item => ({ name: item.name, plain: item.plain, kind: 'kind' in item ? item.kind : 'agent',
+    ...(item.plugin === undefined ? {} : { plugin: item.plugin }) }));
+  const map = await readSkillsMap(walked.mapFiles, items, problems);
   sortProblems(problems);
   // Every skill folder and agent file, and every SKILL.md and rules.md in a skill folder, by real path:
   // a file can be a link into the map folder, which cleaning would delete (rejected items included).
@@ -248,6 +272,7 @@ export async function readSkillSet(folders: string[], options: WalkOptions = {})
   }
   // An ignore file can be a link into the map folder too; cleaning would delete its target.
   for (const file of walked.ignoreFiles) foundPaths.add(await realOrAbsolute(file));
+  for (const file of walked.marketplaceFiles) foundPaths.add(await realOrAbsolute(file));
   // A map file too (skill-source, One read per map file).
   for (const file of walked.mapFiles) foundPaths.add(await realOrAbsolute(file.absolute));
   const count = (severity: Problem['severity']) => problems.filter(problem => problem.severity === severity).length;

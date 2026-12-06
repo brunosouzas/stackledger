@@ -49,8 +49,13 @@ write(join(extra, 'catalogue', 'stackledger.yaml'), doc('Settings', 'settings', 
 write(join(extra, 'kit', 'notes', 'SKILL.md'), '---\nname: notes\ndescription: Takes Northwind notes.\n---\n');
 write(join(extra, 'kit', 'summary', 'SKILL.md'), '---\nname: summary\ndescription: Summarises Northwind notes.\n---\n');
 write(join(extra, 'kit', 'stackledger-skills.yaml'), doc('Line', 'notes', '  color: "#E4002B"\n  stops: ["skill:notes", "skill:summary"]\n'));
+// A marketplace of two plugins holding an agent with one name (skills-site, Plugin on skills pages), a second skills folder of the small site.
+write(join(extra, 'market', '.claude-plugin', 'marketplace.json'), JSON.stringify({ name: 'northwind-skills', plugins: [{ name: 'writing', source: './plugins/writing' }, { name: 'review', source: './plugins/review' }] }));
+for (const plugin of ['writing', 'review']) {
+  write(join(extra, 'market', 'plugins', plugin, 'agents', 'reviewer.md'), `---\nname: reviewer\ndescription: Reviews Northwind work for the ${plugin} plugin.\n---\n`);
+}
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(extra, 'catalogue'), '--out', join(extra, 'out'), '--date', '2027-06-01',
-  '--skills', join(extra, 'kit')], { stdio: 'inherit' });
+  '--skills', join(extra, 'kit'), '--skills', join(extra, 'market')], { stdio: 'inherit' });
 
 /** `_headers` lines under `/*` as [name, value] pairs. */
 const headers = readFileSync(join(out, '_headers'), 'utf8').split('\n').slice(1).filter(Boolean)

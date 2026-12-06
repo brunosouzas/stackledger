@@ -8,7 +8,8 @@
  *
  * Why the text is handled this way: names, descriptions, rule IDs and folder names come from files a
  * fork's pull request can change, and Git hosts render the pages.
- * - Page file names are lowercase ASCII (a valid Agent Skills name, or `_` and hexadecimal UTF-8), so
+ * - Page file names are lowercase ASCII (a valid Agent Skills name, `plugin--name` for an item of a plugin,
+ *   or `_` and hexadecimal UTF-8), so
  *   no name can climb out of the map folder, clash on a case-insensitive file system or be refused by
  *   Windows.
  * - Node IDs are derived from the file name (`s_writer`), never numbered, so adding one item changes
@@ -68,6 +69,12 @@ const ARROWS = 'An arrow goes from what brings an item in to what it brings in: 
 
 /** The page file name of an item, without `.md`. */
 export function pageFileName(name: string): string {
+  // A qualified name `plugin:name` is `plugin--name` when both parts are valid names; a valid name never holds `--`.
+  const colon = name.indexOf(':');
+  if (colon > 0) {
+    const joined = `${name.slice(0, colon)}--${name.slice(colon + 1)}`;
+    if (joined.length <= MAX_FILE_NAME && VALID_NAME.test(name.slice(0, colon)) && VALID_NAME.test(name.slice(colon + 1))) return joined;
+  }
   if (name.length <= MAX_FILE_NAME && VALID_NAME.test(name) && !WINDOWS_DEVICE.test(name)) return name;
   const bytes = Buffer.from(name, 'utf8');
   const hexadecimal = `_${bytes.toString('hex')}`;
@@ -207,6 +214,7 @@ function itemPage(graph: SkillGraph, node: MapNode, paths: MapPaths): string {
     `# ${markdownText(node.name)}`,
     NOTICE,
     `Kind: ${node.kind}`,
+    ...(node.plugin === undefined ? [] : [`Plugin: ${markdownText(node.plugin)}\n\nMarketplace: ${markdownText(node.marketplace ?? '')}`]),
     description || 'No description.',
     legend(true),
     oneHop(graph, node),
