@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.11.0](https://github.com/brunosouzas/stackledger/compare/v0.10.1...v0.11.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* one private site at the root, no full or staff split (SW-345) ([#64](https://github.com/brunosouzas/stackledger/issues/64))
+
+### Features
+
+* one private site at the root, no full or staff split (SW-345) ([#64](https://github.com/brunosouzas/stackledger/issues/64)) ([1c6ffb2](https://github.com/brunosouzas/stackledger/commit/1c6ffb2860ed47ab524747152c8a7f13a802d280))
+* read Claude Code plugin marketplaces as skill sets ([#65](https://github.com/brunosouzas/stackledger/issues/65)) ([e3edbff](https://github.com/brunosouzas/stackledger/commit/e3edbff05ca172ce21b85e1bf54008d3a5178bf4))
+* skills map draws journeys as lines and marketplaces as zones ([#69](https://github.com/brunosouzas/stackledger/issues/69)) ([5770b76](https://github.com/brunosouzas/stackledger/commit/5770b76960d6e57720d9ef2143db8abd23a015c7))
+* the favicon and header mark are the family mark (SW-304) ([#66](https://github.com/brunosouzas/stackledger/issues/66)) ([84d9c11](https://github.com/brunosouzas/stackledger/commit/84d9c11fcb7af51184f56689b140f7bc2ee256ff))
+
 ## [0.10.1](https://github.com/brunosouzas/stackledger/compare/v0.10.0...v0.10.1) (2026-11-12)
 
 
