@@ -355,6 +355,8 @@ test.concurrent('Sandboxed build', async context => {
   mkdirSync(out);
   const before = snapshot(kit);
   const flags = ['--permission', `--allow-fs-read=${catalogue}`, `--allow-fs-read=${kit}`, `--allow-fs-read=${root}`, `--allow-fs-read=${out}`, `--allow-fs-write=${out}`,
+    // Vite 8.4 probes these two paths unguarded to detect WSL; the Linux sandbox would throw.
+    '--allow-fs-read=/proc/sys/fs/binfmt_misc/WSLInterop', '--allow-fs-read=/run/WSL',
     '--allow-addons', '--allow-child-process', '--allow-worker', ...netFlags()];
   const home = fresh('home');
   const result = await build([catalogue, '--out', out, '--date', DATE, '--skills', kit], { flags, env: { HOME: home, TMPDIR: home } });
