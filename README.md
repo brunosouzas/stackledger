@@ -34,7 +34,7 @@ stackledger is a small, local-first tool for people and small companies who want
 
 ## Status
 
-Early development; the latest release on npm is `@brunosouzas/stackledger` 0.11.0. The catalogue format, the `validate`, `map`, `build` and `report` commands, the `mcp` server, Mac discovery (`stackledger discover` and `stackledger drift`), the agent skills check and map (`stackledger skills validate` and `stackledger skills map`) and the Skills section of the site (`stackledger build --skills`) work from npm or from source (see [Usage](#usage)). The order of the rest is in the [roadmap](docs/roadmap.md). <!-- x-release-please-version -->
+Early development; the latest release on npm is `@brunosouzas/stackledger` 0.12.0. The catalogue format, the `validate`, `map`, `build` and `report` commands, the `mcp` server, Mac discovery (`stackledger discover` and `stackledger drift`), the agent skills check and map (`stackledger skills validate` and `stackledger skills map`) and the Skills section of the site (`stackledger build --skills`) work from npm or from source (see [Usage](#usage)). The order of the rest is in the [roadmap](docs/roadmap.md). <!-- x-release-please-version -->
 
 For a separate catalogue repository, copy the [pipeline template](examples/catalogue-repository/). Set up [protected hosting](docs/hosting.md) before the first deploy. The fictitious Northwind catalogue and its skill set run as a [demo](docs/demo.md) of the corporate mode, Software and Skills, at <https://stackledger-demo.pages.dev/>; it is protected by Cloudflare Access and only the owner can sign in, so for you it shows the sign-in page, which is the point. The [release guide](docs/release.md) covers npm publication, provenance and the SBOM.
 
@@ -87,6 +87,18 @@ stackledger does not call any AI model. Instead, a read-only [MCP](https://model
 
 - [docs/mcp.md](docs/mcp.md): the tools, the views, and configuration for Claude Code, Codex and Hermes.
 - [skills/stackledger/SKILL.md](skills/stackledger/SKILL.md): an agent skill for maintaining a catalogue (add an item, link a licence, add a line, place a station, run `validate`).
+- [skills/stackledger-skill-sets/SKILL.md](skills/stackledger-skill-sets/SKILL.md): an agent skill for checking and mapping a set of agent skills (`skills validate`, `skills map`, CI).
+
+### Install the skills as a Claude Code plugin
+
+This repository is also a Claude Code plugin marketplace (`.claude-plugin/marketplace.json`) with one plugin, `stackledger`, in `plugins/stackledger/`. Its two skills are the ones above: `plugins/stackledger/skills` is a link to this repository's `skills/` folder, which Claude Code follows when it copies the plugin into its cache. The plugin is deliberately not the repository root: a plugin next to `package.json` makes Claude Code install the package's npm dependencies into its cache.
+
+```sh
+claude plugin marketplace add brunosouzas/stackledger
+claude plugin install stackledger@stackledger
+```
+
+Or inside a session: `/plugin marketplace add brunosouzas/stackledger`, then `/plugin install stackledger@stackledger`. The plugin files are not part of the npm package (`files` in `package.json` lists `skills`, not `.claude-plugin/` or `plugins/`), and a test (`test/integration/plugin-manifest.test.ts`) keeps both manifests valid, the link in place and the set passing `stackledger skills validate .`. The plugin has no version of its own, so every commit on the default branch is a new version, which you pick up with `claude plugin update stackledger@stackledger`.
 
 ## Usage
 
@@ -94,8 +106,8 @@ Use npm with Node.js 22.12 or later. The package is `@brunosouzas/stackledger` f
 
 <!-- x-release-please-start-version -->
 ```sh
-npx @brunosouzas/stackledger@0.11.0 --help
-npx @brunosouzas/stackledger@0.11.0 validate /path/to/catalogue
+npx @brunosouzas/stackledger@0.12.0 --help
+npx @brunosouzas/stackledger@0.12.0 validate /path/to/catalogue
 ```
 <!-- x-release-please-end -->
 

@@ -4,7 +4,7 @@
  * needs no install. Every npm call uses a temporary cache, so the user's npm cache is not touched.
  */
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readlinkSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { root } from './helpers.js';
@@ -28,7 +28,9 @@ export function cleanCheckout(): string {
   for (const path of listed.stdout.split('\0').filter(Boolean)) {
     if (!existsSync(join(root, path))) continue;
     mkdirSync(dirname(join(copy, path)), { recursive: true });
-    cpSync(join(root, path), join(copy, path));
+    // A link (plugins/stackledger/skills) is copied as a link, not followed into a folder.
+    if (lstatSync(join(root, path)).isSymbolicLink()) symlinkSync(readlinkSync(join(root, path)), join(copy, path));
+    else cpSync(join(root, path), join(copy, path));
   }
   symlinkSync(join(root, 'node_modules'), join(copy, 'node_modules'));
   return copy;
