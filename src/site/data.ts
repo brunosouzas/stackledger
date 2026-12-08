@@ -30,7 +30,8 @@ import { licenceFields, HOME_LINK_ICONS, type Licence, type LicenceField, type S
 import { calendarNamespace, renderCalendar } from '../ics.js';
 import { formatAmount, type Amount } from '../money.js';
 import type { ProjectJourneys } from './project-journeys.js';
-import type { SkillsData } from './skills-data.js';
+import type { AffectedSkill } from './software-links.js';
+import type { ItemLink, SkillsData } from './skills-data.js';
 import type { NamedMapPage } from './named-maps.js';
 import { buildReport, type Group, type LicenceLink, type OneOffRow, type RenewalEntry, type Report, type TotalRow } from '../reports.js';
 
@@ -44,7 +45,11 @@ export const CALENDAR_FILE = 'renewals.ics';
 export interface Link { ref: string; title: string; href?: string }
 export interface Field { label: string; value: string }
 export interface Themed { light: string; dark: string }
-export interface Impact { dependants: (Link & { depth: number })[]; lines: Link[]; truncated: boolean }
+export interface Impact {
+  dependants: (Link & { depth: number })[]; lines: Link[]; truncated: boolean;
+  /** The skills affected, added by src/site/software-links.ts; absent when no skill declares software. */
+  skills?: AffectedSkill[];
+}
 export interface LineSummary { ref: string; slug: string; title: string; badge: string; color: string; badgeSvg: string; stops: number; href: string }
 export interface SoftwareRow { ref: string; href: string; title: string; kind: 'component' | 'licence'; type: string; state: string; owner: string; zone: string }
 export interface ComponentPage {
@@ -52,6 +57,8 @@ export interface ComponentPage {
   licences: (Link & { fields: Field[] })[]; journeys: Link[]; unresolved: string[]; impact: Impact;
   /** The skill journeys the component follows, computed in prepareBuild (project-journeys spec); absent when it declares none or no skills are read. */
   skillJourneys?: ProjectJourneys;
+  /** The skills and playbooks that declare the component (src/site/software-links.ts). */
+  skillsUsing?: ItemLink[];
   neighbourhood: Themed & { dependencies: Link[]; dependants: Link[] };
 }
 export interface LicencePage { ref: string; slug: string; name: string; title: string; owner: string; fields: Field[]; usedBy: Link[]; impact: Impact }

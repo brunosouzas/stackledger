@@ -182,6 +182,21 @@ const skillJourneys = (page as any).skillJourneys as
       </div>
     </section>
 
+    {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (page as any).skillsUsing && (
+        <section aria-labelledby="skills-using">
+          <h2 id="skills-using">Skills that use it</h2>
+          <ul class="plain-list" data-skills-using>
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+            {(page as any).skillsUsing.map((item: { href: string; name: string; kind: string }) => (
+              <li><a href={href(root, item.href)}>{item.name}</a> <span class="muted">({item.kind})</span></li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
     <Impact root={root} impact={page.impact} />
 
     <section aria-labelledby="unresolved">

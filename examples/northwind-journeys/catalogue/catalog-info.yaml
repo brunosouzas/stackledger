@@ -23,6 +23,7 @@ spec:
   type: service
   lifecycle: active
   owner: group:northwind
+  dependsOn: ['component:northwind-gateway']
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -36,6 +37,49 @@ spec:
   type: website
   lifecycle: active
   owner: group:northwind
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: northwind-gateway
+  title: Northwind Gateway
+  description: The fictitious API gateway in front of the orders API.
+spec:
+  type: service
+  lifecycle: active
+  owner: group:northwind
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: northwind-build-runner
+  title: Northwind Build Runner
+  description: The fictitious machine that builds and releases Northwind changes.
+spec:
+  type: tool
+  lifecycle: active
+  owner: group:northwind
+  dependsOn: ['resource:northwind-build-licence']
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: northwind-build-licence
+  title: Build Runner licence
+spec:
+  type: licence
+  owner: group:northwind
+  licence:
+    vendor: Northwind Software (fictitious)
+    status: active
+    cycle: yearly
+    cost: 120
+    currency: GBP
+    renewsOn: 2028-01-01
+    seats: 1
+    paidBy: Northwind Studio
+    vaultItem: Fictitious build runner subscription
+    note: Synthetic example, no real subscription
 ---
 apiVersion: stackledger/v1alpha1
 kind: Settings

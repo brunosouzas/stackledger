@@ -22,6 +22,7 @@ import { KIND_FOLDERS, pageFileName } from '../skills/mermaid.js';
 import { buildSkillsMapModel, cleanText, stationRef } from '../skills/metro.js';
 import type { SkillSet } from '../skills/source.js';
 import type { Follower } from './project-journeys.js';
+import type { SoftwareLink } from './software-links.js';
 
 export interface Themed { light: string; dark: string }
 export interface ItemLink { ref: string; name: string; kind: NodeKind; href: string }
@@ -36,6 +37,8 @@ export interface SkillItemPage extends ItemLink {
   diagram?: Themed; relationCount: number;
   broughtInBy: RelationLink[]; bringsIn: RelationLink[]; reachedThrough: ItemLink[];
   lines: LineChip[]; rules: RuleRow[]; files: string[];
+  /** The component names the item declares (`stackledger-software`); `software` is their links, joined with the catalogue by src/site/software-links.ts. */
+  declaredSoftware?: string[]; software?: SoftwareLink[];
 }
 export interface SkillsRow extends ItemLink { description: string; rules: number }
 export interface RuleIndexRow { id: string; text: string; group: string; owner: ItemLink }
@@ -93,6 +96,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
     const near = relations(graph, node);
     const left = incoming(graph, node), right = outgoing(graph, node);
     const rules = 'rules' in source ? source.rules : [];
+    const declared = ('software' in source ? source.software?.names ?? [] : []).map(cleanText).filter(Boolean);
     return {
       ...link(node), file: pageFileName(node.name), description: descriptionLine(node.description),
       ...(source.plugin === undefined ? {} : { plugin: cleanText(source.plugin), marketplace: cleanText(source.marketplace ?? '') }),
@@ -103,6 +107,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
       lines: model.lines.filter(line => line.stops.includes(ref)).map(chip),
       rules: rules.map(rule => ({ id: cleanText(rule.id), group: cleanText(rule.group ?? ''), text: cleanText(rule.text), why: cleanText(rule.why ?? ''), check: cleanText(rule.check ?? '') })),
       files: source.files.map(file => cleanText(file.below)),
+      ...(declared.length ? { declaredSoftware: declared } : {}),
     };
   });
   const rules: RuleIndexRow[] = items.flatMap(item => item.rules.map(rule => ({ id: rule.id, text: rule.text, group: rule.group,

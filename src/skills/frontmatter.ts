@@ -25,7 +25,9 @@ const RELATION_PREFIX = 'stackledger-';
 export const KIND_KEY = 'stackledger-kind';
 export const SKILLS_KEY = 'stackledger-skills';
 export const AGENTS_KEY = 'stackledger-agents';
-const RELATION_KEYS = new Set([KIND_KEY, SKILLS_KEY, AGENTS_KEY]);
+/** The catalogue components a skill uses (skill-source, Declared software); checked against a catalogue, not here. */
+export const SOFTWARE_KEY = 'stackledger-software';
+const RELATION_KEYS = new Set([KIND_KEY, SKILLS_KEY, AGENTS_KEY, SOFTWARE_KEY]);
 export type SkillKind = 'skill' | 'playbook';
 const KINDS: readonly string[] = ['skill', 'playbook'];
 
@@ -181,7 +183,7 @@ function checkMetadata(frontmatter: Frontmatter, problems: Problem[]): SkillKind
     const value = values[name];
     if (name.toLowerCase().startsWith(RELATION_PREFIX)) {
       if (!RELATION_KEYS.has(name)) {
-        problems.push(atNode(frontmatter, keyNode, path, `Unknown key; expected ${KIND_KEY}, ${SKILLS_KEY} or ${AGENTS_KEY}`));
+        problems.push(atNode(frontmatter, keyNode, path, `Unknown key; expected ${KIND_KEY}, ${SKILLS_KEY}, ${AGENTS_KEY} or ${SOFTWARE_KEY}`));
       } else if (typeof value !== 'string') {
         problems.push(atNode(frontmatter, valueNode, path, name === KIND_KEY ? `${KIND_KEY} must be skill or playbook`
           : `${name} must be a string of names separated by spaces`));

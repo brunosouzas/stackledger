@@ -1,6 +1,8 @@
 ---
-// Impact of removing an item, as the MCP impact tool computes it (catalogue-site, Impact of removal).
+// Impact of removing an item, as the MCP impact tool computes it (catalogue-site, Impact of removal),
+// then the skills affected (skills-software-links), which only the site knows.
 import LinkOrText from './LinkOrText.astro';
+import { href } from '../lib/site';
 
 interface Props {
   root: string;
@@ -8,6 +10,7 @@ interface Props {
     dependants: { ref: string; title: string; href?: string; depth: number }[];
     lines: { ref: string; title: string; href?: string }[];
     truncated: boolean;
+    skills?: { ref: string; name: string; kind: string; href: string; uses: { title: string; href?: string }[]; through?: { name: string; href: string } }[];
   };
 }
 const { root, impact } = Astro.props;
@@ -50,6 +53,29 @@ const { root, impact } = Astro.props;
           <li><LinkOrText root={root} item={line} /></li>
         ))}
       </ul>
+    )
+  }
+  {
+    impact.skills && (
+      <>
+        <h3>Skills affected</h3>
+        {impact.skills.length === 0 ? (
+          <p>No skill is affected.</p>
+        ) : (
+          <ul class="plain-list" data-skills-affected>
+            {impact.skills.map((item) => (
+              <li>
+                <a href={href(root, item.href)}>{item.name}</a> <span class="muted">({item.kind})</span>
+                {item.through ? (
+                  <> brings in <a href={href(root, item.through.href)}>{item.through.name}</a></>
+                ) : (
+                  <> uses {item.uses.map((used, index) => <>{index > 0 && ', '}<LinkOrText root={root} item={used} /></>)}</>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </>
     )
   }
 </section>
