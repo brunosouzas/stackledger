@@ -404,7 +404,7 @@ The names are components of the catalogue (`metadata.name`, ignoring ASCII case)
 - The component page gets **Skills that use it**.
 - The impact section of component and licence pages gets **Skills affected**: the items that declare it or anything that depends on it, and whatever loads, uses or preloads those, however far. It appears only when something in the set declares software.
 
-A name that matches no component is never an error, because one skill set may serve several catalogues: `stackledger validate`, when it reads the skills (`--skills` or `spec.skills.folders`), warns at the line in the `SKILL.md`, and the build report names it. `skills validate` has no catalogue, so it checks only that the value is a string and that no name is written twice.
+A name that matches no component is never an error, because one skill set may serve several catalogues: `stackledger validate`, when it reads the skills (`--skills` or `spec.skills.folders`), warns at the line in the `SKILL.md` (a component with errors of its own does not count), and the build report names it. With `--skills` that path is relative to the current folder, as the folder was given; catalogue problems stay relative to the catalogue folder. `skills validate` has no catalogue, so it checks only that the value is a string and that no name is written twice.
 
 An older stackledger reports `stackledger-software` as an unknown key, which is an error: add it to a skills repository only after its pipeline pins a release that knows it (the first one after 0.14.0).
 

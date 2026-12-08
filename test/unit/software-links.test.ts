@@ -4,7 +4,7 @@
 import { expect, test } from 'vitest';
 import { buildSiteData } from '../../src/site/data.js';
 import { buildSkillsData } from '../../src/site/skills-data.js';
-import { withSoftwareLinks } from '../../src/site/software-links.js';
+import { CUT_NOTE, withSoftwareLinks } from '../../src/site/software-links.js';
 import { readSkillSet } from '../../src/skills/source.js';
 import { unknownSoftware } from '../../src/skills/software.js';
 import { skill, playbook, skillSet } from '../skills-helpers.js';
@@ -41,12 +41,12 @@ test('Hidden characters in a name', async () => {
   const set = await read({ 'ship/SKILL.md': declaring('ship', '"wiki wi\\u200Bki gh\\u202Eost"') });
   expect(set.skills[0]!.software?.names).toEqual(['wiki', 'ghost']);
   expect(set.problems.map(p => p.message)).toEqual(['wiki is listed more than once']);
-  expect(unknownSoftware(set, ['wiki']).map(p => p.message)).toEqual(['No component named ghost in the catalogue']);
+  expect(unknownSoftware(set, ['wiki']).map(p => p.message)).toEqual(['No valid component named ghost in the catalogue']);
 });
 test('Missing component, a licence is not a component', async () => {
   const set = await read({ 'ship/SKILL.md': declaring('ship', 'Wiki ghost editor-licence') });
   const warnings = unknownSoftware(set, ['wiki']);
-  expect(warnings.map(p => p.message)).toEqual(['No component named ghost in the catalogue', 'No component named editor-licence in the catalogue']);
+  expect(warnings.map(p => p.message)).toEqual(['No valid component named ghost in the catalogue', 'No valid component named editor-licence in the catalogue']);
   expect(warnings[0]).toMatchObject({ severity: 'warning', line: 5, field: 'metadata.stackledger-software' });
   expect(warnings[0]!.path).toMatch(/ship\/SKILL\.md$/);
 });
@@ -65,7 +65,7 @@ test('Two skills, through a dependency, through a relation and the licence page'
     'ship/SKILL.md': declaring('ship', 'build-runner'), 'munit/SKILL.md': declaring('munit', 'build-runner orders'),
     'release/SKILL.md': playbook('release', 'ship'),
   }, depends('build-runner', ['resource:licence-ci']), depends('orders', ['component:gateway']), component('gateway'), licence('licence-ci'));
-  expect(page(out.site.components, 'build-runner').skillsUsing?.map(user => user.name)).toEqual(['munit', 'ship']);
+  expect(page(out.site.components, 'build-runner').skillsUsing?.map(user => [user.name, user.kind])).toEqual([['munit', 'skill'], ['ship', 'skill']]);
   expect(affectedOf(page(out.site.components, 'gateway').impact.skills)).toEqual([['munit', 'component:orders']]);
   const all = [['munit', 'component:build-runner'], ['ship', 'component:build-runner'], ['release', 'through ship']];
   expect(affectedOf(page(out.site.components, 'build-runner').impact.skills)).toEqual(all);
@@ -78,6 +78,13 @@ test('Cycle', async () => {
     'two/SKILL.md': '---\nname: two\ndescription: Does two.\nmetadata:\n  stackledger-skills: one\n---\n',
   }, component('wiki'));
   expect(affectedOf(page(out.site.components, 'wiki').impact.skills)).toEqual([['one', 'component:wiki'], ['two', 'through one']]);
+});
+test('Cut at the limit', async () => {
+  const skills = buildSkillsData(await read({ 'ship/SKILL.md': declaring('ship', 'wiki') })).data;
+  const site = buildSiteData(check(component('wiki')), 'full', '0.0.0', '2027-06-01').data;
+  expect(page(withSoftwareLinks(site, skills).site.components, 'wiki').impact.skillsNote).toBeUndefined();
+  const cut = { ...site, components: site.components.map(entry => ({ ...entry, impact: { ...entry.impact, truncated: true } })) };
+  expect(page(withSoftwareLinks(cut, skills).site.components, 'wiki').impact.skillsNote).toBe(CUT_NOTE);
 });
 test('Nobody declares software', async () => {
   const out = await linked({ 'notes/SKILL.md': skill('notes') }, component('wiki'));

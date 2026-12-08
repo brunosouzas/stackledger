@@ -30,7 +30,9 @@ None.
 - The MCP server (its `impact` tool reads the catalogue only), `skills map` pages, the skills and named maps, `drift`, and the deprecated `staff` view.
 - Inferring the software from a skill's text.
 
-## Open questions (the owner's)
+## Decisions for the owner to confirm
+
+Both are applied in this change; the owner confirms them by approving the pull request.
 
 1. The key name: `stackledger-software` is proposed; the card wrote `stackledger-uses`. "uses" already names the skill-to-agent relation in the diagrams and pages, and the other keys are named after what they list.
 2. A name the catalogue does not hold is proposed as a warning, never an error: one skill set can serve several catalogues, and the skills repository's own CI has no catalogue.

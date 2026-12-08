@@ -45,6 +45,8 @@ function affected(skills: SkillsData, targets: ReadonlyMap<string, Link>, parent
   return queue;
 }
 
+export const CUT_NOTE = 'Only the dependants listed above are counted, so skills may be missing.';
+
 /** Add the links both ways to the pages. `notes` are the build report lines about names the catalogue lacks. */
 export function withSoftwareLinks(site: SiteData, skills: SkillsData | undefined): { site: SiteData; skills?: SkillsData; notes: string[] } {
   if (!skills?.items.some(item => item.declaredSoftware?.length)) return { site, ...(skills ? { skills } : {}), notes: [] };
@@ -76,7 +78,7 @@ export function withSoftwareLinks(site: SiteData, skills: SkillsData | undefined
       const page = components.get(dependant.ref.slice(dependant.ref.indexOf(':') + 1).toLowerCase());
       if (page && dependant.ref.startsWith('component:')) targets.set(page.slug, linkOf(page));
     }
-    return { ...impact, skills: affected(skills, targets, parents) };
+    return { ...impact, skills: affected(skills, targets, parents), ...(impact.truncated ? { skillsNote: CUT_NOTE } : {}) };
   };
   const componentPages = site.components.map((page): ComponentPage => {
     const direct = users.get(page.slug);

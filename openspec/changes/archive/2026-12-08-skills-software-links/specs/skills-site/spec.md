@@ -55,3 +55,7 @@ The items that declare come first, in the order of the skills list; then those t
 #### Scenario: Declaring items first
 - **WHEN** `release` loads `ship`, and `munit` and `ship` declare `build-runner`
 - **THEN** the list is `munit`, `ship`, then `release`
+
+#### Scenario: Cut at the limit
+- **WHEN** the dependants of a component were cut at the limit
+- **THEN** its "Skills affected" says skills may be missing; a list that was not cut says nothing

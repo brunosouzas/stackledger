@@ -10,6 +10,7 @@ interface Props {
     dependants: { ref: string; title: string; href?: string; depth: number }[];
     lines: { ref: string; title: string; href?: string }[];
     truncated: boolean;
+    skillsNote?: string;
     skills?: { ref: string; name: string; kind: string; href: string; uses: { title: string; href?: string }[]; through?: { name: string; href: string } }[];
   };
 }
@@ -59,7 +60,7 @@ const { root, impact } = Astro.props;
     impact.skills && (
       <>
         <h3>Skills affected</h3>
-        {impact.truncated && <p class="muted">Only the dependants listed above are counted, so skills may be missing.</p>}
+        {impact.skillsNote && <p class="muted">{impact.skillsNote}</p>}
         {impact.skills.length === 0 ? (
           <p>No skill is affected.</p>
         ) : (

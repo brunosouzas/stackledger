@@ -49,6 +49,8 @@ export interface Impact {
   dependants: (Link & { depth: number })[]; lines: Link[]; truncated: boolean;
   /** The skills affected, added by src/site/software-links.ts; absent when no skill declares software. */
   skills?: AffectedSkill[];
+  /** Said above that list when the dependants were cut, so skills may be missing from it. */
+  skillsNote?: string;
 }
 export interface LineSummary { ref: string; slug: string; title: string; badge: string; color: string; badgeSvg: string; stops: number; href: string }
 export interface SoftwareRow { ref: string; href: string; title: string; kind: 'component' | 'licence'; type: string; state: string; owner: string; zone: string }

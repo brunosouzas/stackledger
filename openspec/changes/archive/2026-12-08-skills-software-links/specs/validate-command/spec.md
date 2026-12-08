@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Software that skills declare
-When `validate` reads a skill set, each name a skill or playbook declares in `stackledger-software` that matches no component of the catalogue, ignoring ASCII case, SHALL be one warning on the skill's file at the value, naming it. It never changes the exit code. Without a skill set there is no such warning.
+When `validate` reads a skill set, each name a skill or playbook declares in `stackledger-software` that matches no component without errors, ignoring ASCII case, SHALL be one warning on the skill's file at the value, naming it. It never changes the exit code. Without a skill set there is no such warning.
 
 #### Scenario: Missing component
 - **WHEN** a skill of the set declares `wiki ghost` and the catalogue has the component `wiki` and no `ghost`

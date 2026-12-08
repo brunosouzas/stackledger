@@ -20,8 +20,8 @@ test('Missing component warns in validate and is reported by build; no skill set
   write({ 'catalogue/catalog-info.yaml': yaml(component('wiki'), licence('editor-licence')), 'kit/writer/SKILL.md': declaring('wiki ghost editor-licence') });
   const checked = run(['validate', 'catalogue', '--skills', 'kit'], base);
   expect(checked.status).toBe(0);
-  expect(checked.stdout).toContain('kit/writer/SKILL.md:5:25 warning metadata.stackledger-software No component named ghost in the catalogue');
-  expect(checked.stdout).toContain('No component named editor-licence');
+  expect(checked.stdout).toContain('kit/writer/SKILL.md:5:25 warning metadata.stackledger-software No valid component named ghost in the catalogue');
+  expect(checked.stdout).toContain('No valid component named editor-licence');
   expect(checked.stdout).not.toContain('named wiki');
   expect(checked.stdout).toContain('errors: 0, warnings: 2');
   expect(run(['validate', 'catalogue'], base).stdout).not.toContain('stackledger-software');
