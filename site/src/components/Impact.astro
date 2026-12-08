@@ -59,6 +59,7 @@ const { root, impact } = Astro.props;
     impact.skills && (
       <>
         <h3>Skills affected</h3>
+        {impact.truncated && <p class="muted">Only the dependants listed above are counted, so skills may be missing.</p>}
         {impact.skills.length === 0 ? (
           <p>No skill is affected.</p>
         ) : (

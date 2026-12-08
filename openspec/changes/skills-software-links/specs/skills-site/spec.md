@@ -48,3 +48,10 @@ When any item of the set declares software, the impact section of every componen
 #### Scenario: Nobody declares software
 - **WHEN** no item of the set declares software
 - **THEN** no page has "Skills affected"
+
+### Requirement: Order and limit of the affected skills
+The items that declare come first, in the order of the skills list; then those that bring them in, nearest first, each naming the first affected item through which it was reached. When the dependants list is cut at its limit, the section SHALL say skills may be missing.
+
+#### Scenario: Declaring items first
+- **WHEN** `release` loads `ship`, and `munit` and `ship` declare `build-runner`
+- **THEN** the list is `munit`, `ship`, then `release`

@@ -96,7 +96,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
     const near = relations(graph, node);
     const left = incoming(graph, node), right = outgoing(graph, node);
     const rules = 'rules' in source ? source.rules : [];
-    const declared = ('software' in source ? source.software?.names ?? [] : []).map(cleanText).filter(Boolean);
+    const declared = 'software' in source ? source.software?.names ?? [] : [];
     return {
       ...link(node), file: pageFileName(node.name), description: descriptionLine(node.description),
       ...(source.plugin === undefined ? {} : { plugin: cleanText(source.plugin), marketplace: cleanText(source.marketplace ?? '') }),

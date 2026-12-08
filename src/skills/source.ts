@@ -65,7 +65,7 @@ export interface Skill {
   /** Declared relations resolved to the targets' names (one that matches nothing stays as written), in the order written, repeats removed. */
   skills: string[];
   agents: string[];
-  /** Component names declared in `stackledger-software`, as written, repeats removed ignoring ASCII case; absent when none. */
+  /** Component names declared in `stackledger-software`, without control and format characters, repeats removed ignoring ASCII case; absent when none. */
   software?: { names: string[]; path: string; line: number; column: number };
   rules: Rule[];
 }
@@ -295,7 +295,8 @@ const asciiLower = (text: string) => text.replace(/[A-Z]/g, letter => letter.toL
 function declaredSoftware(frontmatter: Frontmatter, problems: Problem[]): Skill['software'] {
   const declared = (frontmatter.value.metadata as Record<string, unknown> | undefined)?.[SOFTWARE_KEY];
   if (typeof declared !== 'string') return;
-  const written = relationNames(declared), names = distinctBy(written, asciiLower);
+  // Cleaned of control and format characters before anything else, so validate, build and the pages see one name.
+  const written = relationNames(declared).map(name => name.replace(/[\p{Cc}\p{Cf}]/gu, '')).filter(Boolean), names = distinctBy(written, asciiLower);
   if (!names.length) return;
   const field = ['metadata', SOFTWARE_KEY];
   for (const name of names.filter(first => written.filter(other => asciiLower(other) === asciiLower(first)).length > 1)) {

@@ -2,7 +2,7 @@
  * build-command specs). Build first with npm run build. Fictitious catalogue and skill in temporary folders.
  */
 import { afterAll, expect, test } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { component, licence } from '../unit/helpers.js';
@@ -29,10 +29,20 @@ test('Missing component warns in validate and is reported by build; no skill set
   const built = run(['build', 'catalogue', '--out', 'out', '--skills', 'kit', '--date', '2027-06-01'], base);
   expect(built.status).toBe(0);
   expect(built.stderr).toContain('Software "ghost" of skill writer matches no component in the catalogue');
+  const html = (page: string) => readFileSync(join(base, 'out', page, 'index.html'), 'utf8');
+  expect(html('skills/writer')).toContain('(not in the catalogue)');
+  expect(html('software/wiki')).toContain('Skills that use it');
+  expect(html('licences/editor-licence')).toContain('No skill is affected.');
 }, 180_000);
 test('Everything matches', () => {
   write({ 'good/catalog-info.yaml': yaml(component('wiki')), 'goodkit/writer/SKILL.md': declaring('wiki') });
   const built = run(['build', 'good', '--out', 'goodout', '--skills', 'goodkit', '--date', '2027-06-01'], base);
   expect(built.status).toBe(0);
   expect(built.stderr).not.toContain('matches no component');
+  write({ 'plain/catalog-info.yaml': yaml(component('wiki')), 'plainkit/writer/SKILL.md': '---\nname: writer\ndescription: Writes.\n---\n' });
+  expect(run(['build', 'plain', '--out', 'plainout', '--skills', 'plainkit', '--date', '2027-06-01'], base).status).toBe(0);
+  for (const page of ['skills/writer', 'software/wiki']) {
+    const html = readFileSync(join(base, 'plainout', page, 'index.html'), 'utf8');
+    for (const heading of ['Software it uses', 'Skills that use it', 'Skills affected']) expect(html).not.toContain(heading);
+  }
 }, 180_000);

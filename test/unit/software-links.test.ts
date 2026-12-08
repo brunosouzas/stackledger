@@ -37,6 +37,12 @@ test('Software written twice, blank and as a list', async () => {
   const list = await read({ 'ship/SKILL.md': declaring('ship', '[wiki]') });
   expect(list.problems.map(p => [p.severity, p.field, p.message])).toEqual([['error', 'metadata.stackledger-software', 'stackledger-software must be a string of names separated by spaces']]);
 });
+test('Hidden characters in a name', async () => {
+  const set = await read({ 'ship/SKILL.md': declaring('ship', '"wiki wi\\u200Bki gh\\u202Eost"') });
+  expect(set.skills[0]!.software?.names).toEqual(['wiki', 'ghost']);
+  expect(set.problems.map(p => p.message)).toEqual(['wiki is listed more than once']);
+  expect(unknownSoftware(set, ['wiki']).map(p => p.message)).toEqual(['No component named ghost in the catalogue']);
+});
 test('Missing component, a licence is not a component', async () => {
   const set = await read({ 'ship/SKILL.md': declaring('ship', 'Wiki ghost editor-licence') });
   const warnings = unknownSoftware(set, ['wiki']);

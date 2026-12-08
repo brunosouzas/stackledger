@@ -26,7 +26,7 @@ Keys in `metadata` starting with `stackledger-` in any letter case SHALL be only
 ## ADDED Requirements
 
 ### Requirement: Declared software
-A skill or playbook MAY declare `stackledger-software`: component names separated by whitespace; a blank string declares none. Names are compared ignoring ASCII case; a name written again SHALL be one warning and read once. Reading a skill set alone SHALL NOT check the names against any catalogue.
+A skill or playbook MAY declare `stackledger-software`: component names separated by whitespace; a blank string declares none. Names lose control and format characters and are compared ignoring ASCII case; a name written again SHALL be one warning and read once. Reading a skill set alone SHALL NOT check the names against any catalogue.
 
 #### Scenario: Software declared
 - **WHEN** a skill has `metadata.stackledger-software: build-runner wiki`
@@ -43,3 +43,7 @@ A skill or playbook MAY declare `stackledger-software`: component names separate
 #### Scenario: Name no catalogue holds
 - **WHEN** `skills validate` reads a skill that declares `ghost`
 - **THEN** it reports no problem
+
+#### Scenario: Hidden characters in a name
+- **WHEN** a skill declares `wiki` and `wi\u200Bki`
+- **THEN** one name `wiki` is read, with the warning, and no output holds U+200B
