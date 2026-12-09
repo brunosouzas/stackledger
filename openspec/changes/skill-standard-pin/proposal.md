@@ -1,6 +1,6 @@
 ## Why
 
-Bruno's skill sets follow a public format, [skill-standard](https://github.com/brunosouzas/skill-standard) (SW-357, version 0.1.0), whose rules each carry an ID (`FM-3`) and a status: `checked by stackledger X` or `not checked yet`. `stackledger skills validate` already checks most of that format, but its messages carry no rule ID, nothing ties the tool to a version of the standard, and nothing proves the standard's "checked" marks are true (SW-382, step 1).
+Bruno's skill sets follow a public format, [skill-standard](https://github.com/brunosouzas/skill-standard) (SW-357, pinned at 0.1.1), whose rules each carry an ID (`FM-3`) and a status: `checked by stackledger X` or `not checked yet`. `stackledger skills validate` already checks most of that format, but its messages carry no rule ID, nothing ties the tool to a version of the standard, and nothing proves the standard's "checked" marks are true (SW-382, step 1).
 
 ## What Changes
 

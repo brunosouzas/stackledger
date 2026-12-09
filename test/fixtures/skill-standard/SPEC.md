@@ -1,6 +1,6 @@
 # Skill standard: specification
 
-Version: **0.1.0**. See [CHANGELOG.md](CHANGELOG.md).
+Version: **0.1.1**. See [CHANGELOG.md](CHANGELOG.md).
 
 This document defines a **format** for agent skills and the sets they live in: frontmatter, names, descriptions, relations, rules files, agents, plugin marketplaces and folder structure. It does not define a review or versioning process for skills.
 
@@ -163,7 +163,7 @@ A skill MAY hold a `rules.md` next to its `SKILL.md`: the rules of a craft or a 
 
 - **AGT-1** An agent MUST be a `.md` file directly in an `agents/` folder (a plugin's, or the top of a given folder) with frontmatter that has `name` and `description` (FM-2, FM-3).
   Why: this is how a tool finds and describes a subagent.
-  Status: checked by stackledger 0.4.1 (error for a missing field; a file in `agents/` without frontmatter is a warning and is not an agent)
+  Status: checked by stackledger 0.4.1 (error for a missing field, reported with the ID of the frontmatter rule it breaks, FM-3; a file in `agents/` without frontmatter is a warning with this ID and is not an agent)
 - **AGT-2** An agent's `description` MUST say when to delegate to it, and SHOULD say what it may change (for example `Read-only; never edits`).
   Why: the delegating model chooses an agent from this text.
   Status: not checked yet
@@ -208,10 +208,10 @@ A skill MAY hold a `rules.md` next to its `SKILL.md`: the rules of a craft or a 
   Status: not checked yet (stackledger does not enter a skill folder, so a nested skill is skipped without a problem)
 - **STR-4** Every `SKILL.md`, `rules.md` and agent file MUST be at most 1 MiB.
   Why: a bound that a pipeline can rely on.
-  Status: checked by stackledger 0.4.1 (error); a manifest over 1 MiB is a warning
+  Status: checked by stackledger 0.4.1 (error); a marketplace manifest over 1 MiB is an error and a plugin manifest over 1 MiB is a warning, both without this ID (this rule names no manifest)
 - **STR-5** No file of a set MUST hold a private key or a payment-card number, code blocks included.
   Why: skills are copied into every project that loads them.
-  Status: checked by stackledger 0.4.1 (error) in `SKILL.md`, `rules.md`, agent files and manifests, descriptions included; other files (`references/`, `scripts/`) are not read
+  Status: checked by stackledger 0.4.1 (error) in `SKILL.md`, `rules.md`, agent files, manifests and `.stackledgerignore`, descriptions included; other files (`references/`, `scripts/`) are not read
 - **STR-6** A public set MUST NOT hold private data: the contents of a real catalogue, host names, accounts, internal URLs, personal data, tokens. Examples, fixtures and rules in a public set MUST use fictitious names (this standard uses the company Northwind).
   Why: a skill set describes its owner's way of working, and a public one is read by everybody.
   Status: not checked yet (STR-5 covers the secrets a tool can recognise)

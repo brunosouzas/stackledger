@@ -55,7 +55,7 @@ export const insideRoot = (root: string, path: string): boolean => {
   return found === '' || (found !== '..' && !found.startsWith(`..${sep}`) && !isAbsolute(found));
 };
 const readJson = (absolute: string, path: string) =>
-  readBounded(absolute, path, { bytes: MAX_FILE_BYTES, tooLarge: 'File is larger than 1 MiB; not read', unreadable: 'File cannot be read', rule: 'STR-4' });
+  readBounded(absolute, path, { bytes: MAX_FILE_BYTES, tooLarge: 'File is larger than 1 MiB; not read', unreadable: 'File cannot be read' });
 
 /** Read `<root>/.claude-plugin/marketplace.json`; `prefix` is how the given folder is displayed. */
 export async function readMarketplace(root: string, prefix: string): Promise<Marketplace> {
