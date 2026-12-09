@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/brunosouzas/stackledger/compare/v0.14.0...v0.15.0) (2026-12-09)
+
+
+### Features
+
+* skills declare the software they use, linked both ways with impact ([#82](https://github.com/brunosouzas/stackledger/issues/82)) ([5d77b10](https://github.com/brunosouzas/stackledger/commit/5d77b1048fafaa1d0842ea1c010ed839b0997b42))
+
 ## [0.14.0](https://github.com/brunosouzas/stackledger/compare/v0.13.0...v0.14.0) (2026-12-06)
 
 
