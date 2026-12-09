@@ -35,6 +35,8 @@ export interface MapModel {
   positions: Map<string, Point>;
   occupied: Point[];
   zones: MapZone[];
+  /** Skills map only: target cells for stations with no stored position, from src/skills/placement.ts (map suggestions start there). */
+  hints?: Map<string, Point>;
 }
 
 type Component = View['components'][number];
