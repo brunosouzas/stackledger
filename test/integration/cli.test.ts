@@ -21,9 +21,9 @@ test('Unknown command', () => { const result = run(['publish']); expect(result.s
 test('Fictitious demo validates with every checked kind', () => { const result = run(['validate', demo]); expect(result.status).toBe(0); expect(result.stdout).toBe('files: 1, documents: 5, ignored: 0, errors: 0, warnings: 0\n'); });
 test('Global help lists both commands', () => {
  const help = run(['--help']); expect(help.status).toBe(0);
- for (const command of ['validate', 'mcp', 'map', 'build', 'report', 'drift']) expect(help.stdout).toContain(`stackledger ${command} `);
+ for (const command of ['validate', 'mcp', 'map', 'build', 'preview', 'report', 'drift']) expect(help.stdout).toContain(`stackledger ${command} `);
  expect(help.stdout).toContain('stackledger discover\n');
- const unknown = run(['publish']); expect(unknown.status).toBe(2); expect(unknown.stderr).toContain('expected validate, mcp, map, build, report, discover, drift or skills');
+ const unknown = run(['publish']); expect(unknown.status).toBe(2); expect(unknown.stderr).toContain('expected validate, mcp, map, build, preview, report, discover, drift or skills');
 });
 test('Hostile annotation key', () => {
  // YAML's \x9b escape puts a raw U+009B (CSI) into the key; output must show it only as \u009b.
