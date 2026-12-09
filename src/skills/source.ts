@@ -30,7 +30,7 @@ import { fileProblem, MAX_FILE_BYTES, type Problem } from '../source.js';
 import { sortProblems } from '../validate.js';
 import { IGNORE_FILE } from './ignore.js';
 import { readBounded, secretProblems } from './read.js';
-import { AGENTS_KEY, SKILLS_KEY, at, checkAgentFields, checkNameAndDescription, checkSkillFields, readFrontmatter,
+import { AGENTS_KEY, SKILLS_KEY, SOFTWARE_KEY, at, checkAgentFields, checkNameAndDescription, checkSkillFields, readFrontmatter,
   relationNames, type Frontmatter, type SkillKind } from './frontmatter.js';
 import { parseRules, type Rule } from './rules.js';
 import { readSkillsMap, type SetItem, type SkillsMap } from './lines.js';
@@ -65,6 +65,8 @@ export interface Skill {
   /** Declared relations resolved to the targets' names (one that matches nothing stays as written), in the order written, repeats removed. */
   skills: string[];
   agents: string[];
+  /** Component names declared in `stackledger-software`, without control and format characters, repeats removed ignoring ASCII case; absent when none. */
+  software?: { names: string[]; path: string; line: number; column: number };
   rules: Rule[];
 }
 export interface Agent {
@@ -241,6 +243,8 @@ export async function readSkillSet(folders: string[], options: WalkOptions = {})
       if (key === SKILLS_KEY && targets.includes(name)) problems.push(at(frontmatter, ['metadata', key], `${name} lists itself`, 'warning'));
       skill[key === SKILLS_KEY ? 'skills' : 'agents'] = distinct(targets);
     }
+    const software = declaredSoftware(frontmatter, problems);
+    if (software) skill.software = software;
     if (found.hasRules) skill.rules = await readRules(found, name, ruleOwners, problems, files);
     skills.push(skill);
   }
@@ -284,6 +288,22 @@ export async function readSkillSet(folders: string[], options: WalkOptions = {})
     ignored: walked.ignored.length,
     errors: count('error'), warnings: count('warning'),
   }, map, found: [...foundPaths] };
+}
+
+const asciiLower = (text: string) => text.replace(/[A-Z]/g, letter => letter.toLowerCase());
+/** The names of `stackledger-software`, each once (ASCII case ignored, first spelling kept), and where the value is. */
+function declaredSoftware(frontmatter: Frontmatter, problems: Problem[]): Skill['software'] {
+  const declared = (frontmatter.value.metadata as Record<string, unknown> | undefined)?.[SOFTWARE_KEY];
+  if (typeof declared !== 'string') return;
+  // Cleaned of control and format characters before anything else, so validate, build and the pages see one name.
+  const written = relationNames(declared).map(name => name.replace(/[\p{Cc}\p{Cf}]/gu, '')).filter(Boolean), names = distinctBy(written, asciiLower);
+  if (!names.length) return;
+  const field = ['metadata', SOFTWARE_KEY];
+  for (const name of names.filter(first => written.filter(other => asciiLower(other) === asciiLower(first)).length > 1)) {
+    problems.push(at(frontmatter, field, `${name} is listed more than once`, 'warning'));
+  }
+  const { path, line, column } = at(frontmatter, field, '');
+  return { names, path, line, column };
 }
 
 /** The rules of a skill in the set; a rules file that was read is added to `files`. A rules file that is too large, unreadable or breaks a secret rule

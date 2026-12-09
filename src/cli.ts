@@ -7,7 +7,7 @@
  */
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
-import { validateFolder, type Result } from './validate.js';
+import { sortProblems, validateFolder, type Result } from './validate.js';
 import { loadFolder } from './source.js';
 import { settingsInError, viewNames, type ViewName } from './views.js';
 import { reportFailure } from './errors.js';
@@ -34,9 +34,13 @@ async function validate(args: string[]): Promise<void> {
     const { readSkillSet } = await import('./skills/source.js');
     const { SkillsFolderError } = await import('./skills/walk.js');
     const { itemsOf } = await import('./skills/refs.js');
+    const { unknownSoftware } = await import('./skills/software.js');
     try {
       const set = await readSkillSet(folders, { cwd: given.length ? process.cwd() : resolve(catalogueFolder) });
       catalogue = await validateFolder(catalogueFolder, itemsOf(set));
+      // The components the skills declare, checked against this catalogue (validate-command, Software that skills declare).
+      const unknown = unknownSoftware(set, catalogue.served.components.map(component => component.metadata.name));
+      catalogue = { ...catalogue, problems: sortProblems(catalogue.problems.concat(unknown)), summary: { ...catalogue.summary, warnings: catalogue.summary.warnings + unknown.length } };
     } catch (error) {
       if (error instanceof SkillsFolderError) throw new Error(given.length ? error.message : `${error.message} (spec.skills.folders)`);
       throw error;

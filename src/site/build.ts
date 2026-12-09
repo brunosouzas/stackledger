@@ -42,6 +42,7 @@ import { withLoopbackServers } from './loopback.js';
 import { buildSkillsData } from './skills-data.js';
 import { skillsReport } from './skills-build.js';
 import { withProjectJourneys } from './project-journeys.js';
+import { withSoftwareLinks } from './software-links.js';
 import { buildNamedMaps } from './named-maps.js';
 import type { SkillSet } from '../skills/source.js';
 import { itemsOf } from '../skills/refs.js';
@@ -262,14 +263,16 @@ export async function prepareBuild(folder: string | Loaded, stagingPath: string,
   const siteData = buildSiteData(catalogue, 'full', version, date, owners);
   // The per-project view needs both the catalogue and the skill set, so it is joined here (project-journeys spec).
   const joined = withProjectJourneys(siteData.data, skills?.data, catalogue.served.components);
+  // So do the links between skills and software (skills-software-links).
+  const linked = withSoftwareLinks(joined.site, joined.skills);
   // Named maps need both too: a station may be a component or a skill item.
   const named = buildNamedMaps(catalogue, date, skillSet);
-  const data: SiteData = { ...joined.site, ...(joined.skills ? { skills: joined.skills } : {}), ...(named.pages.length ? { maps: named.pages } : {}) };
+  const data: SiteData = { ...linked.site, ...(linked.skills ? { skills: linked.skills } : {}), ...(named.pages.length ? { maps: named.pages } : {}) };
   const site = await buildSite(staging, data, hooks, siteData.calendar!);
   writeFileSync(join(staging, ENTRIES_NAME), readdirSync(site.dir).sort().join('\n') + '\n');
   const root = join(staging, ROOT_NAME);
   mkdirSync(root);
   writeFileSync(join(root, MARKER_NAME), MARKER);
-  const notes = [...mapNotes(loaded, catalogue, siteData.geometry), ...(skills && skillSet ? skillsReport(skillSet, skills.geometry) : []), ...joined.notes, ...named.notes];
+  const notes = [...mapNotes(loaded, catalogue, siteData.geometry), ...(skills && skillSet ? skillsReport(skillSet, skills.geometry) : []), ...joined.notes, ...linked.notes, ...named.notes];
   return { catalogue, site, root, notes };
 }

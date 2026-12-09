@@ -1,8 +1,8 @@
 ---
 // One skill, playbook or agent page (skills-site, Skill and playbook pages, Agent pages): kind,
 // description, the relation diagram (or the number of relations over the budget), the declared
-// relations as links (the diagram's text alternative), "Reached through", the skill lines that stop
-// at it, its rules and its source files (paths below the skills folder, never links).
+// relations as links (the diagram's text alternative), "Reached through", the software it declares
+// (skills-software-links), the skill lines that stop at it, its rules and its source files (paths below the skills folder, never links).
 import Base from '../layouts/Base.astro';
 import Themed from './Themed.astro';
 import { href, rootFor } from '../lib/site';
@@ -81,6 +81,19 @@ const kinds: Record<string, string> = { skill: 'Skill', playbook: 'Playbook', ag
         )
       }
     </section>
+
+    {
+      page.software && (
+        <section aria-labelledby="software">
+          <h2 id="software">Software it uses</h2>
+          <ul class="plain-list" data-software>
+            {page.software.map((item: { name: string; href?: string }) => (
+              <li>{item.href ? <a href={href(root, item.href)}>{item.name}</a> : <><code>{item.name}</code> <span class="muted">(not in the catalogue)</span></>}</li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
 
     <section aria-labelledby="lines">
       <h2 id="lines">Journeys</h2>

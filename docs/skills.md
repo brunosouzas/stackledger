@@ -125,6 +125,7 @@ metadata:
 | `stackledger-kind` | `skill` (the default when absent) or `playbook` |
 | `stackledger-skills` | The skills and playbooks this one uses, names separated by spaces (or line breaks) |
 | `stackledger-agents` | The agents this one uses, names separated by spaces (or line breaks) |
+| `stackledger-software` | The catalogue components this one needs, by `metadata.name`, separated by spaces (or line breaks); see [Skills and software](#skills-and-software) |
 
 Any other `metadata` key starting with `stackledger-` in any letter case is an error, so a typo such as `stackledger-skill` is caught. Agents keep their tool's own format: Claude Code lists the skills an agent preloads under `skills`.
 
@@ -149,7 +150,7 @@ Errors are what a pipeline should stop on; warnings are what a person should kno
 | A file over 1 MiB or one that cannot be read | `description` over 1024 characters; `compatibility` not a 1–500 character string; `license` or `allowed-tools` not a string |
 | A second skill (or agent) with a name already in the set | Top-level fields outside the specification (one warning per skill, naming them) |
 | An unknown `stackledger-*` key, a `stackledger-*` value that is not a string, a `stackledger-kind` other than `skill` or `playbook` | A `metadata` that is not a mapping, a key that is not a string, or a non-string value under another key |
-| A name in `stackledger-skills` or `stackledger-agents` that is not in the set | A name listed twice in one relation; a skill listing itself |
+| A name in `stackledger-skills` or `stackledger-agents` that is not in the set | A name listed twice in one relation or in `stackledger-software`; a skill listing itself |
 | A rule ID twice in one `rules.md` | A rule ID also used by an earlier skill |
 | A private key or a payment-card number in any file read, code blocks included | An agent's `skills` that is not a list of strings, or names a skill not in the set |
 | A given folder in which no skill folder or agent file is found | A file in `agents/` with no frontmatter |
@@ -356,7 +357,7 @@ A plain name is a playbook when one matches, else a marketplace; a name that is 
 | Skills | `/skills/` | The counts, and every skill, playbook and agent with its kind, description and number of rules; search and a kind filter |
 | Skill map | `/skill-map/` | The skills metro map, sized as the software map (never larger than drawn, so both show the same line thickness on a wide screen), with zoom, pan, journey highlight and a zone filter (Marketplace, Playbook, or Zone when both are drawn; a station in two zones stays lit for both), then each journey's stops as links, and the components that follow it (see [Projects and their journeys](#projects-and-their-journeys)). A skill or playbook with rules shows their number on its station (`99+` above 99), explained in the legend as "Number of rules"; the rules themselves are on the item's page and in `/rules/` |
 | Rules | `/rules/` | Every rule with its ID, text, group and the skill or playbook that defines it; search |
-| Component | `/software/<name>/` | With a skill set and a `stackledger/journeys` annotation, the **Skill journeys** section: see [Projects and their journeys](#projects-and-their-journeys) |
+| Component | `/software/<name>/` | With a skill set and a `stackledger/journeys` annotation, the **Skill journeys** section: see [Projects and their journeys](#projects-and-their-journeys). With skills that declare software, **Skills that use it** and **Skills affected**: see [Skills and software](#skills-and-software) |
 | Skill, playbook, agent | `/skills/<file>/`, `/playbooks/<file>/`, `/agents/<file>/` | Name, kind, description, a diagram of what brings it in and what it brings in, the same as lists, "Reached through", the journeys that stop at it, its rules and its source files |
 
 `<file>` is the page name `skills map` uses, so `writer` is `/skills/writer/` and `Writer` is `/skills/_577269746572/`. Descriptions are shown on one line, cut at 1,024 characters; the body of `SKILL.md` is not published. Source files are shown as their path below the skills folder, never as an absolute path.
@@ -381,6 +382,31 @@ metadata:
 - The build report names every declared journey that matches no drawn journey (`Journey "ghost" of component editor matches no journey the skills map draws`), or, without a skill set, says how many components declare journeys that nothing reads. These are notes: the build never fails for them.
 
 `stackledger validate` accepts the key and warns about an empty name (`change,,publish`) and a name written twice (`change, Change`). It cannot check the names against the journeys, because the skills map file is read only with a skill set. Only a component can follow journeys; the annotation on a licence is not read. The worked example is [`examples/northwind-journeys/`](../examples/northwind-journeys/): its three components follow journeys, so their pages show the skills and marketplaces each passes through.
+
+### Skills and software
+
+A skill or playbook says which software it needs, so that "what is affected if this changes?" has an answer:
+
+```yaml
+---
+name: ship
+description: Releases a Northwind change.
+metadata:
+  stackledger-software: northwind-build-runner
+---
+```
+
+The names are components of the catalogue (`metadata.name`, ignoring ASCII case), never licences or other resources: a licence reaches a skill through the components that depend on it. Agent files declare nothing, as they keep their tool's own format. This is the other direction of [projects and their journeys](#projects-and-their-journeys). Nothing is guessed from a skill's text.
+
+`stackledger build` with a skill set links both ways:
+
+- The skill or playbook page gets **Software it uses**; a name the catalogue lacks shows as text, marked "not in the catalogue".
+- The component page gets **Skills that use it**.
+- The impact section of component and licence pages gets **Skills affected**: the items that declare it or anything that depends on it, and whatever loads, uses or preloads those, however far. It appears only when something in the set declares software.
+
+A name that matches no component is never an error, because one skill set may serve several catalogues: `stackledger validate`, when it reads the skills (`--skills` or `spec.skills.folders`), warns at the line in the `SKILL.md` (a component with errors of its own does not count), and the build report names it. With `--skills` that path is relative to the current folder, as the folder was given; catalogue problems stay relative to the catalogue folder. `skills validate` has no catalogue, so it checks only that the value is a string and that no name is written twice.
+
+An older stackledger reports `stackledger-software` as an unknown key, which is an error: add it to a skills repository only after its pipeline pins a release that knows it (the first one after 0.14.0).
 
 ### In CI
 

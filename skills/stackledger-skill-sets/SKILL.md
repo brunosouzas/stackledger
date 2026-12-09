@@ -48,4 +48,4 @@ Run both on every pull request, pinned to the stackledger version you have revie
 
 ## Journeys on the site
 
-`stackledger build <catalogue> --out <dir> --skills <folder>` adds a Skills section to the site, and a skills map file `stackledger-skills.yaml` draws journeys as lines and marketplaces as zones. Check the file with `skills validate --map <file>`. Its format is in [docs/skills.md](https://github.com/brunosouzas/stackledger/blob/main/docs/skills.md#the-skills-map-file).
+`stackledger build <catalogue> --out <dir> --skills <folder>` adds a Skills section to the site, and a skills map file `stackledger-skills.yaml` draws journeys as lines and marketplaces as zones. Check the file with `skills validate --map <file>`. Its format is in [docs/skills.md](https://github.com/brunosouzas/stackledger/blob/main/docs/skills.md#the-skills-map-file). A skill declares the catalogue components it needs in `metadata.stackledger-software` (names separated by spaces; stackledger after 0.14.0), and the site links both ways; `stackledger validate <catalogue> --skills <folder>` warns about a name the catalogue lacks.
