@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/brunosouzas/stackledger/compare/v0.16.0...v0.17.0) (2026-12-09)
+
+
+### Features
+
+* skills validate names the skill-standard rule and its version ([#91](https://github.com/brunosouzas/stackledger/issues/91)) ([6805553](https://github.com/brunosouzas/stackledger/commit/6805553ac3b78a5e878134033c0dd8517cdbbf05))
+
 ## [0.16.0](https://github.com/brunosouzas/stackledger/compare/v0.15.0...v0.16.0) (2026-12-09)
 
 
