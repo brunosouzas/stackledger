@@ -20,7 +20,7 @@ description: "Use when checking or documenting a set of agent skills, playbooks,
 stackledger skills validate [folder...] [--map <file>] [--json]
 ```
 
-With no folder it reads the current folder. A folder that holds `.claude-plugin/marketplace.json` is read through its plugins (items are named `plugin:name`); any other folder is walked for `SKILL.md` files and a top-level `agents/` folder. Each problem is one line, `path:line:column error|warning field message`, then a counts line. Exit 0: no errors; 1: errors; 2: usage or folder problem.
+With no folder it reads the current folder. A folder that holds `.claude-plugin/marketplace.json` is read through its plugins (items are named `plugin:name`); any other folder is walked for `SKILL.md` files and a top-level `agents/` folder. Each problem is one line, `path:line:column error|warning field message [RULE-ID]` (the ID of the skill-standard rule it breaks, when it breaks one; see docs/skills.md, The skill standard), then a counts line. Exit 0: no errors; 1: errors; 2: usage or folder problem.
 
 Typical errors: a name in `metadata.stackledger-skills` or `stackledger-agents` that is not in the set, a second skill with the same name, a missing `name` or `description`, an unknown `stackledger-*` key. Fix the file and the line it names, then run the command again until the counts line says `errors: 0`.
 

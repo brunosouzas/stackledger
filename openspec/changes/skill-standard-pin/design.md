@@ -14,4 +14,6 @@ The diagnostics of a skill set are built at about forty sites in `src/skills/`. 
 
 ## Risks
 
+An agent file's missing field or unclosed frontmatter is reported with the FM rule of the same check (`FM-3`, `FM-1`), as the standard's AGT-1 text itself says ("FM-2, FM-3"); the AGT-1 ID is on the warning for an agent file with no frontmatter. The standard's mark is made explicit in its own repository.
+
 The standard's STR-4 mark says "a manifest over 1 MiB is a warning"; the code makes it a warning for a plugin manifest and an error for the marketplace manifest. The standard's mark is corrected in its own repository (a separate pull request), not here.

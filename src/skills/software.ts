@@ -6,6 +6,7 @@
  * warnings (src/cli.ts); `stackledger build` reports the same names (src/site/software-links.ts).
  */
 import type { Problem } from '../source.js';
+import { ruled } from './standard.js';
 import { SOFTWARE_KEY } from './frontmatter.js';
 import type { SkillSet } from './source.js';
 
@@ -17,9 +18,9 @@ export function unknownSoftware(set: Pick<SkillSet, 'skills'>, components: reado
   return set.skills.flatMap(skill => {
     const declared = skill.software;
     if (!declared) return [];
-    return declared.names.filter(name => !known.has(asciiLower(name))).map((name): Problem => ({
+    return declared.names.filter(name => !known.has(asciiLower(name))).map((name): Problem => ruled('REL-6', {
       path: declared.path, line: declared.line, column: declared.column, severity: 'warning',
-      field: `metadata.${SOFTWARE_KEY}`, rule: 'REL-6', message: `No valid component named ${name} in the catalogue`,
+      field: `metadata.${SOFTWARE_KEY}`, message: `No valid component named ${name} in the catalogue`,
     }));
   });
 }

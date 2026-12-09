@@ -17,7 +17,10 @@ const specRules = (() => {
   const lines = SPEC.split('\n');
   for (const [index, line] of lines.entries()) {
     const id = /^- \*\*([A-Z]+-\d+)\*\*/.exec(line)?.[1];
-    if (id) found.push({ id, status: lines.slice(index).find(next => /^\s+Status: /.test(next))!.replace(/^\s+Status: /, '') });
+    if (id) {
+      const rest = lines.slice(index + 1), end = rest.findIndex(next => /^- \*\*[A-Z]+-\d+\*\*/.test(next)), own = end < 0 ? rest : rest.slice(0, end);
+      found.push({ id, status: own.find(next => /^\s+Status: /.test(next))!.replace(/^\s+Status: /, '') });
+    }
   }
   return found;
 })();
@@ -79,5 +82,9 @@ test.each(CHECKED_RULES)('%s is reported with its ID', async id => {
   const root = skillSet(VIOLATIONS[id]());
   const set = await readSkillSet([], { cwd: root });
   const problems = id === 'REL-6' ? unknownSoftware(set, []) : set.problems;
-  expect(problems.filter(problem => problem.rule === id).length).toBeGreaterThan(0);
+  const own = problems.filter(problem => problem.rule === id);
+  expect(own.length).toBeGreaterThan(0);
+  // A mark that names one severity, `(error)` or `(warning)`, is held to it.
+  const severity = /^checked by stackledger [\d.]+ \((error|warning)[,)]/.exec(specRules.find(rule => rule.id === id)!.status)?.[1];
+  if (severity && !/\bwarning\b.*\berror\b|\berror\b.*\bwarning\b/.test(specRules.find(rule => rule.id === id)!.status)) expect(own.map(problem => problem.severity)).toContain(severity);
 });

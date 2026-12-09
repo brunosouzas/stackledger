@@ -320,13 +320,13 @@ async function readRules(found: FoundSkill, skill: string, owners: Map<string, s
   if (secrets.length) { problems.push(...secrets); return []; }
   const parsed = parseRules(read.text);
   for (const duplicate of parsed.duplicates) {
-    problems.push({ path, line: duplicate.line, column: 1, severity: 'error', field: null, rule: 'RUL-3',
-      message: `Rule ID ${duplicate.id} is already defined at line ${duplicate.firstLine}` });
+    problems.push(ruled('RUL-3', { path, line: duplicate.line, column: 1, severity: 'error', field: null,
+      message: `Rule ID ${duplicate.id} is already defined at line ${duplicate.firstLine}` }));
   }
   for (const rule of parsed.rules) {
     const owner = owners.get(rule.id);
     if (owner === undefined) owners.set(rule.id, skill);
-    else problems.push({ path, line: rule.line, column: 1, severity: 'warning', field: null, rule: 'RUL-3', message: `Rule ID ${rule.id} is also used by skill ${owner}` });
+    else problems.push(ruled('RUL-3', { path, line: rule.line, column: 1, severity: 'warning', field: null, message: `Rule ID ${rule.id} is also used by skill ${owner}` }));
   }
   return parsed.rules;
 }

@@ -21,6 +21,8 @@ test('Missing component warns in validate and is reported by build; no skill set
   const checked = run(['validate', 'catalogue', '--skills', 'kit'], base);
   expect(checked.status).toBe(0);
   expect(checked.stdout).toContain('kit/writer/SKILL.md:5:25 warning metadata.stackledger-software No valid component named ghost in the catalogue');
+  expect(checked.stdout).toContain('No valid component named ghost in the catalogue [REL-6]');
+  expect(JSON.parse(run(['validate', 'catalogue', '--skills', 'kit', '--json'], base).stdout).problems[0].rule).toBe('REL-6');
   expect(checked.stdout).toContain('No valid component named editor-licence');
   expect(checked.stdout).not.toContain('named wiki');
   expect(checked.stdout).toContain('errors: 0, warnings: 2');
