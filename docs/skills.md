@@ -148,7 +148,7 @@ Errors are what a pipeline should stop on; warnings are what a person should kno
 | No frontmatter, frontmatter never closed, invalid YAML or duplicate keys, not a mapping | `name` over 64 characters, with an upper-case letter, with anything but letters, digits and hyphens, starting or ending with `-`, or holding `--` (after NFKC normalisation) |
 | `name` or `description` missing, empty or not a string | `name` different from the folder or link name where the skill was found |
 | A file over 1 MiB or one that cannot be read | `description` over 1024 characters; `compatibility` not a 1–500 character string; `license` or `allowed-tools` not a string |
-| A second skill (or agent) with a name already in the set | Top-level fields outside the specification (one warning per skill, naming them) |
+| A second skill (or agent) with a name already in the set | Top-level fields outside the specification (one warning per skill, naming them), except `disable-model-invocation`, which the skill standard allows |
 | An unknown `stackledger-*` key, a `stackledger-*` value that is not a string, a `stackledger-kind` other than `skill` or `playbook` | A `metadata` that is not a mapping, a key that is not a string, or a non-string value under another key |
 | A name in `stackledger-skills` or `stackledger-agents` that is not in the set | A name listed twice in one relation or in `stackledger-software`; a skill listing itself |
 | A rule ID twice in one `rules.md` | A rule ID also used by an earlier skill |

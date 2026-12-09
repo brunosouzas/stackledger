@@ -1,6 +1,6 @@
 # Skill standard: specification
 
-Version: **0.1.1**. See [CHANGELOG.md](CHANGELOG.md).
+Version: **0.1.2**. See [CHANGELOG.md](CHANGELOG.md).
 
 This document defines a **format** for agent skills and the sets they live in: frontmatter, names, descriptions, relations, rules files, agents, plugin marketplaces and folder structure. It does not define a review or versioning process for skills.
 
@@ -52,9 +52,9 @@ Rule IDs are never reused and never change meaning within a major version of thi
 - **FM-3** `name` and `description` MUST be present and MUST be non-empty strings.
   Why: they are the only fields every tool needs.
   Status: checked by stackledger 0.4.1 (error)
-- **FM-4** Top-level fields SHOULD be limited to those of the Agent Skills specification: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`. A field that only one tool reads (for example Claude Code's `argument-hint`) MAY be added and then belongs to that tool, not to this standard.
+- **FM-4** Top-level fields SHOULD be limited to those of the Agent Skills specification: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`, plus the tool fields this standard allows: `disable-model-invocation` (Claude Code: only a person loads the skill). Any other field that only one tool reads (for example Claude Code's `argument-hint`) MAY be added and then belongs to that tool, not to this standard.
   Why: unknown fields are ignored by other tools or, worse, interpreted differently.
-  Status: checked by stackledger 0.4.1 (warning, one per skill, naming the fields)
+  Status: checked by stackledger 0.4.1 (warning, one per skill, naming the fields); releases before 0.18.0 also name the allowed tool field
 - **FM-5** `metadata` MUST be a mapping whose keys and values are strings. A list or a number MUST be written as a string.
   Why: the Agent Skills specification allows only strings there, and relation keys (REL) live in it.
   Status: checked by stackledger 0.4.1 (warning)
