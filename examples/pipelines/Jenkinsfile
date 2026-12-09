@@ -1,0 +1,67 @@
+// stackledger on Jenkins: the three steps any CI runs on a catalogue repository.
+// Copy this file to the repository root as Jenkinsfile. The catalogue is in catalog/.
+// It checks and builds only: the site is an archived artifact, and publishing it behind sign-in is
+// your host's job (docs/hosting.md). Never publish it anywhere public: it shows every cost and contract.
+//
+//   1. gitleaks scans the repository and its whole history for secrets.
+//   2. stackledger validate: an error fails the stage, a warning does not.
+//   3. stackledger build: the site, dated today in UTC, in site/ (built in site-build/).
+//
+// Needs the Docker Pipeline plugin and an agent with Docker. Without them, replace the agent with
+// one that has Node.js 22.12 or later, curl and tar. The job must check out the full history
+// (no shallow clone), so gitleaks scans every commit. Versions are pinned (the node:22 image floats; pin it by digest if you need that).
+
+pipeline {
+  // HOME is set so npx can write its cache whatever user the agent runs the container as.
+  agent { docker { image 'node:22'; args '-e HOME=/tmp' } }
+  // The artifact shows every cost and contract: keep one build's, in a private job.
+  options {
+    timeout(time: 15, unit: 'MINUTES')
+    buildDiscarder(logRotator(artifactNumToKeepStr: '1'))
+  }
+  environment {
+    STACKLEDGER = '@brunosouzas/stackledger@0.15.0'
+    GITLEAKS_VERSION = '8.30.1'
+    // SHA-256 of gitleaks_8.30.1_linux_x64.tar.gz, from the release's checksums file.
+    GITLEAKS_SHA256 = '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+  }
+  stages {
+    stage('Secrets') {
+      steps {
+        sh '''
+          curl -fsSLo /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/gitleaks
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp/gitleaks gitleaks
+          /tmp/gitleaks/gitleaks git --redact --exit-code 1 .
+        '''
+      }
+    }
+    stage('Validate') {
+      steps {
+        sh '''
+          echo "Using $STACKLEDGER"
+          npx --yes "$STACKLEDGER" validate catalog
+        '''
+      }
+    }
+    stage('Build') {
+      steps {
+        sh '''
+          BUILD_DATE=$(date -u +%F)
+          npx --yes "$STACKLEDGER" build catalog --out site-build --date "$BUILD_DATE"
+          # A staging folder left by the build would hold the site's working copy: stop instead.
+          if ls -d site-build/.stackledger-tmp-* > /dev/null 2>&1; then
+            echo "The build left a staging folder; not keeping it" >&2
+            exit 1
+          fi
+          # Keep a copy without the marker file; the build folder keeps its marker, so a re-run in the same workspace works.
+          rm -rf site
+          cp -R site-build site
+          rm site/.stackledger-build
+        '''
+        archiveArtifacts artifacts: 'site/**', allowEmptyArchive: false
+      }
+    }
+  }
+}
