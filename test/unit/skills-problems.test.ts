@@ -20,7 +20,7 @@ const outputs = (set: Awaited<ReturnType<typeof readSkillSet>>) => formatText(se
 
 test('Secret and no frontmatter', async () => {
   const set = await read(skillSet({ 'writer/SKILL.md': `# Writer\n\n${PRIVATE_KEY}` }));
-  expect(set.problems).toEqual([{ path: 'writer/SKILL.md', line: 1, column: 1, severity: 'error', field: null, message: 'Private key material is not allowed' }]);
+  expect(set.problems).toEqual([{ path: 'writer/SKILL.md', line: 1, column: 1, severity: 'error', field: null, rule: 'STR-5', message: 'Private key material is not allowed' }]);
   expect(set.skills).toEqual([]);
 });
 
@@ -28,7 +28,7 @@ test('Escaped card number', async () => {
   const text = skill('release', { metadata: { 'stackledger-kind': 'playbook', 'stackledger-skills': '"411111111111111\\u0031"' } });
   expect(text).not.toContain(CARD);
   const set = await read(skillSet({ 'release/SKILL.md': text }));
-  expect(set.problems).toEqual([{ path: 'release/SKILL.md', line: 1, column: 1, severity: 'error', field: null, message: 'Payment-card number is not allowed' }]);
+  expect(set.problems).toEqual([{ path: 'release/SKILL.md', line: 1, column: 1, severity: 'error', field: null, rule: 'STR-5', message: 'Payment-card number is not allowed' }]);
   for (const line of outputs(set).split('\n')) expect(line).not.toContain(CARD);
 });
 
@@ -37,7 +37,7 @@ test('Escaped card number inside a YAML set or ordered map (regression)', async 
     const text = skill('release', { extra });
     expect(text).not.toContain(CARD);
     const set = await read(skillSet({ 'release/SKILL.md': text }));
-    expect(set.problems).toEqual([{ path: 'release/SKILL.md', line: 1, column: 1, severity: 'error', field: null, message: 'Payment-card number is not allowed' }]);
+    expect(set.problems).toEqual([{ path: 'release/SKILL.md', line: 1, column: 1, severity: 'error', field: null, rule: 'STR-5', message: 'Payment-card number is not allowed' }]);
     expect(set.skills).toEqual([]);
     for (const line of outputs(set).split('\n')) expect(line).not.toContain(CARD);
   }
@@ -80,8 +80,8 @@ test('Private key in a skill', async () => {
 test('Card number as a skill name', async () => {
   const named = await read(skillSet({ 'writer/SKILL.md': skill(`"${CARD}"`), 'release/SKILL.md': playbook('release', CARD) }));
   expect(named.problems).toEqual([
-    { path: 'release/SKILL.md', line: 1, column: 1, severity: 'error', field: null, message: 'Payment-card number is not allowed' },
-    { path: 'writer/SKILL.md', line: 1, column: 1, severity: 'error', field: null, message: 'Payment-card number is not allowed' },
+    { path: 'release/SKILL.md', line: 1, column: 1, severity: 'error', field: null, rule: 'STR-5', message: 'Payment-card number is not allowed' },
+    { path: 'writer/SKILL.md', line: 1, column: 1, severity: 'error', field: null, rule: 'STR-5', message: 'Payment-card number is not allowed' },
   ]);
   for (const line of outputs(named).split('\n')) expect(line).not.toContain(CARD);
 });

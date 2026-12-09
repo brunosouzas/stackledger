@@ -1,0 +1,1 @@
+`SPEC.md` is a verbatim copy of `SPEC.md` of [skill-standard](https://github.com/brunosouzas/skill-standard) at the tag named in its `Version:` line. `test/unit/skills-standard.test.ts` compares it with `src/skills/standard.ts`. To move to a new version of the standard, replace the copy and change `STANDARD_VERSION`.

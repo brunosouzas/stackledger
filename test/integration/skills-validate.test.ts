@@ -3,7 +3,7 @@
  */
 import { test, expect } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { run } from './helpers.js';
 import { agent, playbook, rules, skill, skillSet } from '../skills-helpers.js';
@@ -43,7 +43,7 @@ test('Several folders', () => {
   const root = skillSet({ 'team/writer/SKILL.md': skill('writer'), 'vendor/writer/SKILL.md': skill('writer'), 'vendor/release/SKILL.md': playbook('release', 'writer') });
   const result = run(['skills', 'validate', 'team', 'vendor'], root);
   // `team` is read first, so the duplicate is the copy under `vendor`, and the playbook finds `writer`.
-  expect(result.stdout).toBe('vendor/writer/SKILL.md:2:7 error name Name writer is already used by team/writer/SKILL.md\n'
+  expect(result.stdout).toBe('vendor/writer/SKILL.md:2:7 error name Name writer is already used by team/writer/SKILL.md [NAME-3]\n'
     + 'skills: 1, playbooks: 1, agents: 0, rules: 0, ignored: 0, errors: 1, warnings: 0\n');
   expect(result.status).toBe(1);
 });
@@ -141,6 +141,22 @@ test('Problem line', () => {
   const result = run(['skills', 'validate', 'repo'], longDescription());
   expect(result.stdout.startsWith('repo/skills/writer/SKILL.md:3:14 warning description ')).toBe(true);
   expect(result.stdout.split('\n')[0]!.length).toBeGreaterThan('repo/skills/writer/SKILL.md:3:14 warning description '.length);
+  expect(result.stdout.split('\n')[0]!.endsWith(' [DESC-1]')).toBe(true);
+});
+
+test('Problem that breaks no rule', () => {
+  const root = skillSet({ 'repo/skills/writer/SKILL.md': skill('writer'), 'repo/skills/empty/README.md': 'Not a skill.\n' });
+  mkdirSync(join(root, 'repo/other'), { recursive: true });
+  symlinkSync(join(root, 'repo/other'), join(root, 'repo/skills/linked'));
+  const result = run(['skills', 'validate', 'repo'], root);
+  const line = result.stdout.split('\n').find(entry => entry.includes('linked'))!;
+  expect(line).toContain(' warning ');
+  expect(line).not.toMatch(/\[[A-Z]+-\d+\]$/);
+});
+
+test('Help names the standard', () => {
+  const result = run(['--help']);
+  expect(result.stdout).toContain('skill-standard 0.1.1');
 });
 
 test('Control characters in a file name', () => {
@@ -177,10 +193,11 @@ test('JSON with one error', () => {
   const result = run(['skills', 'validate', 'repo', '--json'], root);
   expect(result.stdout.endsWith('}\n')).toBe(true);
   const output = JSON.parse(result.stdout);
-  expect(output.problems).toEqual([{ path: 'repo/skills/release/SKILL.md', line: 6, column: 23, severity: 'error', field: 'metadata.stackledger-skills', message: 'Skill editr is not in the set' }]);
-  expect(Object.keys(output)).toEqual(['problems', 'ignored', 'summary']);
+  expect(output.problems).toEqual([{ path: 'repo/skills/release/SKILL.md', line: 6, column: 23, severity: 'error', field: 'metadata.stackledger-skills', rule: 'REL-2', message: 'Skill editr is not in the set' }]);
+  expect(Object.keys(output)).toEqual(['problems', 'ignored', 'summary', 'standard']);
   expect(output.ignored).toEqual([]);
   expect(output.summary).toEqual({ skills: 1, playbooks: 1, agents: 0, rules: 0, ignored: 0, errors: 1, warnings: 0 });
+  expect(output.standard).toBe('0.1.1');
   expect(result.status).toBe(1);
 });
 

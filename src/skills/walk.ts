@@ -28,6 +28,7 @@
 import { lstat, readdir, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { compareText } from '../identity.js';
+import { ruled } from './standard.js';
 import { fileProblem, SKILLS_MAP_FILE, type Problem } from '../source.js';
 import { realpath } from 'node:fs/promises';
 import { checkPluginManifest, insideRoot, MARKETPLACE_FILE, MARKETPLACE_FOLDER, readMarketplace } from './marketplace.js';
@@ -285,7 +286,7 @@ export async function walkSkillFolders(folders: string[], options: WalkOptions =
       }
       agentsAt = AGENTS_FOLDER;
       owner = undefined;
-      if (found === before) problemOnce(`plugin-empty:${plugin.absolute}`, fileProblem(display, `Plugin ${plugin.name} holds no skill and no agent`, 'warning'));
+      if (found === before) problemOnce(`plugin-empty:${plugin.absolute}`, ruled('MKT-5', fileProblem(display, `Plugin ${plugin.name} holds no skill and no agent`, 'warning')));
     }
   }
 

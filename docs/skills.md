@@ -162,25 +162,30 @@ A skill whose `rules.md` is too large, unreadable or holds a secret still joins 
 
 ## Output and exit codes
 
-Each problem is one line, `<path>:<line>:<column> <error|warning> <field> <message>` (`-` when there is no field), sorted by path, position, field, severity and message; the last line gives seven counts: `skills`, `playbooks`, `agents` and `rules` count what joined the set, `ignored` counts the entries skipped by ignore files, then `errors` and `warnings`. With the `release` playbook above written as `stackledger-skills: writer editr` in `skills/release/SKILL.md`:
+Each problem is one line, `<path>:<line>:<column> <error|warning> <field> <message>` (`-` when there is no field), ending with ` [ID]` when the problem breaks a rule of the [skill standard](#the-skill-standard) (`[FM-3]`), sorted by path, position, field, severity and message; the last line gives seven counts: `skills`, `playbooks`, `agents` and `rules` count what joined the set, `ignored` counts the entries skipped by ignore files, then `errors` and `warnings`. With the `release` playbook above written as `stackledger-skills: writer editr` in `skills/release/SKILL.md`:
 
 ```text
-skills/release/SKILL.md:6:23 error metadata.stackledger-skills Skill editr is not in the set
+skills/release/SKILL.md:6:23 error metadata.stackledger-skills Skill editr is not in the set [REL-2]
 skills: 3, playbooks: 1, agents: 2, rules: 10, ignored: 0, errors: 1, warnings: 0
 ```
 
-Paths start with the folder argument as given (without trailing `/`), or with nothing when no folder is given. With `--json`, stdout is one object with, in this order, `problems` (`path`, `line`, `column`, `severity`, `field`, `message`), `ignored` (the paths skipped by ignore files, as problems display them, sorted by code point) and `summary` (the seven counts, in the counts line's order):
+Paths start with the folder argument as given (without trailing `/`), or with nothing when no folder is given. With `--json`, stdout is one object with, in this order, `problems` (`path`, `line`, `column`, `severity`, `field`, `message`, and `rule` when the problem breaks a rule of the skill standard), `ignored` (the paths skipped by ignore files, as problems display them, sorted by code point), `summary` (the seven counts, in the counts line's order) and `standard` (the version of the skill standard checked):
 
 ```json
-{"problems":[],"ignored":["skills/fixtures","templates"],"summary":{"skills":3,"playbooks":1,"agents":2,"rules":10,"ignored":2,"errors":0,"warnings":0}}
+{"problems":[],"ignored":["skills/fixtures","templates"],"summary":{"skills":3,"playbooks":1,"agents":2,"rules":10,"ignored":2,"errors":0,"warnings":0},"standard":"0.1.1"}
 ```
- Control characters in file names are removed from text lines and written as `\u` escapes in JSON.
+
+Control characters in file names are removed from text lines and written as `\u` escapes in JSON.
 
 | Exit | Meaning |
 |---|---|
 | 0 | No error (warnings allowed) |
 | 1 | At least one error |
 | 2 | Usage error, or a given folder that does not exist, is not a folder or cannot be listed; stdout is empty and stderr names the folder |
+
+### The skill standard
+
+`skills validate` is the reference checker of [skill-standard](https://github.com/brunosouzas/skill-standard), the public format Bruno's skill sets follow, and checks version **0.1.1** of it (`--help` and the `standard` key of `--json` say which). A problem that breaks one of its rules ends with the rule's ID, the same ID the standard's `SPEC.md` uses, so a report and the standard point at each other. The standard marks each rule as checked by a stackledger release or not checked yet; what stackledger does not check, a reviewer applies. The relation rules (`REL-1` to `REL-7`) are checked on the `stackledger-*` keys; the standard's `skill-standard-*` names are not read yet. A copy of the standard's `SPEC.md` is kept in `test/fixtures/skill-standard/`, and a test fails when its version or its checked rules differ from the code (`src/skills/standard.ts`).
 
 ## In CI
 

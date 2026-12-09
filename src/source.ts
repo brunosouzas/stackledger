@@ -11,6 +11,8 @@ export type FieldPath = (string | number)[];
 export interface Problem {
   path: string; line: number; column: number; severity: 'error' | 'warning';
   field: string | null; message: string;
+  /** The ID of the skill standard rule this breaks (`FM-3`), for the problems of a skill set only. */
+  rule?: string;
 }
 export interface Source {
   path: string; document: Document; counter: LineCounter; value: Record<string, unknown>;

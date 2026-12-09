@@ -12,6 +12,7 @@
  */
 import { isMap, isScalar, LineCounter, parseAllDocuments, type Document, type Node } from 'yaml';
 import { compareText } from '../identity.js';
+import { ruled, type StandardRule } from './standard.js';
 import { fieldName, fileProblem, resolveNode, sourceNode, type FieldPath, type Problem, type Source } from '../source.js';
 
 const BYTE_ORDER_MARK = '\uFEFF';
@@ -44,8 +45,8 @@ export function readFrontmatter(path: string, text: string): FrontmatterResult {
   const opening = /^---\r?\n/.exec(body);
   if (!opening) {
     const unclosed = body === FENCE_LINE || body === `${FENCE_LINE}\r`;
-    return unclosed ? { status: 'invalid', problem: fileProblem(path, 'Frontmatter is not closed by a --- line') }
-      : { status: 'absent', problem: fileProblem(path, 'File has no frontmatter: the first line must be ---') };
+    return unclosed ? { status: 'invalid', problem: ruled('FM-1', fileProblem(path, 'Frontmatter is not closed by a --- line')) }
+      : { status: 'absent', problem: ruled('FM-1', fileProblem(path, 'File has no frontmatter: the first line must be ---')) };
   }
   let start = opening[0].length, close = -1;
   while (start <= body.length) {
@@ -55,7 +56,7 @@ export function readFrontmatter(path: string, text: string): FrontmatterResult {
     if (end < 0) break;
     start = end + 1;
   }
-  if (close < 0) return { status: 'invalid', problem: fileProblem(path, 'Frontmatter is not closed by a --- line') };
+  if (close < 0) return { status: 'invalid', problem: ruled('FM-1', fileProblem(path, 'Frontmatter is not closed by a --- line')) };
   // The opening line becomes an empty line, so positions in the parsed text are positions in the file.
   const yamlText = '\n' + body.slice(opening[0].length, close);
   const counter = new LineCounter();
@@ -63,24 +64,26 @@ export function readFrontmatter(path: string, text: string): FrontmatterResult {
   const list = Array.isArray(documents) ? documents : [];
   const error = list.flatMap(document => document.errors)[0];
   // Only the parser's stable error code is shown: its message can quote the file.
-  if (error) return { status: 'invalid', problem: fileProblem(path, `Frontmatter is not valid YAML (${error.code})`) };
+  if (error) return { status: 'invalid', problem: ruled('FM-2', fileProblem(path, `Frontmatter is not valid YAML (${error.code})`)) };
   const document = list[0];
   if (list.length !== 1 || !document || !isMap(document.contents)) {
-    return { status: 'invalid', problem: fileProblem(path, 'Frontmatter must be one YAML mapping') };
+    return { status: 'invalid', problem: ruled('FM-2', fileProblem(path, 'Frontmatter must be one YAML mapping')) };
   }
   let value: Record<string, unknown>;
   try { value = document.toJS({ maxAliasCount: 100 }) as Record<string, unknown>; } catch {
-    return { status: 'invalid', problem: fileProblem(path, 'Frontmatter cannot be expanded safely') };
+    return { status: 'invalid', problem: ruled('FM-2', fileProblem(path, 'Frontmatter cannot be expanded safely')) };
   }
   return { status: 'read', frontmatter: { path, document: document as Document, counter, value } };
 }
 
-/** A problem at a field's value (or key), or at `1:1` when the field is absent. */
-export function at(frontmatter: Frontmatter, path: FieldPath, message: string, severity: Problem['severity'] = 'error', key = false): Problem {
+/** A problem at a field's value (or key), or at `1:1` when the field is absent; `rule` names the rule of
+ * the skill standard it breaks (src/skills/standard.ts), when there is one. */
+export function at(frontmatter: Frontmatter, path: FieldPath, message: string, severity: Problem['severity'] = 'error', key = false, rule?: StandardRule): Problem {
   const node = sourceNode(frontmatter, path, key);
   const offset = node?.range?.[0];
   const position = offset === undefined ? { line: 1, col: 1 } : frontmatter.counter.linePos(offset);
-  return { path: frontmatter.path, line: position.line, column: position.col, severity, field: fieldName(path), message };
+  const problem: Problem = { path: frontmatter.path, line: position.line, column: position.col, severity, field: fieldName(path), message };
+  return rule ? ruled(rule, problem) : problem;
 }
 
 function codePoints(text: string): number {
@@ -98,10 +101,10 @@ function isMapping(value: unknown): value is Record<string, unknown> {
 export function checkNameAndDescription(frontmatter: Frontmatter): Problem[] {
   const problems: Problem[] = [];
   for (const field of ['name', 'description']) {
-    if (!Object.hasOwn(frontmatter.value, field)) problems.push(at(frontmatter, [field], `${field} is required`));
+    if (!Object.hasOwn(frontmatter.value, field)) problems.push(at(frontmatter, [field], `${field} is required`, 'error', false, 'FM-3'));
     else {
       const value = frontmatter.value[field];
-      if (typeof value !== 'string' || !value) problems.push(at(frontmatter, [field], `${field} must be a non-empty string`));
+      if (typeof value !== 'string' || !value) problems.push(at(frontmatter, [field], `${field} must be a non-empty string`, 'error', false, 'FM-3'));
     }
   }
   return problems;
@@ -128,38 +131,39 @@ export function checkSkillFields(frontmatter: Frontmatter, folderName: string): 
   const problems: Problem[] = [];
   const value = frontmatter.value;
   const name = value.name as string, description = value.description as string;
-  for (const message of nameFormat(name)) problems.push(at(frontmatter, ['name'], message, 'warning'));
+  for (const message of nameFormat(name)) problems.push(at(frontmatter, ['name'], message, 'warning', false, 'NAME-1'));
   // Compared without normalisation: the tool looks the folder up by its exact name.
-  if (name !== folderName) problems.push(at(frontmatter, ['name'], `name differs from the folder name ${folderName}`, 'warning'));
+  if (name !== folderName) problems.push(at(frontmatter, ['name'], `name differs from the folder name ${folderName}`, 'warning', false, 'NAME-2'));
   if (codePoints(description) > MAX_DESCRIPTION_CODE_POINTS) {
-    problems.push(at(frontmatter, ['description'], `description is longer than ${MAX_DESCRIPTION_CODE_POINTS} characters`, 'warning'));
+    problems.push(at(frontmatter, ['description'], `description is longer than ${MAX_DESCRIPTION_CODE_POINTS} characters`, 'warning', false, 'DESC-1'));
   }
   if (Object.hasOwn(value, 'compatibility')) {
     const compatibility = value.compatibility;
     if (typeof compatibility !== 'string' || codePoints(compatibility) < 1 || codePoints(compatibility) > MAX_COMPATIBILITY_CODE_POINTS) {
-      problems.push(at(frontmatter, ['compatibility'], `compatibility must be a string of 1 to ${MAX_COMPATIBILITY_CODE_POINTS} characters`, 'warning'));
+      problems.push(at(frontmatter, ['compatibility'], `compatibility must be a string of 1 to ${MAX_COMPATIBILITY_CODE_POINTS} characters`, 'warning', false, 'FM-6'));
     }
   }
   for (const field of ['license', 'allowed-tools']) {
-    if (Object.hasOwn(value, field) && typeof value[field] !== 'string') problems.push(at(frontmatter, [field], `${field} must be a string`, 'warning'));
+    if (Object.hasOwn(value, field) && typeof value[field] !== 'string') problems.push(at(frontmatter, [field], `${field} must be a string`, 'warning', false, field === 'license' ? 'FM-6' : undefined));
   }
   const outside = Object.keys(value).filter(key => !SPECIFICATION_FIELDS.has(key)).sort(compareText);
   if (outside.length) {
-    problems.push({ ...fileProblem(frontmatter.path, `Fields outside the Agent Skills specification: ${outside.join(', ')}`, 'warning') });
+    problems.push(ruled('FM-4', fileProblem(frontmatter.path, `Fields outside the Agent Skills specification: ${outside.join(', ')}`, 'warning')));
   }
   let kind: SkillKind = 'skill';
   if (Object.hasOwn(value, 'metadata')) {
-    if (!isMapping(value.metadata)) problems.push(at(frontmatter, ['metadata'], 'metadata must be a mapping of strings', 'warning'));
+    if (!isMapping(value.metadata)) problems.push(at(frontmatter, ['metadata'], 'metadata must be a mapping of strings', 'warning', false, 'FM-5'));
     else kind = checkMetadata(frontmatter, problems);
   }
   return { problems, kind };
 }
 
 /** A problem at a node of the frontmatter (a key or value as written), or at `1:1` without one. */
-function atNode(frontmatter: Frontmatter, node: Node | null | undefined, path: FieldPath, message: string, severity: Problem['severity'] = 'error'): Problem {
+function atNode(frontmatter: Frontmatter, node: Node | null | undefined, path: FieldPath, message: string, severity: Problem['severity'], rule?: StandardRule): Problem {
   const offset = node?.range?.[0];
   const position = offset === undefined ? { line: 1, col: 1 } : frontmatter.counter.linePos(offset);
-  return { path: frontmatter.path, line: position.line, column: position.col, severity, field: fieldName(path), message };
+  const problem: Problem = { path: frontmatter.path, line: position.line, column: position.col, severity, field: fieldName(path), message };
+  return rule ? ruled(rule, problem) : problem;
 }
 
 /** Metadata keys and values; returns the kind (`skill` when absent or invalid). Positions are those of
@@ -175,7 +179,7 @@ function checkMetadata(frontmatter: Frontmatter, problems: Problem[]): SkillKind
     if (!isScalar(key) || typeof key.value !== 'string') {
       // The field is written from the key's text, so `42:` is `metadata.42`.
       const text = isScalar(key) ? (key.source ?? String(key.value)) : String(key);
-      problems.push(atNode(frontmatter, keyNode, ['metadata', text], 'metadata key must be a string', 'warning'));
+      problems.push(atNode(frontmatter, keyNode, ['metadata', text], 'metadata key must be a string', 'warning', 'FM-5'));
       continue;
     }
     const name = key.value;
@@ -183,17 +187,17 @@ function checkMetadata(frontmatter: Frontmatter, problems: Problem[]): SkillKind
     const value = values[name];
     if (name.toLowerCase().startsWith(RELATION_PREFIX)) {
       if (!RELATION_KEYS.has(name)) {
-        problems.push(atNode(frontmatter, keyNode, path, `Unknown key; expected ${KIND_KEY}, ${SKILLS_KEY}, ${AGENTS_KEY} or ${SOFTWARE_KEY}`));
+        problems.push(atNode(frontmatter, keyNode, path, `Unknown key; expected ${KIND_KEY}, ${SKILLS_KEY}, ${AGENTS_KEY} or ${SOFTWARE_KEY}`, 'error', 'REL-5'));
       } else if (typeof value !== 'string') {
         problems.push(atNode(frontmatter, valueNode, path, name === KIND_KEY ? `${KIND_KEY} must be skill or playbook`
-          : `${name} must be a string of names separated by spaces`));
+          : `${name} must be a string of names separated by spaces`, 'error', 'REL-1'));
       } else if (name === KIND_KEY) {
         if (KINDS.includes(value)) kind = value as SkillKind;
-        else problems.push(atNode(frontmatter, valueNode, path, `${KIND_KEY} must be skill or playbook`));
+        else problems.push(atNode(frontmatter, valueNode, path, `${KIND_KEY} must be skill or playbook`, 'error', 'REL-1'));
       }
       continue;
     }
-    if (typeof value !== 'string') problems.push(atNode(frontmatter, valueNode, path, 'metadata values must be strings', 'warning'));
+    if (typeof value !== 'string') problems.push(atNode(frontmatter, valueNode, path, 'metadata values must be strings', 'warning', 'FM-5'));
   }
   return kind;
 }
@@ -203,7 +207,7 @@ export function checkAgentFields(frontmatter: Frontmatter): { problems: Problem[
   if (!Object.hasOwn(frontmatter.value, 'skills')) return { problems: [], preloads: [] };
   const skills = frontmatter.value.skills;
   if (!Array.isArray(skills) || !skills.every(item => typeof item === 'string')) {
-    return { problems: [at(frontmatter, ['skills'], 'skills must be a list of skill names', 'warning')], preloads: [] };
+    return { problems: [at(frontmatter, ['skills'], 'skills must be a list of skill names', 'warning', false, 'REL-7')], preloads: [] };
   }
   return { problems: [], preloads: skills as string[] };
 }
