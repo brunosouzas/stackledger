@@ -4,11 +4,11 @@ A catalogue repository needs the same three steps on every CI system. The [GitHu
 
 ## The three steps
 
-Run them in this order, from the repository root, on every merge request or pull request, on the default branch and once a week (renewal windows move with the date).
+Run them in this order, from the repository root, on every merge request or pull request and on the default branch. A weekly run is worth adding (renewal windows move with the date; Jenkins' `cron` uses the controller's time zone, not UTC).
 
 1. **Scan for secrets.** [gitleaks](https://github.com/gitleaks/gitleaks), a pinned release checked against its SHA-256, over the repository and its whole history: `gitleaks git --redact --exit-code 1 .`. The checkout must not be shallow. A finding fails the run before anything else runs.
 2. **Validate.** `npx --yes "@brunosouzas/stackledger@<version>" validate catalog`. An error fails the run; a warning does not.
-3. **Build.** `npx --yes "@brunosouzas/stackledger@<version>" build catalog --out site --date "$(date -u +%F)"`. Build into a folder the repository does not commit (add `site/` to the catalogue repository's `.gitignore`). Then stop if the folder holds a `.stackledger-tmp-*` staging folder, and remove the marker file `.stackledger-build`; what is left is the site's files ([site publication rules](site.md#publishing-the-output)).
+3. **Build.** `npx --yes "@brunosouzas/stackledger@<version>" build catalog --out site --date "$(date -u +%F)"`. Build into a folder the repository does not commit (add `site-build/` and `site/` to the catalogue repository's `.gitignore`). Then stop if the folder holds a `.stackledger-tmp-*` staging folder, and copy it to a fresh `site/` without the marker file `.stackledger-build`. Keep the marker in the build folder: `build` refuses a non-empty folder without it, so removing it in place breaks the next run in the same workspace. What is left in `site/` is the site's files ([site publication rules](site.md#publishing-the-output)).
 
 Needs Node.js 22.12 or later, `curl` and `tar`.
 
@@ -20,7 +20,7 @@ Needs Node.js 22.12 or later, `curl` and `tar`.
 | Jenkins | [`Jenkinsfile`](../examples/pipelines/Jenkinsfile) | `Jenkinsfile` |
 | Azure Pipelines | [`azure-pipelines.yml`](../examples/pipelines/azure-pipelines.yml) | `azure-pipelines.yml` |
 
-Each file keeps the site as the run's artifact and nothing more: no deploy, no credential, no secret. The catalogue stays in `catalog/`, as in the GitHub template. All three pin `STACKLEDGER`, `GITLEAKS_VERSION` and `GITLEAKS_SHA256` once, at the top; change a pin in a reviewed change so its run checks it.
+Each file keeps the site as the run's artifact and nothing more (expiry set to one day in GitLab, one kept build in Jenkins; Azure keeps it for the project's run retention, so shorten that): no deploy, no credential, no secret. The catalogue stays in `catalog/`, as in the GitHub template. All three pin `STACKLEDGER`, `GITLEAKS_VERSION` and `GITLEAKS_SHA256` once, at the top; change a pin in a reviewed change so its run checks it.
 
 Per CI:
 
@@ -30,4 +30,4 @@ Per CI:
 
 ## Publishing the site
 
-The artifact is the whole private site: costs, renewals, payers and contracts. Publish it only behind a sign-in for the people who may see everything, on every address ([hosting](hosting.md), [ADR 13](adr/0013-one-private-site-at-the-root.md)). Add a deploy stage after the build that fits your host, running only for the default branch and never for a merge or pull request, with the host's credential present in that stage alone. The artifact of a request from a fork or a person you do not trust must never be published.
+Use a private repository and a private CI project: the artifact is the whole private site: costs, renewals, payers and contracts. Publish it only behind a sign-in for the people who may see everything, on every address ([hosting](hosting.md), [ADR 13](adr/0013-one-private-site-at-the-root.md)). Add a deploy stage after the build that fits your host, running only for the default branch and never for a merge or pull request, with the host's credential present in that stage alone. The artifact of a request from a fork or a person you do not trust must never be published.

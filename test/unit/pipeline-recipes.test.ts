@@ -18,7 +18,7 @@ test('Files and links: three recipes and a README, linked from the page', () => 
   for (const doc of ['README.md', 'docs/architecture.md']) expect(read(doc)).toContain('pipelines.md');
 });
 
-test.each(recipes)('$name: gitleaks, then validate, then build with the UTC date; full history', ({ text }) => {
+test.each(recipes)('$name: gitleaks, then validate, then build with the UTC date; full history', ({ name, text }) => {
   const body = code(text);
   const scan = body.search(/gitleaks"? git /), validate = body.indexOf('validate catalog'), build = body.indexOf('build catalog');
   expect(scan).toBeGreaterThanOrEqual(0);
@@ -26,7 +26,8 @@ test.each(recipes)('$name: gitleaks, then validate, then build with the UTC date
   expect(build).toBeGreaterThan(validate);
   expect(body).toMatch(/BUILD_DATE=\$\(date -u \+%F\)/);
   expect(body).toContain('--date "$BUILD_DATE"');
-  expect(text).toMatch(/GIT_DEPTH: "0"|fetchDepth: 0|full history/);
+  // Jenkins has no setting in the file: its header tells the job to check out the full history.
+  expect(name === 'jenkins' ? text : code(text)).toMatch(name === 'jenkins' ? /full history/ : /GIT_DEPTH: "0"|fetchDepth: 0/);
 });
 
 test('Jenkinsfile asks for a non-shallow checkout in its header', () => {
@@ -53,8 +54,11 @@ test('Pins agree across the three recipes', () => {
 test.each(recipes)('$name: staging check before keeping the site, marker removed, artifact kept', ({ text }) => {
   const body = code(text);
   const staging = body.indexOf('.stackledger-tmp-'), marker = body.indexOf('rm ');
+  // Re-run: the marker is removed from a copy, never from the build folder.
+  expect(body).toMatch(/cp -R [^\n]*site-build[^\n]* [^\n]*site\b/);
+  expect(body).toMatch(/rm [^\n]*\/?site\/?\.stackledger-build/);
+  expect(body).not.toMatch(/rm [^\n]*site-build\/\.stackledger-build/);
   expect(staging).toBeGreaterThan(body.indexOf('build catalog'));
-  expect(body).toMatch(/rm [^\n]*\.stackledger-build/);
   expect(marker).toBeGreaterThan(staging);
   expect(body).toMatch(/artifacts:|archiveArtifacts|publish:/);
   // The marker removal comes before the artifact is kept.
@@ -62,7 +66,7 @@ test.each(recipes)('$name: staging check before keeping the site, marker removed
 });
 
 test.each(recipes)('$name: no deploy, no credential, no secret', ({ text }) => {
-  const body = code(text).replace(/secrets|persistCredentials/gi, '');
+  const body = text.replace(/secrets|persistCredentials/gi, '');
   expect(body).not.toMatch(/wrangler|cloudflare|token|password|secret|credentials\b/i);
   expect(code(text)).not.toMatch(/\bdeploy/i);
 });

@@ -5,9 +5,9 @@
 #
 #   1. gitleaks scans the repository and its whole history for secrets.
 #   2. stackledger validate: an error fails the job, a warning does not.
-#   3. stackledger build: the site, dated today in UTC, in site/.
+#   3. stackledger build: the site, dated today in UTC, in site/ (built in site-build/).
 #
-# Versions are pinned. Change them in a merge request, so the change is reviewed and its run checks it.
+# Versions are pinned (the node:22 image floats; pin it by digest if you need that). Change them in a merge request, so the change is reviewed and its run checks it.
 
 variables:
   STACKLEDGER: "@brunosouzas/stackledger@0.15.0"
@@ -38,14 +38,20 @@ stackledger-site:
     - |
       # 3. Build, dated today in UTC
       BUILD_DATE=$(date -u +%F)
-      npx --yes "$STACKLEDGER" build catalog --out site --date "$BUILD_DATE"
+      npx --yes "$STACKLEDGER" build catalog --out site-build --date "$BUILD_DATE"
       # A staging folder left by the build would hold the site's working copy: stop instead.
-      if ls -d site/.stackledger-tmp-* > /dev/null 2>&1; then
+      if ls -d site-build/.stackledger-tmp-* > /dev/null 2>&1; then
         echo "The build left a staging folder; not keeping it" >&2
         exit 1
       fi
+      # Keep a copy without the marker file; the build folder keeps its marker, so a re-run in the same workspace works.
+      rm -rf site
+      cp -R site-build site
       rm site/.stackledger-build
   artifacts:
     paths:
       - site/
     expire_in: 1 day
+    # The site shows every cost and contract: keep the artifact to project members.
+    # Use a private project, and turn off "Keep artifacts from most recent successful jobs".
+    access: developer

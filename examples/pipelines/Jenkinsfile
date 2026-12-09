@@ -5,15 +5,20 @@
 //
 //   1. gitleaks scans the repository and its whole history for secrets.
 //   2. stackledger validate: an error fails the stage, a warning does not.
-//   3. stackledger build: the site, dated today in UTC, in site/.
+//   3. stackledger build: the site, dated today in UTC, in site/ (built in site-build/).
 //
 // Needs the Docker Pipeline plugin and an agent with Docker. Without them, replace the agent with
 // one that has Node.js 22.12 or later, curl and tar. The job must check out the full history
-// (no shallow clone), so gitleaks scans every commit. Versions are pinned.
+// (no shallow clone), so gitleaks scans every commit. Versions are pinned (the node:22 image floats; pin it by digest if you need that).
 
 pipeline {
-  agent { docker { image 'node:22' } }
-  options { timeout(time: 15, unit: 'MINUTES') }
+  // HOME is set so npx can write its cache whatever user the agent runs the container as.
+  agent { docker { image 'node:22'; args '-e HOME=/tmp' } }
+  // The artifact shows every cost and contract: keep one build's, in a private job.
+  options {
+    timeout(time: 15, unit: 'MINUTES')
+    buildDiscarder(logRotator(artifactNumToKeepStr: '1'))
+  }
   environment {
     STACKLEDGER = '@brunosouzas/stackledger@0.15.0'
     GITLEAKS_VERSION = '8.30.1'
@@ -44,12 +49,15 @@ pipeline {
       steps {
         sh '''
           BUILD_DATE=$(date -u +%F)
-          npx --yes "$STACKLEDGER" build catalog --out site --date "$BUILD_DATE"
+          npx --yes "$STACKLEDGER" build catalog --out site-build --date "$BUILD_DATE"
           # A staging folder left by the build would hold the site's working copy: stop instead.
-          if ls -d site/.stackledger-tmp-* > /dev/null 2>&1; then
+          if ls -d site-build/.stackledger-tmp-* > /dev/null 2>&1; then
             echo "The build left a staging folder; not keeping it" >&2
             exit 1
           fi
+          # Keep a copy without the marker file; the build folder keeps its marker, so a re-run in the same workspace works.
+          rm -rf site
+          cp -R site-build site
           rm site/.stackledger-build
         '''
         archiveArtifacts artifacts: 'site/**', allowEmptyArchive: false

@@ -45,6 +45,13 @@ A recipe SHALL keep the site as the run's artifact without its `.stackledger-bui
 - **WHEN** a recipe is read
 - **THEN** it contains none of `wrangler`, `CLOUDFLARE`, `token`, `password` or `secret` (case aside; the words "secrets" and `persistCredentials` are allowed)
 
+### Requirement: Re-run in the same workspace
+A recipe SHALL build into a folder that keeps its `.stackledger-build` marker and keep the artifact as a copy without it, so a second run in the same workspace is not refused.
+
+#### Scenario: Marker removed from a copy
+- **WHEN** a recipe is read
+- **THEN** it copies the build folder to a fresh `site` and removes the marker only there, never in the build folder
+
 ### Requirement: Parseable syntax
 The YAML recipes SHALL parse, and the Jenkinsfile's braces and quotes SHALL balance.
 
