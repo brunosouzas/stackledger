@@ -42,7 +42,7 @@ The skills, agents, playbooks and rules that AI coding agents use, as a second l
 | 6 | `skills-software-links` | Skills that declare the software they need (`metadata.stackledger-software`): links both ways between skill and software pages, and which skills are affected when software changes or is removed | Built (SW-167, unreleased); specs in `openspec/specs/` (`skill-source`, `validate-command`, `skills-site`, `build-command`) |
 | 6a | `skills-auto-placement` | Zone-aware automatic placement for skills maps with 16 or more stations without a stored position: a block for each zone, stations in journey order, readable labels and no unrouted hops (SW-354) | Built (unreleased) |
 | 7 | `local-preview` | `stackledger preview`, serving a build on `127.0.0.1` only, and a "use it locally" guide | Planned |
-| 8 | `pipeline-recipes` | The three steps any CI runs (fetch the repositories, `validate`, `build`) and examples for GitLab CI, Jenkins and Azure Pipelines next to the GitHub Actions template | Planned |
+| 8 | `pipeline-recipes` | The three steps any CI runs (scan for secrets with gitleaks, `validate`, `build`) and examples for GitLab CI, Jenkins and Azure Pipelines next to the GitHub Actions template | Built (SW-169, unreleased); the recipes are in `examples/pipelines/`, change in `openspec/changes/pipeline-recipes/` |
 
 ## v2.1: one site, marketplaces, journeys and named maps
 
