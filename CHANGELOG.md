@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/brunosouzas/stackledger/compare/v0.17.0...v0.18.0) (2026-12-09)
+
+
+### Features
+
+* allow disable-model-invocation as skill-standard 0.2.0 does ([#93](https://github.com/brunosouzas/stackledger/issues/93)) ([4c7cac1](https://github.com/brunosouzas/stackledger/commit/4c7cac147dbbc20717ae66925fd024a70ece0e1f))
+
 ## [0.17.0](https://github.com/brunosouzas/stackledger/compare/v0.16.0...v0.17.0) (2026-12-09)
 
 
