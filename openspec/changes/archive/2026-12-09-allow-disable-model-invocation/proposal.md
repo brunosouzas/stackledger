@@ -1,11 +1,11 @@
 ## Why
 
-skill-standard 0.1.2 allows one tool field, Claude Code's `disable-model-invocation` (FM-4), so that a skill only a person loads does not warn. `skills validate` still names it.
+skill-standard 0.2.0 allows one tool field, Claude Code's `disable-model-invocation` (FM-4), so that a skill only a person loads does not warn. Today `skills validate` names it in the FM-4 warning.
 
 ## What Changes
 
 - `disable-model-invocation` no longer counts as a field outside the specification. Every other field still does.
-- The pinned standard moves to 0.1.2.
+- The pinned standard moves to 0.2.0.
 
 ## Capabilities
 

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Fields outside the specification
-Top-level fields other than `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools` and `disable-model-invocation` SHALL give one warning per skill, at `1:1` with no field, naming them in code-point order. A `metadata` that is not a mapping, or a `metadata` key or a value that is not a string (the value only under a key not starting with `stackledger-` in any case), SHALL be a warning with its field.
+Top-level fields other than `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools` and `disable-model-invocation` SHALL give one warning per skill, at `1:1` with no field, naming them in code-point order. A `metadata` that is not a mapping, a `metadata` key that is not a string (warned at the key, its field written from the key's text), or a value that is not a string under a key not starting with `stackledger-` in any letter case, SHALL be a warning with its field.
 
 #### Scenario: Tool-specific fields
 - **WHEN** a skill has top-level `version`, `author` and `aliases`
