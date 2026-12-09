@@ -15,3 +15,21 @@ Why not a command that proposes positions: the build already prints suggestions 
 ### Modified Capabilities
 
 - `metro-map`: placement of stations without a stored position on a large skills map.
+
+## Out of scope
+
+- Label and zone-title placement (SW-353, done); a placement for software maps or named maps; a command that proposes positions (the build report already does).
+- Using stored neighbours: hinted stations go right of all stored cells, so a half hand-placed map is completed beside it, not inside it.
+
+## Implicit requirements
+
+- **Errors and invalid input:** requirement. Stored cells near the safe-integer limit disable the hints and the neighbour rule applies; nothing throws.
+- **Limits:** requirement. The sizes follow the existing limits; the placement is linear in the stations, and no spread of a long list into arguments.
+- **Repetition and idempotency:** requirement. Same set, same placement, in any read order.
+- **Concurrency:** n/a: one read-only process.
+- **Security:** n/a: no new input; names are drawn as before.
+- **Logs and observability:** n/a: the build report already lists the suggested positions.
+
+## Documentation
+
+- `docs/skills.md`, `docs/map.md`, `docs/architecture.md` (module map), `docs/roadmap.md` (row), `AGENTS.md` (implemented list). No vault or ADR change.

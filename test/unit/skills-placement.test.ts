@@ -60,10 +60,24 @@ test('Placement is deterministic', () => {
   expect(layoutMap(buildSkillsMapModel(set)).stations.map(station => station.point)).toEqual(first.stations.map(station => station.point));
 });
 
-test('Small map keeps the neighbour rule', () => {
-  const model = buildSkillsMapModel(largeSet({ marketplaces: 1, journeys: 2, stops: 4 }));
-  expect(model.stations.length).toBeLessThan(MIN_STATIONS);
-  expect(model.hints).toBeUndefined();
+/** A model of `count` stations on one line, none stored, in zone `z` unless `zone` is false. */
+function chain(count: number, zone = true) {
+  const refs = Array.from({ length: count }, (_, i) => `skill:s${i}`);
+  const stations = refs.map(ref => ({ ref, name: ref, title: ref, lines: ['line:a'], deprecated: false, zones: zone ? ['z'] : [], licence: 'none' as const, renewal: false }));
+  return { lines: [{ ref: 'line:a', name: 'a', title: 'a', badge: 'A', color: '#E40020', stops: refs }], stations, positions: new Map(), occupied: [] as [number, number][], zones: zone ? [{ name: 'z', title: 'z', color: '#F5A623' }] : [] };
+}
+
+test('Sixteen stations are the threshold', () => {
+  expect(placementHints(chain(MIN_STATIONS - 1)).size).toBe(0);
+  expect(placementHints(chain(MIN_STATIONS)).size).toBe(MIN_STATIONS);
+  // Below it the neighbour rule gives the first station column 0 and its follower the next cell.
+  const model = { kind: 'skills' as const, view: 'full' as const, ...chain(MIN_STATIONS - 1) };
+  expect(suggestPositions(model).positions.get('skill:s0')).toEqual([0, 0]);
+});
+
+test('Stored cell near the limit disables the hints', () => {
+  const model = { ...chain(MIN_STATIONS), occupied: [[Number.MAX_SAFE_INTEGER - 1, 0] as [number, number]] };
+  expect(placementHints(model).size).toBe(0);
 });
 
 test('Stored positions stay and are never reused', () => {
@@ -78,9 +92,17 @@ test('Stored positions stay and are never reused', () => {
   expect([...placementHints(model).values()].every(point => point[0] > stored[0])).toBe(true);
 });
 
-test('Stations on no zone form a last block', () => {
-  const set = largeSet();
-  const loose = { ...set, skills: set.skills.map(skill => ({ ...skill, marketplace: undefined, plugin: undefined })), map: { ...set.map, layout: { ...set.map.layout!, spec: { ...set.map.layout!.spec, zones: [] } } } };
-  const model = buildSkillsMapModel(loose as never);
-  expect(model.hints?.size).toBe(model.stations.length);
+test('Stations of no zone form one block, or the last one', () => {
+  const box = (points: [number, number][]) => ({ x0: Math.min(...points.map(p => p[0])), x1: Math.max(...points.map(p => p[0])), y0: Math.min(...points.map(p => p[1])), y1: Math.max(...points.map(p => p[1])) });
+  const alone = [...placementHints(chain(20, false)).values()];
+  expect(alone.length).toBe(20);
+  // 20 stations: 4 columns of 4-cell slots and 5 rows of 2 cells, from the origin.
+  expect(box(alone)).toEqual({ x0: 0, x1: 12, y0: 0, y1: 8 });
+  const mixed = chain(20);
+  mixed.stations.slice(10).forEach(station => { station.zones = []; });
+  const hints = placementHints(mixed);
+  const zoned = box(mixed.stations.slice(0, 10).map(station => hints.get(station.ref)!));
+  const rest = box(mixed.stations.slice(10).map(station => hints.get(station.ref)!));
+  expect(zoned.x1 < rest.x0 || zoned.y1 < rest.y0).toBe(true);
+  expect(rest.x0 >= zoned.x0 && rest.y0 >= zoned.y0).toBe(true);
 });

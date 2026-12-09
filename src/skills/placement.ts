@@ -9,8 +9,9 @@
  * - Inside a block stations follow their first appearance along the lines, in snake order, so the stops of
  *   a journey that stay in one zone sit next to each other.
  * - Slots are SLOT_COLUMNS cells wide and SLOT_ROWS high because a wrapped label is about three cells wide;
- *   the blocks are one empty cell apart. The small sets keep the neighbour rule: below MIN_STATIONS
- *   unplaced stations nothing is hinted.
+ *   a block ends with an empty slot and BLOCK_GAP more cells follow, so blocks are well apart. Blocks start
+ *   right of every stored cell, ignoring stored neighbours. Small sets keep the neighbour rule: below
+ *   MIN_STATIONS unplaced stations nothing is hinted, and neither when the blocks would leave safe integers.
  */
 import type { MapModel, Point } from '../map/model.js';
 
@@ -45,7 +46,8 @@ export function placementHints(model: Pick<MapModel, 'lines' | 'stations' | 'pos
   };
   const width = (key: number): number => shape(blocks.get(key)!.length).columns * SLOT_COLUMNS;
   const height = (key: number): number => shape(blocks.get(key)!.length).rows * SLOT_ROWS;
-  const startColumn = model.occupied.length ? Math.max(...model.occupied.map(point => point[0])) + BLOCK_GAP + 1 : 0;
+  const startColumn = model.occupied.reduce((largest, point) => Math.max(largest, point[0]), -BLOCK_GAP - 1) + BLOCK_GAP + 1;
+  if (!Number.isSafeInteger(startColumn + unplaced.length * (SLOT_COLUMNS + BLOCK_GAP))) return hints;
   let top = 0;
   for (let first = 0; first < keys.length; first += perRow) {
     const row = keys.slice(first, first + perRow);

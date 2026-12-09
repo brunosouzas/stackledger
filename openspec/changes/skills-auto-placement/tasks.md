@@ -12,4 +12,4 @@
 
 | Capability | Scenarios | Test |
 |---|---|---|
-| metro-map | Large map placed by zone, No unrouted hop, Deterministic placement, Small map unchanged, Stored positions kept, Stations of no zone | test/unit/skills-placement.test.ts (unit) |
+| metro-map | Large map placed by zone, No unrouted hop, Deterministic placement, Stored positions kept, Sixteen stations, Stored cell near the limit, Stations of no zone | test/unit/skills-placement.test.ts (unit) |
