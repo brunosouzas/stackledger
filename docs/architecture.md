@@ -2,7 +2,7 @@
 
 stackledger is one npm package: a command line, a map engine, a static site generator and an MCP server. It reads folders it is given and writes only where it is told to.
 
-Where each piece runs when a catalogue is published is drawn in [how it works](how-it-works.md). Each command has its own page: [catalogue format](catalogue-format.md), [map](map.md), [site](site.md), [reports](reports.md), [discovery](discovery.md), [MCP](mcp.md), [skills](skills.md), [hosting](hosting.md) and [releases](release.md).
+Where each piece runs when a catalogue is published is drawn in [how it works](how-it-works.md). Each command has its own page: [catalogue format](catalogue-format.md), [map](map.md), [site](site.md), [use it locally](local.md), [reports](reports.md), [discovery](discovery.md), [MCP](mcp.md), [skills](skills.md), [hosting](hosting.md) and [releases](release.md).
 
 ## Context
 
@@ -93,6 +93,7 @@ Kept by hand: update it in the pull request that adds, moves or removes a module
 | `src/graph.ts`, `reports.ts`, `money.ts`, `ics.ts`, `report-*.ts` | Relations, impact, licence report and calendar |
 | `src/map/` | Positions, routing, labels, zones, themes, SVG and the other diagrams; `named.ts` builds the model of a named map (stations of software and skills); `backdrops/` is generated |
 | `src/site/` | Site data, build, output scan and publication; `project-journeys.ts` joins the catalogue's declared journeys with the skills data (per-project view, followers, report notes); `named-maps.ts` builds the page data and report lines of the named maps from the catalogue and the skill set; `software-links.ts` links skills and the software they declare, both ways, with the affected skills of each component and licence |
+| `src/site/preview.ts`, `preview-command.ts` | `stackledger preview`: the loopback-only server of a built site (headers and redirects of the build, no listing, no dot names) and its command |
 | `site/` | Astro project shipped in the package; its pages read the site data only |
 | `src/mcp.ts` | Read-only MCP server |
 | `src/discovery/`, `discover-command.ts`, `drift*.ts`, `scaffold.ts` | Read the Mac, write the snapshot, compare, draft entries |
