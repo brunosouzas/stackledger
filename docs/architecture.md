@@ -2,7 +2,7 @@
 
 stackledger is one npm package: a command line, a map engine, a static site generator and an MCP server. It reads folders it is given and writes only where it is told to.
 
-Where each piece runs when a catalogue is published is drawn in [how it works](how-it-works.md). Each command has its own page: [catalogue format](catalogue-format.md), [map](map.md), [site](site.md), [use it locally](local.md), [reports](reports.md), [discovery](discovery.md), [MCP](mcp.md), [skills](skills.md), [hosting](hosting.md) and [releases](release.md).
+Where each piece runs when a catalogue is published is drawn in [how it works](how-it-works.md). Each command has its own page: [catalogue format](catalogue-format.md), [map](map.md), [site](site.md), [use it locally](local.md), [reports](reports.md), [discovery](discovery.md), [MCP](mcp.md), [skills](skills.md), [hosting](hosting.md), [pipeline recipes](pipelines.md) and [releases](release.md).
 
 ## Context
 
