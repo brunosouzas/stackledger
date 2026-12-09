@@ -18,22 +18,24 @@ import { parseArgs } from 'node:util';
 import { escapeJsonControls, withoutControls } from '../control.js';
 import { internal } from '../errors.js';
 import { writeStdout } from '../stdout.js';
+import { STANDARD_VERSION } from './standard.js';
 import { readSkillSet, type SkillSet } from './source.js';
 import { SkillsFolderError } from './walk.js';
 
 const SUBCOMMANDS = ['validate', 'map', 'drift'];
 
-/** The default output: one line per problem, then the counts. */
+/** The default output: one line per problem, ending in the ID of the skill standard rule it breaks in brackets
+ * when it breaks one, then the counts. */
 export function formatText(set: Pick<SkillSet, 'problems' | 'summary'>): string {
-  const lines = set.problems.map(p => withoutControls(`${p.path}:${p.line}:${p.column} ${p.severity} ${p.field ?? '-'} ${p.message}`));
+  const lines = set.problems.map(p => withoutControls(`${p.path}:${p.line}:${p.column} ${p.severity} ${p.field ?? '-'} ${p.message}${p.rule ? ` [${p.rule}]` : ''}`));
   const s = set.summary;
   lines.push(`skills: ${s.skills}, playbooks: ${s.playbooks}, agents: ${s.agents}, rules: ${s.rules}, ignored: ${s.ignored}, errors: ${s.errors}, warnings: ${s.warnings}`);
   return lines.join('\n') + '\n';
 }
-/** The `--json` output: problems, the paths skipped by ignore files and the summary, in that order, with
- * U+007F–U+009F escaped. */
+/** The `--json` output: problems, the paths skipped by ignore files, the summary and the version of the skill
+ * standard checked, in that order, with U+007F–U+009F escaped. */
 export function formatJson(set: Pick<SkillSet, 'problems' | 'ignored' | 'summary'>): string {
-  return escapeJsonControls(JSON.stringify({ problems: set.problems, ignored: set.ignored, summary: set.summary })) + '\n';
+  return escapeJsonControls(JSON.stringify({ problems: set.problems, ignored: set.ignored, summary: set.summary, standard: STANDARD_VERSION })) + '\n';
 }
 
 /** Run `stackledger skills …` with the whole argument list (`skills` first). */

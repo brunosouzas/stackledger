@@ -230,7 +230,7 @@ test('Too many wildcards', async () => {
 
 test('Secret in the ignore file', async () => {
   const set = await read(skillSet({ [IGNORE]: `${CARD}/\ntemplates/\n`, 'templates/skill/SKILL.md': skill('skill') }));
-  expect(set.problems).toEqual([{ path: IGNORE, line: 1, column: 1, severity: 'error', field: null, message: 'Payment-card number is not allowed' }]);
+  expect(set.problems).toEqual([{ path: IGNORE, line: 1, column: 1, severity: 'error', field: null, rule: 'STR-5', message: 'Payment-card number is not allowed' }]);
   expect(names(set)).toEqual(['skill']);
   for (const line of outputs(set).split('\n')) expect(line).not.toContain(CARD);
 });

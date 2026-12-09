@@ -43,6 +43,7 @@ The skills, agents, playbooks and rules that AI coding agents use, as a second l
 | 6a | `skills-auto-placement` | Zone-aware automatic placement for skills maps with 16 or more stations without a stored position: a block for each zone, stations in journey order, readable labels and no unrouted hops (SW-354) | Built (unreleased) |
 | 7 | `local-preview` | `stackledger preview`, serving a build on `127.0.0.1` only, and a "use it locally" guide ([docs/local.md](local.md)) | Built (SW-168, unreleased); spec in `openspec/specs/preview-command/` |
 | 8 | `pipeline-recipes` | The three steps any CI runs (scan for secrets with gitleaks, `validate`, `build`) and examples for GitLab CI, Jenkins and Azure Pipelines next to the GitHub Actions template | Delivered ([#84](https://github.com/brunosouzas/stackledger/pull/84), SW-169); the recipes are in `examples/pipelines/`, spec in `openspec/specs/pipeline-recipes/` |
+| 9 | `skill-standard-pin` | `skills validate` checks a pinned version of the public [skill-standard](https://github.com/brunosouzas/skill-standard) (SW-382, step 1): each problem names the rule's ID, the JSON output and `--help` name the version, and a test compares the standard's marks with the code; reading its `skill-standard-*` relation keys is a later change | Built (SW-382, unreleased); spec in `openspec/specs/skills-validate-command` |
 
 ## v2.1: one site, marketplaces, journeys and named maps
 

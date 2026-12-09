@@ -32,6 +32,7 @@ import { IGNORE_FILE } from './ignore.js';
 import { readBounded, secretProblems } from './read.js';
 import { AGENTS_KEY, SKILLS_KEY, SOFTWARE_KEY, at, checkAgentFields, checkNameAndDescription, checkSkillFields, readFrontmatter,
   relationNames, type Frontmatter, type SkillKind } from './frontmatter.js';
+import { ruled } from './standard.js';
 import { parseRules, type Rule } from './rules.js';
 import { readSkillsMap, type SetItem, type SkillsMap } from './lines.js';
 import { ambiguousMessage, indexNames, resolveName } from './resolve.js';
@@ -113,7 +114,7 @@ function displayJoin(folder: string, file: string): string {
 /** A file's text, or the error that stops its checks (too large or unreadable), read once and bounded
  * (src/skills/read.ts). */
 function readText(absolute: string, path: string): ReturnType<typeof readBounded> {
-  return readBounded(absolute, path, { bytes: MAX_FILE_BYTES, tooLarge: 'File is larger than 1 MiB; not read', unreadable: 'File cannot be read' });
+  return readBounded(absolute, path, { bytes: MAX_FILE_BYTES, tooLarge: 'File is larger than 1 MiB; not read', unreadable: 'File cannot be read', rule: 'STR-4' });
 }
 /** Every key and scalar of a decoded frontmatter value, as text: strings, numbers (a hexadecimal key decodes
  * to a number), and the keys and members of the `Map` and `Set` objects that `!!omap`, `!!pairs` and `!!set`
@@ -143,7 +144,7 @@ async function ownFrontmatter(absolute: string, path: string, agent: boolean): P
   if (raw.length) return { problems: raw };
   const parsed = readFrontmatter(path, read.text);
   if (parsed.status === 'absent' && agent) {
-    return { problems: [fileProblem(path, 'Agent file has no frontmatter; not read as an agent', 'warning')] };
+    return { problems: [ruled('AGT-1', fileProblem(path, 'Agent file has no frontmatter; not read as an agent', 'warning'))] };
   }
   if (parsed.status !== 'read') return { problems: [parsed.problem] };
   const decoded = secretProblems(path, decodedStrings(parsed.frontmatter.value));
@@ -202,14 +203,14 @@ export async function readSkillSet(folders: string[], options: WalkOptions = {})
       problems.push(...fields.problems);
       if (hasError(fields.problems)) continue;
       const earlier = paths.get(name);
-      if (earlier !== undefined) { problems.push(at(frontmatter, ['name'], `Name ${name} is already used by ${earlier}`)); continue; }
+      if (earlier !== undefined) { problems.push(at(frontmatter, ['name'], `Name ${name} is already used by ${earlier}`, 'error', false, 'NAME-3')); continue; }
       paths.set(name, path);
       skillCandidates.push({ found, frontmatter, kind: fields.kind, name, plain });
     } else {
       const fields = checkAgentFields(frontmatter);
       problems.push(...fields.problems);
       const earlier = paths.get(name);
-      if (earlier !== undefined) { problems.push(at(frontmatter, ['name'], `Name ${name} is already used by ${earlier}`)); continue; }
+      if (earlier !== undefined) { problems.push(at(frontmatter, ['name'], `Name ${name} is already used by ${earlier}`, 'error', false, 'NAME-3')); continue; }
       paths.set(name, path);
       agentCandidates.push({ found, frontmatter, preloads: fields.preloads, name, plain });
     }
@@ -235,12 +236,12 @@ export async function readSkillSet(folders: string[], options: WalkOptions = {})
       const targets = resolved.map(({ written, hit }) => hit && 'item' in hit ? hit.item.name : written);
       for (const { written, hit } of distinctBy(resolved, entry => entry.written)) {
         if (hit && 'item' in hit) continue;
-        problems.push(at(frontmatter, ['metadata', key], hit ? ambiguousMessage(noun, written, hit.ambiguous) : `${noun} ${written} is not in the set`));
+        problems.push(at(frontmatter, ['metadata', key], hit ? ambiguousMessage(noun, written, hit.ambiguous) : `${noun} ${written} is not in the set`, 'error', false, hit ? 'REL-3' : 'REL-2'));
       }
       for (const repeated of distinct(targets.filter((target, position) => targets.indexOf(target) !== position))) {
-        problems.push(at(frontmatter, ['metadata', key], `${repeated} is listed more than once`, 'warning'));
+        problems.push(at(frontmatter, ['metadata', key], `${repeated} is listed more than once`, 'warning', false, 'REL-4'));
       }
-      if (key === SKILLS_KEY && targets.includes(name)) problems.push(at(frontmatter, ['metadata', key], `${name} lists itself`, 'warning'));
+      if (key === SKILLS_KEY && targets.includes(name)) problems.push(at(frontmatter, ['metadata', key], `${name} lists itself`, 'warning', false, 'REL-4'));
       skill[key === SKILLS_KEY ? 'skills' : 'agents'] = distinct(targets);
     }
     const software = declaredSoftware(frontmatter, problems);
@@ -253,7 +254,7 @@ export async function readSkillSet(folders: string[], options: WalkOptions = {})
     const preloads = candidate.preloads.map((preload, index) => {
       const hit = resolveName(skillIndex, preload, found.plugin);
       if (hit && 'item' in hit) return hit.item.name;
-      problems.push(at(frontmatter, ['skills', index], hit ? `${ambiguousMessage('Skill', preload, hit.ambiguous)}; the tool skips it` : `Skill ${preload} is not in the set; the tool skips it`, 'warning'));
+      problems.push(at(frontmatter, ['skills', index], hit ? `${ambiguousMessage('Skill', preload, hit.ambiguous)}; the tool skips it` : `Skill ${preload} is not in the set; the tool skips it`, 'warning', false, 'REL-7'));
       return preload;
     });
     agents.push({ name, plain, ...owned(found), path: frontmatter.path, description: frontmatter.value.description as string,
@@ -300,7 +301,7 @@ function declaredSoftware(frontmatter: Frontmatter, problems: Problem[]): Skill[
   if (!names.length) return;
   const field = ['metadata', SOFTWARE_KEY];
   for (const name of names.filter(first => written.filter(other => asciiLower(other) === asciiLower(first)).length > 1)) {
-    problems.push(at(frontmatter, field, `${name} is listed more than once`, 'warning'));
+    problems.push(at(frontmatter, field, `${name} is listed more than once`, 'warning', false, 'REL-4'));
   }
   const { path, line, column } = at(frontmatter, field, '');
   return { names, path, line, column };
@@ -319,13 +320,13 @@ async function readRules(found: FoundSkill, skill: string, owners: Map<string, s
   if (secrets.length) { problems.push(...secrets); return []; }
   const parsed = parseRules(read.text);
   for (const duplicate of parsed.duplicates) {
-    problems.push({ path, line: duplicate.line, column: 1, severity: 'error', field: null,
+    problems.push({ path, line: duplicate.line, column: 1, severity: 'error', field: null, rule: 'RUL-3',
       message: `Rule ID ${duplicate.id} is already defined at line ${duplicate.firstLine}` });
   }
   for (const rule of parsed.rules) {
     const owner = owners.get(rule.id);
     if (owner === undefined) owners.set(rule.id, skill);
-    else problems.push({ path, line: rule.line, column: 1, severity: 'warning', field: null, message: `Rule ID ${rule.id} is also used by skill ${owner}` });
+    else problems.push({ path, line: rule.line, column: 1, severity: 'warning', field: null, rule: 'RUL-3', message: `Rule ID ${rule.id} is also used by skill ${owner}` });
   }
   return parsed.rules;
 }

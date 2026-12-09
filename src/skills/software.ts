@@ -19,7 +19,7 @@ export function unknownSoftware(set: Pick<SkillSet, 'skills'>, components: reado
     if (!declared) return [];
     return declared.names.filter(name => !known.has(asciiLower(name))).map((name): Problem => ({
       path: declared.path, line: declared.line, column: declared.column, severity: 'warning',
-      field: `metadata.${SOFTWARE_KEY}`, message: `No valid component named ${name} in the catalogue`,
+      field: `metadata.${SOFTWARE_KEY}`, rule: 'REL-6', message: `No valid component named ${name} in the catalogue`,
     }));
   });
 }

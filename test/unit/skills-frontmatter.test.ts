@@ -82,7 +82,7 @@ test('Description at the limit', async () => {
 
 test('Tool-specific fields', async () => {
   const set = await one(skill('writer', { extra: 'version: 1.0.0\nauthor: Northwind\naliases: [w]\n' }));
-  expect(set.problems).toEqual([{ path: 'writer/SKILL.md', line: 1, column: 1, severity: 'warning', field: null,
+  expect(set.problems).toEqual([{ path: 'writer/SKILL.md', line: 1, column: 1, severity: 'warning', field: null, rule: 'FM-4',
     message: 'Fields outside the Agent Skills specification: aliases, author, version' }]);
 });
 
