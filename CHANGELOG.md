@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.0](https://github.com/brunosouzas/stackledger/compare/v0.15.0...v0.16.0) (2026-12-09)
+
+
+### Features
+
+* pipeline recipes for GitLab CI, Jenkins and Azure Pipelines ([#84](https://github.com/brunosouzas/stackledger/issues/84)) ([b2b0e1f](https://github.com/brunosouzas/stackledger/commit/b2b0e1f708144f3a0292788dc096b20ecce5a30c))
+* stackledger preview serves a built site on 127.0.0.1 only ([#86](https://github.com/brunosouzas/stackledger/issues/86)) ([9a9f297](https://github.com/brunosouzas/stackledger/commit/9a9f297f62293af41a4b5b4b7a40e5170b5e629c))
+* zone-aware automatic placement for large skills maps ([#85](https://github.com/brunosouzas/stackledger/issues/85)) ([e9b0aaf](https://github.com/brunosouzas/stackledger/commit/e9b0aaf5ab098a4d947e8da5540a9fd1663fdcc2))
+
 ## [0.15.0](https://github.com/brunosouzas/stackledger/compare/v0.14.0...v0.15.0) (2026-12-09)
 
 
