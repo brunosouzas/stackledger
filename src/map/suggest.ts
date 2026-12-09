@@ -83,9 +83,12 @@ export function suggestPositions(model: MapModel): { positions: Map<string, Poin
   let maxColumn = model.occupied.reduce((largest, point) => Math.max(largest, point[0]), -1);
   for (const station of model.stations) {
     if (positions.has(station.ref)) continue;
-    const neighbours = neighbourPoints(model, station.ref, positions);
+    const hint = model.hints?.get(station.ref);
+    const neighbours = hint ? [] : neighbourPoints(model, station.ref, positions);
     let chosen: Point | undefined;
-    if (neighbours.length) {
+    if (hint) {
+      chosen = nearestFreeCell(hint, taken);
+    } else if (neighbours.length) {
       const target: Point = [
         neighbours.reduce((sum, point) => sum + point[0], 0) / neighbours.length,
         neighbours.reduce((sum, point) => sum + point[1], 0) / neighbours.length,
