@@ -12,7 +12,7 @@
 import type { Problem } from '../source.js';
 
 /** The version of the standard these checks follow. */
-export const STANDARD_VERSION = '0.1.1';
+export const STANDARD_VERSION = '0.2.0';
 
 /** The rules a diagnostic can name, in the standard's order. */
 export const CHECKED_RULES = [

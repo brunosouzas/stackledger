@@ -19,6 +19,8 @@ const BYTE_ORDER_MARK = '\uFEFF';
 const FENCE_LINE = '---';
 /** Top-level fields the Agent Skills specification allows. */
 const SPECIFICATION_FIELDS = new Set(['name', 'description', 'license', 'compatibility', 'metadata', 'allowed-tools']);
+/** Fields of one tool that the skill standard allows (FM-4). */
+const ALLOWED_TOOL_FIELDS = new Set(['disable-model-invocation']);
 const MAX_NAME_CODE_POINTS = 64;
 const MAX_DESCRIPTION_CODE_POINTS = 1024;
 const MAX_COMPATIBILITY_CODE_POINTS = 500;
@@ -146,7 +148,7 @@ export function checkSkillFields(frontmatter: Frontmatter, folderName: string): 
   for (const field of ['license', 'allowed-tools']) {
     if (Object.hasOwn(value, field) && typeof value[field] !== 'string') problems.push(at(frontmatter, [field], `${field} must be a string`, 'warning', false, field === 'license' ? 'FM-6' : undefined));
   }
-  const outside = Object.keys(value).filter(key => !SPECIFICATION_FIELDS.has(key)).sort(compareText);
+  const outside = Object.keys(value).filter(key => !SPECIFICATION_FIELDS.has(key) && !ALLOWED_TOOL_FIELDS.has(key)).sort(compareText);
   if (outside.length) {
     problems.push(ruled('FM-4', fileProblem(frontmatter.path, `Fields outside the Agent Skills specification: ${outside.join(', ')}`, 'warning')));
   }

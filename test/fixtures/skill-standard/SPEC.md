@@ -1,6 +1,6 @@
 # Skill standard: specification
 
-Version: **0.1.1**. See [CHANGELOG.md](CHANGELOG.md).
+Version: **0.2.0**. See [CHANGELOG.md](CHANGELOG.md).
 
 This document defines a **format** for agent skills and the sets they live in: frontmatter, names, descriptions, relations, rules files, agents, plugin marketplaces and folder structure. It does not define a review or versioning process for skills.
 
@@ -52,9 +52,9 @@ Rule IDs are never reused and never change meaning within a major version of thi
 - **FM-3** `name` and `description` MUST be present and MUST be non-empty strings.
   Why: they are the only fields every tool needs.
   Status: checked by stackledger 0.4.1 (error)
-- **FM-4** Top-level fields SHOULD be limited to those of the Agent Skills specification: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`. A field that only one tool reads (for example Claude Code's `argument-hint`) MAY be added and then belongs to that tool, not to this standard.
+- **FM-4** Top-level fields SHOULD be limited to those of the Agent Skills specification: `name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`, plus the tool fields this standard allows: `disable-model-invocation` (Claude Code: only a person loads the skill). Any other field that only one tool reads (for example Claude Code's `argument-hint`) MAY be added and then belongs to that tool, not to this standard.
   Why: unknown fields are ignored by other tools or, worse, interpreted differently.
-  Status: checked by stackledger 0.4.1 (warning, one per skill, naming the fields)
+  Status: checked by stackledger 0.4.1 (warning, one per skill, naming the fields); releases before 0.18.0 also name the allowed tool field
 - **FM-5** `metadata` MUST be a mapping whose keys and values are strings. A list or a number MUST be written as a string.
   Why: the Agent Skills specification allows only strings there, and relation keys (REL) live in it.
   Status: checked by stackledger 0.4.1 (warning)
@@ -101,7 +101,7 @@ Rule IDs are never reused and never change meaning within a major version of thi
 
 A relation says that one item asks for another. It is declared, never inferred: a skill named in another skill's body is not a relation, because a declaration says that a file asks for another, not that a tool loads it. Which journeys (kinds of work) a skill serves, and which projects follow them, are not declared in the skill: they are written once, apart from the skills, in a skills map file and a catalogue (stackledger documents both formats).
 
-The keys below are the standard's own, defined by this version. stackledger up to 0.16 reads the same four relations under the names `stackledger-kind`, `stackledger-skills`, `stackledger-agents` and `stackledger-software` (the *legacy keys*, the same meaning and the same value format). Until a stackledger release reads the `skill-standard-*` names, the REL rules are checked on the legacy keys only: see [Transition](#transition), which applies to this version in place of REL-1 for a set that has not moved yet.
+The keys below are the standard's own, defined by this version. stackledger up to 0.18 reads the same four relations under the names `stackledger-kind`, `stackledger-skills`, `stackledger-agents` and `stackledger-software` (the *legacy keys*, the same meaning and the same value format). Until a stackledger release reads the `skill-standard-*` names, the REL rules are checked on the legacy keys only: see [Transition](#transition), which applies to this version in place of REL-1 for a set that has not moved yet.
 
 - **REL-1** Relations MUST be declared in the skill's `metadata`, with these keys, all string values:
 
@@ -224,7 +224,7 @@ A skill MAY hold a `rules.md` next to its `SKILL.md`: the rules of a craft or a 
 
 ## Transition
 
-stackledger up to 0.16 reads relations under the names `stackledger-kind`, `stackledger-skills`, `stackledger-agents` and `stackledger-software` and reports any other `stackledger-*` key as an error. It does not read `skill-standard-*`. Until a stackledger release does:
+stackledger up to 0.18 reads relations under the names `stackledger-kind`, `stackledger-skills`, `stackledger-agents` and `stackledger-software` and reports any other `stackledger-*` key as an error. It does not read `skill-standard-*`. Until a stackledger release does:
 
 - A set MAY declare the legacy keys instead of the `skill-standard-*` keys (REL-1), with the same values, so that its relations are checked and mapped today. A set MUST NOT declare both spellings of one relation with different values (REL-8).
 - The REL rules are marked `not checked yet` for the new names. Their examples, and a legacy example that stackledger rejects, are in [`examples/relations`](examples/relations).

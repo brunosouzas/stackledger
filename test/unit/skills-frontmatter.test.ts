@@ -86,6 +86,17 @@ test('Tool-specific fields', async () => {
     message: 'Fields outside the Agent Skills specification: aliases, author, version' }]);
 });
 
+test('Allowed tool field', async () => {
+  const set = await one(skill('writer', { extra: 'disable-model-invocation: true\n' }));
+  expect(set.problems).toEqual([]);
+});
+
+test('Allowed field beside another', async () => {
+  const set = await one(skill('writer', { extra: 'disable-model-invocation: true\nargument-hint: "[file]"\n' }));
+  expect(set.problems).toMatchObject([{ rule: 'FM-4', message: 'Fields outside the Agent Skills specification: argument-hint' }]);
+  expect(set.problems).toHaveLength(1);
+});
+
 test('Number as a metadata key', async () => {
   const set = await one(skill('writer', { metadata: { 42: 'note' } }));
   expect(set.problems).toMatchObject([{ field: 'metadata.42', line: 5, column: 3, severity: 'warning' }]);

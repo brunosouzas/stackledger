@@ -156,7 +156,7 @@ test('Problem that breaks no rule', () => {
 
 test('Help names the standard', () => {
   const result = run(['--help']);
-  expect(result.stdout).toContain('skill-standard 0.1.1');
+  expect(result.stdout).toContain('skill-standard 0.2.0');
 });
 
 test('Control characters in a file name', () => {
@@ -197,7 +197,7 @@ test('JSON with one error', () => {
   expect(Object.keys(output)).toEqual(['problems', 'ignored', 'summary', 'standard']);
   expect(output.ignored).toEqual([]);
   expect(output.summary).toEqual({ skills: 1, playbooks: 1, agents: 0, rules: 0, ignored: 0, errors: 1, warnings: 0 });
-  expect(output.standard).toBe('0.1.1');
+  expect(output.standard).toBe('0.2.0');
   expect(result.status).toBe(1);
 });
 
