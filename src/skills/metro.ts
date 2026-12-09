@@ -14,6 +14,7 @@ import { compareText } from '../identity.js';
 import type { MapLine, MapModel, MapStation, MapZone, Point } from '../map/model.js';
 import { splitReference, zoneKey, zoneMembers, type ItemKind } from './lines.js';
 import { pageFileName } from './mermaid.js';
+import { placementHints } from './placement.js';
 import { indexNames, resolveName } from './resolve.js';
 import type { SkillSet } from './source.js';
 
@@ -95,5 +96,6 @@ export function buildSkillsMapModel(set: Pick<SkillSet, 'skills' | 'agents' | 'm
     // Keys naming no item still reserve their cell, as on a software map.
     cells.add(cell);
   }
-  return { kind: 'skills', view: 'full', lines, stations, positions, occupied, zones };
+  const hints = placementHints({ lines, stations, positions, occupied, zones });
+  return { kind: 'skills', view: 'full', lines, stations, positions, occupied, zones, ...(hints.size ? { hints } : {}) };
 }
