@@ -1,7 +1,7 @@
 /** SiteData: the one plain JSON object a site's Astro pages read, built from one view only.
  *
  * Why: pages never import the catalogue code (design D1). Every text, link, list and SVG a page
- * shows is prepared here from applyView's output, so the staff site cannot reach a hidden value.
+ * shows is prepared here from applyView's output, so the deprecated staff view cannot reach a hidden value.
  * Call buildSiteData(catalogue, 'staff', version) or buildSiteData(catalogue, 'full', version, date).
  *
  * The staff data never reads the date (the map model ignores it for staff), so staff output depends

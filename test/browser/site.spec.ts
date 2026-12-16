@@ -1,7 +1,7 @@
 /** Browser checks of the built Northwind sites (catalogue-site task 5.1), served at the root of one origin by
  * test/browser/serve.mjs. Run npm run test:browser (Chromium).
  *
- * Every page of both sites is opened under the fixed CSP: no policy violation (DOM event and console),
+ * Every page of the site is opened under the fixed CSP: no policy violation (DOM event and console),
  * no failed request, no request outside the page's site prefix and none to another origin. Then the
  * interactions of the catalogue-site spec: zoom, reset, pan, zone filter, line highlight, station
  * links (click and Enter), diagram links, search, nothing matches, the remembered theme, and the
