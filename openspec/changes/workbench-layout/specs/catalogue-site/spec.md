@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Tab bar
-The header SHALL be a tab bar: the Signature mark and the site title linking `/`, then a tab per division with data (Overview `/`, Software `/map/` and, with a skill set, Skills), then the theme switch. The tab of the page's division SHALL have `aria-current="page"`; on the home, Overview. The Skills tab SHALL open `/skill-map/` when the skills map draws a line, otherwise `/skills/`. No tab names Products or Processes.
+The header SHALL be a tab bar: the Signature mark and the site title linking `/`, then the tabs Overview `/`, Software `/map/` and, when the build has a skill set (even one with no item), Skills, then the theme switch. The tab of the page's division SHALL have `aria-current="page"`; on the home, Overview. The Skills tab SHALL open `/skill-map/` when the skills map draws a line, otherwise `/skills/`. No tab names Products or Processes.
 
 #### Scenario: Tabs with a skill set
 - **WHEN** the site is built with a skill set whose map draws a line, and `/software/editor/` is opened
@@ -15,16 +15,20 @@ The header SHALL be a tab bar: the Signature mark and the site title linking `/`
 - **WHEN** the home is opened
 - **THEN** only the Overview tab has `aria-current="page"`
 
+#### Scenario: Skill set with no item
+- **WHEN** every item of the given skill set is rejected
+- **THEN** the header still has the Skills tab, targeting `/skills/`, which says there are no skills
+
 #### Scenario: Tab bar on a phone
 - **WHEN** `spec.site.title` holds 60 characters, the build has a skill set, and a page is shown 375 px wide
 - **THEN** no element of the header is wider than the window or past its right edge, and the three tabs and the theme switch are each at least 24 × 24 px
 
 #### Scenario: No future divisions
 - **WHEN** any page of any build is opened
-- **THEN** no element of the header holds the text `Products` or `Processes`
+- **THEN** no tab of the header is named `Products` or `Processes`
 
 ### Requirement: Workbench module
-A home module SHALL be an `article` with the site's ink frame and no shadow, whose `h2` is the question it answers, optionally followed by one state badge (`stateSign` on a disc of `color.state.<state>`, `aria-hidden="true"`) and its visible word, then its content, then a link to its full page. It SHALL NOT use a colour without a state, other than the map's catalogue colours, a decorative drawing, or a board or dotted ground.
+A home module SHALL be an `article` with the site's ink frame and no shadow, whose `h2` is the question it answers, optionally followed by one state badge (a disc of `color.state.<state>` beside a `stateSign`, `aria-hidden="true"`) and its visible word, then its content and its closing links ("Home page content"). Outside the map drawing it SHALL NOT use a colour without a state, a decorative drawing, or a board or dotted ground.
 
 #### Scenario: Module parts
 - **WHEN** the home is built from a catalogue with licences
@@ -32,21 +36,21 @@ A home module SHALL be an `article` with the site's ink frame and no shadow, who
 
 #### Scenario: Sign never alone
 - **WHEN** any module of the home shows a state
-- **THEN** a visible word follows its badge: on the attention module `Nothing needs attention` or the word of its worst item; on the cost module `Complete` or `<n> incomplete`; on the renewals module `Overdue`, `Renews` or `Nothing renews`
+- **THEN** a visible word follows its badge: on the attention module `Nothing needs attention` or the word of its first item; on the cost module `Complete` or `<n> incomplete`; on the renewals module `Overdue`, `Renews` or `Nothing renews`
 
 #### Scenario: Module without a state
 - **WHEN** the software, skills, map or links module is shown
-- **THEN** it holds no state badge and no `color.state.*` colour
+- **THEN** it holds no state badge and no `color.state.*` colour outside the map drawing
 
 #### Scenario: State badge is inert
 - **WHEN** a built home is parsed
-- **THEN** every state badge `svg` has no `script`, `foreignObject` or `style` element, no `style` or `on*` attribute, and no `href` or `url(…)"
+- **THEN** every state badge `svg` has no `script`, `foreignObject` or `style` element, no `style` or `on*` attribute, and no `href` or `url(…)`
 
 ### Requirement: Home grid
 The home's modules SHALL be one grid: 4 columns from 1024 CSS px, 2 from 640 px, 1 below, with the gutter between them. The map module SHALL span 2 columns and 2 rows where there are 2 or more columns. A module without data SHALL NOT be drawn, and the modules SHALL fill whole rows: at each column count, every cell of the grid's rows is covered by exactly one module.
 
 #### Scenario: Map two by two
-- **WHEN** the home of a catalogue with a drawn line is shown 1280 px wide
+- **WHEN** the home of a catalogue with a drawn line and an active licence is shown 1280 px wide
 - **THEN** the map module is twice as wide as the cost module plus one gutter, and spans the height of two rows
 
 #### Scenario: No empty cell
@@ -62,21 +66,25 @@ The home's modules SHALL be one grid: 4 columns from 1024 CSS px, 2 from 640 px,
 - **THEN** the home has the attention and software modules only, and no cost, renewals, map, skills or links module
 
 ### Requirement: Map module
-With a drawn line, the home SHALL have a map module asking `What does it look like?` that holds the software map, the same drawing as `/map/` in the page theme, with no zoom, line chips, zone filter or legend, scaled to the module's width, and links `/map/`. Its stations are not links on the home.
+With a drawn line, the home SHALL have a map module asking `What does it look like?` that holds the software map, the same drawing as `/map/` in the page theme, without its city backdrop and with no zoom, line chips, zone filter or legend, scaled to the module's width, and links `/map/`. Its stations are not links on the home.
 
 #### Scenario: Map on the home
 - **WHEN** the home of a catalogue with a drawn line is opened
 - **THEN** the map module holds the map's `svg` with the lines of `/map/`, no `button` and no `select`, and its last link targets `/map/`
+
+#### Scenario: Backdrop left on the map page
+- **WHEN** `spec.map.backdrop` is `london`
+- **THEN** the home's map module draws no backdrop and holds no `OpenStreetMap` text, and `/map/` keeps its backdrop and credit
 
 #### Scenario: No line, no map module
 - **WHEN** the catalogue has components and no drawn line
 - **THEN** the home has no map module and no map `svg`
 
 ### Requirement: Needs attention
-The first module SHALL ask `What needs attention?` and list, each with its state badge and word and a link to its page: the report's overdue renewals (`failure`, Overdue), its incomplete licences (`blocked`, Incomplete), its renewals in the window (`transitional`, Renews), and deprecated components that a served component depends on (`transitional`, Deprecated). Its badge SHALL be the worst state listed, or `healthy` with `Nothing needs attention`.
+The first module SHALL ask `What needs attention?` and list, each with its badge, word and page link: the report's overdue renewals (`failure`, Overdue), incomplete licences (`blocked`, Incomplete) and renewals in the window (`transitional`, Renews), and deprecated components (lifecycle read as metro-map does) that a served component lists in `spec.dependsOn` (`transitional`, Deprecated). Its badge SHALL be its first item's state, or `healthy` with `Nothing needs attention`.
 
 #### Scenario: Four kinds in order
-- **WHEN** on 2027-06-01 licence `a` renewed on 2027-05-01, licence `b` has cost `unknown`, licence `c` renews on 2027-06-20, and the deprecated component `old` is a dependency of `editor`
+- **WHEN** on 2027-06-01 the active licences are `a`, which renews on 2027-05-01, `b`, with cost `unknown`, and `c`, which renews on 2027-06-20, and the deprecated component `old` is a dependency of `editor`
 - **THEN** the module lists `a` (Overdue), `b` (Incomplete), `c` (Renews), then `old` (Deprecated), each linking its page, and its title sign is `failure`
 
 #### Scenario: Nothing needs attention
@@ -92,22 +100,22 @@ The first module SHALL ask `What needs attention?` and list, each with its state
 - **THEN** `old` is not in the module
 
 ### Requirement: Needs attention order
-The attention items SHALL be grouped as listed, overdue and renewals by date then title, incomplete by title, deprecated by name. A licence SHALL appear once, in its first group. A renewal date of `unknown` adds no item. At most 8 items SHALL be shown, then `<n> more`, and the module links `/reports/`. "Incomplete" is the report's: a licence of status active, to-confirm or to-buy with an unknown cost, currency or cycle.
+The attention items SHALL be grouped as listed, overdue and renewals by date then reference, as `/reports/` orders them, incomplete by title, deprecated by name. A licence SHALL appear once, in its first group. A renewal date of `unknown` adds no item. At most 8 items SHALL be shown, then `<n> more`, and the module links `/reports/`. "Incomplete" is the report's: a licence of status active, to-confirm or to-buy with an unknown cost, currency or cycle.
 
 #### Scenario: Overdue and incomplete
 - **WHEN** licence `a` is overdue and has cost `unknown`
 - **THEN** `a` is listed once, as Overdue
 
 #### Scenario: Same date
-- **WHEN** licences titled `Zeta` and `Alpha` both renew on 2027-06-20
-- **THEN** `Alpha` is listed before `Zeta`
+- **WHEN** the licences `licence-zeta` and `licence-alpha` both renew on 2027-06-20
+- **THEN** `licence-alpha` is listed before `licence-zeta`, as on `/reports/`
 
 #### Scenario: Unknown renewal date
 - **WHEN** an active licence with a known cost has the renewal date `unknown`
 - **THEN** it adds no item to the module
 
 ### Requirement: Cost and renewals modules
-With a licence in the catalogue, the home SHALL have a cost module with the report's recurring totals per currency, monthly and yearly, never converted, badge `blocked` with `<n> incomplete` (the report's incomplete licences) or `healthy` with `Complete`; and a renewals module with the overdue renewals and those in the window, at most 5 then `<n> more`, badge `failure` (Overdue), `transitional` (Renews) or `healthy` (Nothing renews), linking `renewals.ics`.
+With a licence in the catalogue, the home SHALL have a cost module with the report's recurring rows per currency (the unknown-currency row included), monthly and yearly, never converted, badge `blocked` with `<n> incomplete` (the report's incomplete licences) or `healthy` with `Complete`; and a renewals module with the overdue renewals and those in the window, at most 5 then `<n> more`, badge `failure` (Overdue), `transitional` (Renews) or `healthy` (Nothing renews), linking `renewals.ics`.
 
 #### Scenario: Two currencies
 - **WHEN** the active licences cost 10 EUR monthly and 120 USD yearly
@@ -176,12 +184,24 @@ The site SHALL ship no Astroplate file, rule or derived code: no `LICENSE-astrop
 - **WHEN** the files of `site/` are listed and read
 - **THEN** there is no `LICENSE-astroplate`, no file holds the word `Astroplate` in any case, and the only stylesheets are `site.css`, `tokens.css`, `ds-tokens.css` and the generated `override.css`
 
+#### Scenario: Astroplate named again
+- **GIVEN** a copy of `site/` in which one component's comment names Astroplate
+- **WHEN** the stylesheet check runs
+- **THEN** it fails naming that file
+
 #### Scenario: Colour override still written
 - **WHEN** a site is built with `spec.site.colors.accent: "#E4002B"`
 - **THEN** the build writes the override into `override.css`, and it is the last stylesheet a page loads before the fonts
 
+### Requirement: Home module links
+Each module SHALL close with its links: attention and cost `/reports/`; renewals `renewals.ics`; map `/map/`; software Map, List, Journeys and Reports; skills Map (only when the skills map draws a line), List and Rules; links none of its own. The software module SHALL count components, licences and drawn journeys; the skills module skills, playbooks, agents, rules, journeys and marketplaces.
+
+#### Scenario: Skills module without lines
+- **WHEN** the skill set's map draws no line
+- **THEN** the skills module links List and Rules and not `/skill-map/`, and counts `0 journeys`
+
 ### Requirement: Named map lines on item pages
-A component page and a skill or playbook page SHALL list, with the journeys of the software or skills map, each line of a named map that stops at the item, with its map's title, linking `/maps/<map>/`. A line that a named map draws SHALL NOT be called not drawn.
+A component page and a skill, playbook or agent page SHALL list, with the journeys of the software or skills map, each line of a named map that stops at the item, with its map's title, linking `/maps/<map>/`. A line that a named map draws SHALL NOT be called not drawn.
 
 #### Scenario: Line drawn on a named map
 - **WHEN** `loomwork-cli` is a stop of the line `tools` of the named map `family` and of no software-map line
@@ -190,6 +210,10 @@ A component page and a skill or playbook page SHALL list, with the journeys of t
 #### Scenario: Skill on a named map
 - **WHEN** the skill `loom:build-connector` is a stop of two lines of the named map `family`
 - **THEN** its page lists both lines with a link to `/maps/family/` and does not say that no journey stops there
+
+#### Scenario: Agent on a named map
+- **WHEN** the agent `reviewer` is a stop of a line of the named map `family`
+- **THEN** its page lists that line with a link to `/maps/family/`
 
 #### Scenario: Item on no named map
 - **WHEN** a catalogue has a named map and `editor` is a stop of none of its lines
@@ -380,12 +404,16 @@ The home page SHALL have no sub-navigation (overriding "Layout" for this page), 
 - **WHEN** the home page is opened
 - **THEN** it has no sub-navigation, the only header link with `aria-current` is the Overview tab, and its `title` element is the site title, without a page name before it
 
+#### Scenario: Home chrome with broken settings
+- **WHEN** the `Settings` in use has an error and the home is opened
+- **THEN** its `title` element is `stackledger` and the Overview tab is still the only one marked
+
 ### Requirement: Home page content
-The home SHALL open with a head holding the Part ("Family mark"), the site title as its `h1` and `spec.site.home.text` or `Your software and skills, mapped.`; then the grid ("Home grid") of the attention, map, cost, renewals, software, skills and links modules, in that order. The software module counts components, licences and drawn journeys, linking Map, List, Journeys and Reports; the skills module counts skills, playbooks, agents, rules, journeys and marketplaces, linking Map (when the skills map draws a line), List and Rules.
+The home SHALL open with a head holding the Part ("Family mark"), the site title as its `h1` and `spec.site.home.text` or `Your software and skills, mapped.`; then the grid ("Home grid") of the attention, map, cost, renewals, software, skills and links modules, in that order, each with the counts and closing links "Home module links" gives.
 
 #### Scenario: Home counts and links
-- **WHEN** the site is built from a catalogue with 3 components, 2 licences and 1 drawn journey, and a skill set of 2 skills, 1 playbook, 1 agent and 4 rules
-- **THEN** the home shows those counts, links `/map/`, `/reports/`, `/skills/`, `/skill-map/` and `/rules/`, and shows the default text
+- **WHEN** the site is built from a catalogue with 3 components, 2 licences and 1 drawn journey, and a skill set of 2 skills, 1 playbook, 1 agent and 4 rules in one marketplace, whose map draws 2 journeys
+- **THEN** the home shows those counts, `2 journeys` and `1 marketplace` in the skills module, links `/map/`, `/reports/`, `/skills/`, `/skill-map/` and `/rules/`, and shows the default text
 
 #### Scenario: Home text
 - **WHEN** `spec.site.home.text` is `Northwind tools`
@@ -398,6 +426,10 @@ The home SHALL open with a head holding the Part ("Family mark"), the site title
 #### Scenario: Empty catalogue
 - **WHEN** the catalogue has no component, licence or journey
 - **THEN** the home shows the software module with three zero counts and the attention module with `Nothing needs attention`
+
+#### Scenario: Part at the head
+- **WHEN** the home is shown in the light theme, then in the dark theme
+- **THEN** its head shows only `part-light.svg` in light and only `part-dark.svg` in dark, 48 CSS px wide, before the `h1`, and no other page holds a Part
 
 ### Requirement: Home links
 With `spec.site.home.links` set, the home SHALL have a links module asking `Where else?`, holding the `icon` links as a row ("Home link icons"), then the others as a list of `title` with `description`, if set, after it; each group in the order given. Every item SHALL be an anchor to its `url` that opens in a new tab ("External links in a new tab"). Without links, or with an error in the `Settings` in use, there is no links module; with the error the head shows the default text.

@@ -1,3 +1,16 @@
+## ADDED Requirements
+
+### Requirement: Skill line links
+On a skill, playbook or agent page, each skill line that stops at the item SHALL link to its journey on `/skill-map/` (`#journey-<name>`), as a component's followed journeys do. A line the skills map does not draw SHALL be named as text.
+
+#### Scenario: Line link with its anchor
+- **WHEN** the skill lines `publish` and `review` stop at `writer`
+- **THEN** `writer`'s page links `/skill-map/#journey-publish` and `/skill-map/#journey-review`
+
+#### Scenario: Line not drawn
+- **WHEN** a line that stops at `writer` has no drawn stop on the skills map
+- **THEN** `writer`'s page names it without a link
+
 ## MODIFIED Requirements
 
 ### Requirement: Skills sub-navigation
@@ -12,7 +25,7 @@ Every Skills page SHALL have the Skills division's sub-navigation (catalogue-sit
 - **THEN** its sub-navigation links List and Rules only, and `/skill-map/` still exists
 
 ### Requirement: Skills list
-`/skills/` SHALL give the counts of skills, playbooks, agents and rules, and a table of every skill, playbook and agent with its name, kind, plugin, marketplace title, description and number of rules, sorted by name then kind (skill, playbook, agent) by code point, each row linking to its page. A search box, a kind filter and, when an item has a marketplace, a marketplace filter by title ("Plugin on skills pages") SHALL hide rows as the software list does; without JavaScript the whole table is shown.
+`/skills/` SHALL give the counts of skills, playbooks, agents and rules, and a table of every skill, playbook and agent with its name, kind, plugin, marketplace, description and number of rules, sorted by name then kind (skill, playbook, agent) by code point, each row linking to its page. A search box, a kind filter and, with a marketplace, a marketplace filter SHALL hide rows as the software list does; without JavaScript the whole table is shown.
 
 #### Scenario: Search
 - **WHEN** the reader types `REVIEW` in the search box
@@ -40,7 +53,7 @@ Every Skills page SHALL have the Skills division's sub-navigation (catalogue-sit
 
 #### Scenario: Marketplace filter
 - **WHEN** `loom:build-connector` comes from the marketplace titled `Loomwork` and `draft` from a loose folder, and the reader chooses `Loomwork`
-- **THEN** the row of `loom:build-connector` shows the plugin `loom` and `Loomwork` and remains, and `draft`'s row, with empty plugin and marketplace cells, is hidden
+- **THEN** the row of `loom:build-connector` shows the plugin `loom` and the marketplace title `Loomwork` ("Plugin on skills pages") and remains, and `draft`'s row, with empty plugin and marketplace cells, is hidden
 
 #### Scenario: No marketplace filter for loose skills
 - **WHEN** every item comes from a loose folder
@@ -97,7 +110,7 @@ The section SHALL show the declared journeys that the skills map draws, in the o
 - **THEN** the journey is followed
 
 ### Requirement: Skills and marketplaces of a project
-The section SHALL list the skills and agents on the followed journeys, each once, in the order they first appear, each linked to its page with its kind; and the marketplaces those items come from, each once, in the same order, named by the title the skills map gives its zone, with the items of a loose folder under one entry named Loose skills.
+The section SHALL list the skills and agents on the followed journeys, each once, in the order they first appear, each linked to its page with its kind; and the marketplaces those items come from, each once, in the same order, named by its title ("Plugin on skills pages"), with the items of a loose folder under one entry named Loose skills.
 
 #### Scenario: Skills and marketplaces of a project
 - **WHEN** `editor` declares `change`, the journey `change` stops at `engineering:spec`, `engineering:review` and `release:ship`, and `engineering` and `release` belong to the marketplace `foundry`, titled `Foundry`

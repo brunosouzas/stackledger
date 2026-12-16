@@ -43,9 +43,12 @@ All three are latin `woff2` files under OFL 1.1. IBM Plex stops at 700, so the 9
   - At most 8 items, then a count of the rest.
   - The module's state is the worst present, in the order failure, blocked, transitional. With no item, the state is `healthy`.
 - **Cost:** the recurring totals per currency, monthly and yearly, never converted. It counts the incomplete licences, and its state is `blocked` when any licence is incomplete.
-- **Renewals:** the overdue renewals and the next ones, at most 5, and the `.ics` link. Its state is `failure` when a renewal is overdue, `transitional` when one falls in the window, `healthy` otherwise.
+- **Renewals:** the overdue renewals and those in the window, by date then reference as `/reports/`, at most 5 then a count, and the `.ics` link. Its state is `failure` when a renewal is overdue, `transitional` when one falls in the window, `healthy` otherwise.
 - **Software, skills and links:** counts and links as today. Skills adds journeys and marketplaces, and links Map only when the skills map draws a line.
 - **Map:** the software map's SVG, the same drawing as `/map/`, written inline in both themes the way the map page writes it (the `Themed` component). It has no controls and no page script, so its stations are not links. It is scaled to the module's width and linked to `/map/`. The software module is always drawn, because its zero counts are an answer, not missing data.
+- **Divisions:** the Software tab is always shown, because its list, map and reports exist even for an empty catalogue. The Skills tab is shown whenever the build is given a skill set, even one whose items were all rejected, because its pages then exist and say there are none.
+- **Deprecated:** lifecycle `deprecated` as metro-map reads it (ignoring case), listed directly in a served component's `spec.dependsOn`. Other readings of "still used" (a line stops at it, a skill declares it) are a G1 question.
+- **Map module:** drawn without the city backdrop, so the OpenStreetMap credit stays on `/map/` only.
 - **Precedence:** a licence that is both overdue and incomplete is listed once, in its first group. A renewal date of `unknown` adds nothing, and `/reports/` already lists it under unknown dates.
 
 A module "has no data" when its source is empty:
@@ -69,7 +72,7 @@ The template writes the spans as classes (`span-c2`, `span-r2` and so on), one s
 
 ## 4. State badges
 
-A badge is a disc of `color.state.<state>` with the `stateSign` drawn on it, the same pairing the flow diagrams use (signwright ADR 0017: the part that holds the state takes its colour, and the sign stands beside it). It is drawn at build into a small SVG string, the same way `src/site/ui-icons.ts` writes the interface icons. It is written inline with `aria-hidden="true"`, and a visible word always follows it:
+A badge is one SVG, 40 × 20 units, drawn at 20 CSS px high. On the left is a disc of `color.state.<state>`, `r` 7, with the ink outline of `inkOf`. On the right is `stateSign({ kind, cx: 29, cy: 10, r: 9 })`, the package's white disc and ink sign. The coloured part holds the state and the sign stands beside it, as signwright ADR 0017 and the `stateSign` README say. The flow badges' internal paths are not public, so the badge does not use them. It is drawn at build into a small SVG string, the same way `src/site/ui-icons.ts` writes the interface icons. It is written inline with `aria-hidden="true"`, and a visible word always follows it:
 
 | Module | healthy | transitional | blocked | failure |
 |---|---|---|---|---|
@@ -93,6 +96,7 @@ The software, skills, map and links modules carry no badge.
 - Each table cell carries `data-label`, its column heading. The table, rows, header cells and cells carry `role="table"`, `row`, `columnheader` and `cell`, because a table shown as blocks loses its implicit roles in Chromium and WebKit.
 - A `[hidden] { display: none }` rule comes after the block rules, so the search and filters keep hiding rows.
 - The rules index (`/rules/`) is a list too, and follows the same pattern.
+- The impact tables of item pages and the rules table of a skill page are not lists: they keep a frame that scrolls sideways, as today, now in `site.css`.
 - Below 640 px, `table`, `tr` and `td` display as blocks, and `td::before` shows `content: attr(data-label)`.
 - The header row is hidden visually but kept for screen readers.
 - No script; the CSP is unchanged.
