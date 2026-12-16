@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/brunosouzas/stackledger/compare/v0.18.0...v0.18.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* site side padding, count wording and stale two-site docs (SW-445) ([#95](https://github.com/brunosouzas/stackledger/issues/95)) ([90dfa50](https://github.com/brunosouzas/stackledger/commit/90dfa50505983d2f6d8dd0fda142aadef660c64f))
+
 ## [0.18.0](https://github.com/brunosouzas/stackledger/compare/v0.17.0...v0.18.0) (2026-12-09)
 
 
