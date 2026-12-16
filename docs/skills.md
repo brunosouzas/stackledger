@@ -207,7 +207,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      - run: npx --yes @brunosouzas/stackledger@0.11.0 skills validate
+      - run: npx --yes @brunosouzas/stackledger@0.18.0 skills validate
 ```
 
 With no folder the repository root is checked, so problem paths are relative to it. The job fails on any error and passes with warnings. Name folders on the last line (for example `skills validate skills vendor`) to check only those, together.
@@ -216,7 +216,7 @@ A pull request can also change `.stackledgerignore` to hide a real skill. To ref
 
 ```yaml
       - run: |
-          npx --yes @brunosouzas/stackledger@0.11.0 skills validate --json > skills.json || true
+          npx --yes @brunosouzas/stackledger@0.18.0 skills validate --json > skills.json || true
           jq -e '.summary.errors == 0 and .ignored == ["skills/fixtures","templates"]' skills.json
 ```
 
@@ -283,8 +283,8 @@ stdout stays empty; stderr gives the pages created, updated and removed.
 `--check` writes nothing. It prints one line per file that would be created, updated or removed (`update skills/writer.md`) and exits 1 when there is any, so a pipeline can fail a pull request that changed skills without running the map. It reads CRLF as LF, for checkouts made before `.gitattributes` existed. Run it next to `skills validate`, which is what fails on errors:
 
 ```yaml
-      - run: npx --yes @brunosouzas/stackledger@0.11.0 skills validate
-      - run: npx --yes @brunosouzas/stackledger@0.11.0 skills map . --out docs/skills-map --check
+      - run: npx --yes @brunosouzas/stackledger@0.18.0 skills validate
+      - run: npx --yes @brunosouzas/stackledger@0.18.0 skills map . --out docs/skills-map --check
 ```
 
 ### Where the diagrams render
@@ -411,7 +411,7 @@ The names are components of the catalogue (`metadata.name`, ignoring ASCII case)
 
 A name that matches no component is never an error, because one skill set may serve several catalogues: `stackledger validate`, when it reads the skills (`--skills` or `spec.skills.folders`), warns at the line in the `SKILL.md` (a component with errors of its own does not count), and the build report names it. With `--skills` that path is relative to the current folder, as the folder was given; catalogue problems stay relative to the catalogue folder. `skills validate` has no catalogue, so it checks only that the value is a string and that no name is written twice.
 
-An older stackledger reports `stackledger-software` as an unknown key, which is an error: add it to a skills repository only after its pipeline pins a release that knows it (the first one after 0.14.0).
+An older stackledger reports `stackledger-software` as an unknown key, which is an error: add it to a skills repository only after its pipeline pins a release that knows it (0.15.0 or later).
 
 ### In CI
 
@@ -429,7 +429,7 @@ The catalogue pipeline needs the skills too. Check out the skills repository fro
           path: ai-kit
           token: ${{ secrets.AI_KIT_READ_TOKEN }}
           persist-credentials: false
-      - run: npx --yes @brunosouzas/stackledger@0.11.0 build catalogue --out public --skills ai-kit
+      - run: npx --yes @brunosouzas/stackledger@0.18.0 build catalogue --out public --skills ai-kit
 ```
 
 - A private skills repository needs a token that can only read it. Keep it out of pull requests from forks: build those without the skills (no `--skills` and no `spec.skills`), and never publish a pull-request build.

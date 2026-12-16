@@ -6,6 +6,7 @@ import { href, rootFor, site } from '../../lib/site';
 
 const root = rootFor(Astro.url.pathname);
 const lines = site.journeys;
+const plural = (count: number, word: string) => `${count} ${count === 1 ? word : `${word}s`}`;
 ---
 
 <Base title="Journeys" current="journeys">
@@ -16,7 +17,7 @@ const lines = site.journeys;
         <p class="lead">There are no journeys yet.</p>
       ) : (
         <>
-          <p class="lead">{lines.length} journeys, in line order.</p>
+          <p class="lead">{plural(lines.length, 'journey')}, in line order.</p>
           <ul class="journey-list">
             {lines.map((line) => (
               <li class="card journey-card">

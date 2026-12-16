@@ -13,6 +13,9 @@
  * The full data also carries the licence report (src/reports.ts) for the Reports page, at the map's
  * date with a 90-day window, and the full build returns the renewal calendar text (src/ics.ts) for
  * renewals.ics. Only FullSiteData has a `report` field, so staff data holding one is a type error.
+ *
+ * Since ADR 13 the build calls this with 'full' only; the staff path stays, deprecated, for the
+ * `staff` view's guarantees and its tests, and no page is built from it.
  */
 import { siteIcons, type IconName } from './ui-icons.js';
 import { compareRefs } from '../identity.js';
