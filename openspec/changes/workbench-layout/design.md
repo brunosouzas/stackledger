@@ -1,6 +1,15 @@
 # Design: workbench-layout
 
-The contract is the studio of 2026-12-16: the vault note `10-personal/projects/stackledger/evidence/2026-12-16-estudio-bancada.md` and the SW-445 card. The decisions below are the ones that contract leaves open.
+The contract is the studio of 2026-12-16: the vault note `10-personal/projects/stackledger/evidence/2026-12-16-estudio-bancada.md` and the SW-445 card. Its rules, which ADR 0014 records in this repository:
+
+- A board of modules, each one answering a question.
+- Each module may show one state, always with the sign and a word, never with colour alone.
+- A plain ground, with the Signature in the bar and the Part only at the head of the home.
+- The home opens with what needs attention, with the map 2 × 2 beside it.
+- A module without data is not drawn, and the grid closes with no holes.
+- Never: colour without a state, decorative drawings, amounts converted between currencies, or a board or dotted ground.
+
+The decisions below are the ones that contract leaves open.
 
 ## 1. Fonts
 
@@ -12,7 +21,7 @@ signwright 0.30.0 ships IBM Plex as TTF only, in five faces: Sans 400 and 700, S
 | `@fontsource/ibm-plex-serif` | 5.3.1 | 700 normal and italic |
 | `@fontsource/ibm-plex-mono` | 5.3.2 | 400 |
 
-All three are latin `woff2` files under OFL 1.1. IBM Plex stops at 700, so the map's 900 labels become 700. Rejected: reading the package's TTFs. They are larger, and they have no italic.
+All three are latin `woff2` files under OFL 1.1. IBM Plex stops at 700, so the 900 labels of the map and the journey strip (`src/map/svg.ts`, `src/map/strip.ts`) become 700. Rejected: reading the package's TTFs. They are larger, and they have no italic.
 
 ## 2. Marks
 
@@ -20,6 +29,7 @@ All three are latin `woff2` files under OFL 1.1. IBM Plex stops at 700, so the m
 - **Favicon:** stays `format: favicon`, as the package draws it.
 - **Home head:** the Part, `part-light.svg` and `part-dark.svg`, from `form: 'part'`, shown at 48 CSS px. ADR 0021 asks for 24 px or more.
 - **Gone:** `home-banner.svg`, its spec and `ledgerMark` on the site. The maps keep their own pieces.
+- **Colours that left the package:** `scripts/how-it-works.json` used `color.state.caller` and `color.state.backend`, which 0.24.0 removed. Those boxes become `color.white`, as the package's upgrade table says. The map theme drops its unused `accent` field.
 
 ## 3. Home data and the grid
 
@@ -34,7 +44,9 @@ All three are latin `woff2` files under OFL 1.1. IBM Plex stops at 700, so the m
   - The module's state is the worst present, in the order failure, blocked, transitional. With no item, the state is `healthy`.
 - **Cost:** the recurring totals per currency, monthly and yearly, never converted. It counts the incomplete licences, and its state is `blocked` when any licence is incomplete.
 - **Renewals:** the overdue renewals and the next ones, at most 5, and the `.ics` link. Its state is `failure` when a renewal is overdue, `transitional` when one falls in the window, `healthy` otherwise.
-- **Software, skills and links:** counts and links as today. Skills adds journeys and marketplaces.
+- **Software, skills and links:** counts and links as today. Skills adds journeys and marketplaces, and links Map only when the skills map draws a line.
+- **Map:** the software map's SVG, the same drawing as `/map/`, written inline in both themes the way the map page writes it (the `Themed` component). It has no controls and no page script, so its stations are not links. It is scaled to the module's width and linked to `/map/`. The software module is always drawn, because its zero counts are an answer, not missing data.
+- **Precedence:** a licence that is both overdue and incomplete is listed once, in its first group. A renewal date of `unknown` adds nothing, and `/reports/` already lists it under unknown dates.
 
 A module "has no data" when its source is empty:
 
@@ -55,13 +67,22 @@ A module "has no data" when its source is empty:
 
 The template writes the spans as classes (`span-c2`, `span-r2` and so on), one set for each breakpoint, so the CSS needs no script. A unit test checks that the boxes tile a rectangle for every subset of modules.
 
-## 4. State signs
+## 4. State badges
 
-`stateSign` is drawn at build into small SVG strings, the same way `src/site/ui-icons.ts` writes the interface icons. It is written inline with `aria-hidden="true"`, next to a visible word: Overdue, Incomplete, Renews, Deprecated, or "Nothing needs attention". The colour never carries the state alone (signwright ADR 0017).
+A badge is a disc of `color.state.<state>` with the `stateSign` drawn on it, the same pairing the flow diagrams use (signwright ADR 0017: the part that holds the state takes its colour, and the sign stands beside it). It is drawn at build into a small SVG string, the same way `src/site/ui-icons.ts` writes the interface icons. It is written inline with `aria-hidden="true"`, and a visible word always follows it:
+
+| Module | healthy | transitional | blocked | failure |
+|---|---|---|---|---|
+| attention (worst item) | Nothing needs attention | Renews or Deprecated | Incomplete | Overdue |
+| cost | Complete | — | `<n> incomplete` | — |
+| renewals | Nothing renews | Renews | — | Overdue |
+
+The software, skills, map and links modules carry no badge.
 
 ## 5. Spacing and the stylesheet
 
-- **One stylesheet:** `site/src/styles/site.css` replaces `base.css` and `override.css`, together with `pages.css`, which moves into it.
+- **One stylesheet:** `site/src/styles/site.css` replaces `base.css` and `pages.css`. `tokens.css`, the copied `ds-tokens.css`, the generated `override.css` (the `spec.site.colors` override, `src/site/build.ts`) and the build's `fonts.css` stay as they are.
+- **Visually hidden:** the hidden header row uses `clip-path: inset(50%)`, `width: 1px` and `height: 1px`, with no negative margin.
 - **Spacing:** every `margin`, `padding` and `gap` value is `0`, `auto` or a `var(--ds-site-space-*)`.
 - **Container:** at most `--ds-site-grid-container` wide. Its side padding is `--ds-site-grid-margin` below 640 px and `--ds-site-grid-gutter` from 640 px.
 - **Gaps:** the module grid's gap is `--ds-site-grid-gutter`.
@@ -69,7 +90,9 @@ The template writes the spans as classes (`span-c2`, `span-r2` and so on), one s
 
 ## 6. Phone lists
 
-- Each table cell carries `data-label`, its column heading.
+- Each table cell carries `data-label`, its column heading. The table, rows, header cells and cells carry `role="table"`, `row`, `columnheader` and `cell`, because a table shown as blocks loses its implicit roles in Chromium and WebKit.
+- A `[hidden] { display: none }` rule comes after the block rules, so the search and filters keep hiding rows.
+- The rules index (`/rules/`) is a list too, and follows the same pattern.
 - Below 640 px, `table`, `tr` and `td` display as blocks, and `td::before` shows `content: attr(data-label)`.
 - The header row is hidden visually but kept for screen readers.
 - No script; the CSP is unchanged.

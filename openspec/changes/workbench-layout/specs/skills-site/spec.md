@@ -12,7 +12,7 @@ Every Skills page SHALL have the Skills division's sub-navigation (catalogue-sit
 - **THEN** its sub-navigation links List and Rules only, and `/skill-map/` still exists
 
 ### Requirement: Skills list
-`/skills/` SHALL give the counts of skills, playbooks, agents and rules, and a table of every skill, playbook and agent with its name, kind, plugin, marketplace title, description and number of rules, sorted by name then kind (skill, playbook, agent) by code point, each row linking to its page. A search box, a kind filter and, when an item has a marketplace, a marketplace filter SHALL hide rows as the software list does; without JavaScript the whole table is shown.
+`/skills/` SHALL give the counts of skills, playbooks, agents and rules, and a table of every skill, playbook and agent with its name, kind, plugin, marketplace title, description and number of rules, sorted by name then kind (skill, playbook, agent) by code point, each row linking to its page. A search box, a kind filter and, when an item has a marketplace, a marketplace filter by title ("Plugin on skills pages") SHALL hide rows as the software list does; without JavaScript the whole table is shown.
 
 #### Scenario: Search
 - **WHEN** the reader types `REVIEW` in the search box
@@ -114,3 +114,22 @@ The section SHALL list the skills and agents on the followed journeys, each once
 #### Scenario: Loose skill
 - **WHEN** a followed journey stops at a skill of a loose folder
 - **THEN** the page lists the entry Loose skills among the marketplaces
+
+### Requirement: Plugin on skills pages
+The page of a skill, playbook or agent of a plugin SHALL show the plugin and the marketplace's title after the kind, and the lists and the Skills list SHALL name it by its qualified name; its URL SHALL be `<kind folder>/<plugin>--<name>/`, as the map's page file name says. Two agents with one plain name in different plugins SHALL have two pages. A marketplace's title is the title the skills map gives its zone, else its manifest name. An item of a loose folder SHALL show neither.
+
+#### Scenario: Agents with one name
+- **WHEN** the plugins `writing` and `review` each hold the agent `reviewer`
+- **THEN** `/agents/writing--reviewer/` and `/agents/review--reviewer/` exist and each shows its plugin
+
+#### Scenario: Loose skill
+- **WHEN** a skill comes from a loose folder
+- **THEN** its page shows no plugin or marketplace
+
+#### Scenario: Marketplace title on an item page
+- **WHEN** the skill `loom:build-connector` comes from the marketplace `loomwork-skills`, whose zone the skills map titles `Loomwork`
+- **THEN** its page shows `Loomwork` and not `loomwork-skills`
+
+#### Scenario: Marketplace without a zone title
+- **WHEN** the set has no skills map file
+- **THEN** each item of a plugin shows its marketplace's manifest name
