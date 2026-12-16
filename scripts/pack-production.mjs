@@ -15,6 +15,7 @@ try {
   if (build.status !== 0) throw new Error(build.stderr || build.stdout);
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   delete manifest.devDependencies;
+  // Keep `overrides`: the SBOM step reads this manifest with the shrinkwrap and fails on an overridden edge without it.
   // The staged package has no source or compiler; its build was completed by the caller.
   delete manifest.scripts.prepack;
   const lock = JSON.parse(readFileSync(join(root, 'npm-shrinkwrap.json'), 'utf8'));

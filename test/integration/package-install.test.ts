@@ -112,6 +112,9 @@ describe.skipIf(offline)('installed package', () => {
         return !invalid || !overrides.has(invalid[1]!);
       });
       expect(unexpected).toEqual([]);
+      // Each override must still be needed: once its parents accept the version, drop it from package.json.
+      const invalid = new Set((tree.problems ?? []).map(problem => /^invalid: (.+?@[^ ]+) /.exec(problem)?.[1]).filter(Boolean));
+      expect([...overrides].filter(id => !invalid.has(id))).toEqual([]);
       if ((tree.problems ?? []).length === 0) expect(result.status, result.stderr).toBe(0);
     }
   }, 180_000);
