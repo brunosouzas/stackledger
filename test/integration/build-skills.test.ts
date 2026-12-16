@@ -79,7 +79,7 @@ beforeAll(async () => {
 }, 180_000);
 afterAll(() => { if (base) rmSync(base, { recursive: true, force: true }); });
 
-test('Two sites with skills', () => {
+test('The site with skills', () => {
   const { out, result } = withSkills;
   expect(result.status, result.stderr).toBe(0);
   expect(existsSync(join(out, 'skills', 'index.html'))).toBe(true);

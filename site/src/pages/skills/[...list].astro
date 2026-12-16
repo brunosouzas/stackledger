@@ -18,8 +18,8 @@ const plural = (count: number, word: string) => `${count} ${count === 1 ? word :
   <section class="container section">
     <h1>Skills</h1>
     <p class="lead">
-      {plural(skills.counts.skills, 'skill')}, {plural(skills.counts.playbooks, 'playbook')}, {plural(skills.counts.agents, 'agent')} and
-      {plural(skills.counts.rules, 'rule')}, as an agent would load them.
+      {`${plural(skills.counts.skills, 'skill')}, ${plural(skills.counts.playbooks, 'playbook')}, ${plural(skills.counts.agents, 'agent')} and ${plural(skills.counts.rules, 'rule')}`},
+      as an agent would load them.
     </p>
     {
       skills.rows.length === 0 ? (

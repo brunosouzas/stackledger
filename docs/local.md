@@ -1,6 +1,6 @@
 # Using stackledger locally, without a repository
 
-You do not need a Git repository, a pipeline or a host to look at your catalogue. `preview` is in the next release after 0.15.0; until then run it from a checkout (`node dist/cli.js preview`). Everything runs on your machine from a folder of YAML files, with Node.js 22.12 or later.
+You do not need a Git repository, a pipeline or a host to look at your catalogue. `stackledger preview` (from 0.16.0) serves a build on your machine. Everything runs on your machine from a folder of YAML files, with Node.js 22.12 or later.
 
 ## 1. A catalogue folder
 

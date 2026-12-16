@@ -10,4 +10,4 @@ npx @brunosouzas/stackledger validate examples/northwind-family/catalogue --skil
 npx @brunosouzas/stackledger build examples/northwind-family/catalogue --out /tmp/northwind-family-site
 ```
 
-The family map is at `/maps/family/`. Without `--skills` (and without `spec.skills.folders`), `validate` warns that the skill stops were not checked and the build draws only the components.
+The family map is at `/maps/family/`. This catalogue's `Settings` sets `spec.skills.folders: [../skills]`, so `validate` and `build` read the skills without `--skills` too. A catalogue with neither makes `validate` warn that the skill stops were not checked, and the build draws only the components.

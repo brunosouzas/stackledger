@@ -3,7 +3,7 @@
  *
  * Why one pure model: the Reports page, `stackledger report` (text, JSON, CSV) and the calendar
  * file all show the same numbers, so they all read buildReport(graph, date, days). The graph must
- * be built from the `full` view (src/views.ts); the staff site never calls this module.
+ * be built from the `full` view (src/views.ts); the deprecated staff view never calls this module.
  *
  * Rules, in short (docs/reports.md has the long form):
  * - `active` and `to-confirm` licences count; `to-buy` ones are planned; `cancelled` and `expired`

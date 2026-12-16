@@ -143,8 +143,9 @@ svg[font-family] {
   padding: 0 1rem;
 }
 
+/* Block padding only: the side padding of .container stays on "container section" pages. */
 .section {
-  padding: 2.5rem 0 4rem;
+  padding-block: 2.5rem 4rem;
 }
 
 .lead {

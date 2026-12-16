@@ -5,7 +5,7 @@
  * the refusals and the identity checks. The shipped code always uses NODE_FS and has no test-only
  * branch; src/cli.ts passes nothing, so a user cannot change how the build touches the disk.
  *
- * Every call is synchronous and throws the error node:fs throws. Writing the sites into the staging
+ * Every call is synchronous and throws the error node:fs throws. Writing the site into the staging
  * folder (build.ts, Astro) does not go through here: it happens before anything published changes.
  */
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, rmSync, statSync, type Stats } from 'node:fs';

@@ -2,9 +2,9 @@
  *
  * Why: Astro has no relative base and writes root-absolute `/_astro/...` URLs. relativise(siteDir)
  * rewrites them in HTML URL attributes and in CSS `url()` and `@import`, relative to the file that
- * holds them, so a site works under any path prefix (`/full/`, `/staff/`). scan(siteDir, buildPaths)
+ * holds them, so a site works under any path prefix (`/`, `/catalogue/`). scan(siteDir, buildPaths)
  * then lists every URL form the rewrite does not handle, every relative URL that resolves outside
- * the site folder (`../../../full/` from a `staff` page), every piece of inline code, any page whose
+ * the site folder (`../../../other/` from a nested page), every piece of inline code, any page whose
  * CSP differs from POLICY and any build path left in a file; the build fails on any problem, before
  * anything is published.
  *

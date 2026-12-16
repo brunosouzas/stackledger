@@ -208,7 +208,7 @@ export async function buildCommand(args: string[], ops: FsOps = NODE_FS, hooks: 
     throw failedBuild(error, staging, identity, ops);
   }
 
-  // Committed: the new sites are in place. Removing the replaced entries is best effort.
+  // Committed: the new site is in place. Removing the replaced entries is best effort.
   const warnings = cleanUp(staging, identity, ops);
   process.stderr.write(report(prepared, out, [...skills.notes, ...warnings]));
 }

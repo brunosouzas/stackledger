@@ -7,7 +7,7 @@
  * apiVersion backstage.io/v1alpha1, a valid metadata.name, and no secret-scan error. The name is
  * `metadata.title`, else `spec.profile.displayName`, else `metadata.name`. When two documents
  * name the same owner differently, neither is used, so the result never depends on file order.
- * Owner fields are not hidden in any view, so both sites show the same names.
+ * Owner fields are not hidden in any view, so the site and `mcp --view staff` show the same names.
  *
  * Call ownerNames(loaded.sources), then displayOwner(names, 'group:northwind').
  */

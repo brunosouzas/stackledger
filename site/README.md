@@ -1,6 +1,7 @@
 # stackledger site
 
-The Astro project `stackledger build` uses to make the `full` and `staff` sites. It is shipped in the
+The Astro project `stackledger build` uses to make the one site, at the root, from the `full` view
+([ADR 13](../docs/adr/0013-one-private-site-at-the-root.md)). It is shipped in the
 npm package and never built in place: the build copies it into a staging folder inside `--out`, writes
 `src/data/site.json` (the view's SiteData, from `src/site/data.ts`), `src/data/policy.json`,
 `src/styles/override.css`, `src/fonts/` and `.astro/settings.json`, and runs Astro there (see `src/site/build.ts`).

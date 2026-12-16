@@ -16,7 +16,7 @@ node dist/cli.js validate /path/to/catalogue --json
 
 To let an AI agent query the catalogue, see the [MCP server](mcp.md).
 
-The npm executable is `stackledger validate [folder] [--skills <folder>]... [--json]`; the folder defaults to the current directory. `--help` anywhere prints usage and succeeds, even with otherwise invalid arguments. The package is not yet published to npm.
+The npm executable is `stackledger validate [folder] [--skills <folder>]... [--json]`; the folder defaults to the current directory. `--help` anywhere prints usage and succeeds, even with otherwise invalid arguments.
 
 Validation reads only: no writes, network requests or telemetry. Exit codes are **0** for no errors (warnings allowed), **1** for catalogue errors, and **2** for usage errors or an absent, unreadable or non-directory root. Exit 2 leaves stdout empty and reports the reason and usage on stderr.
 

@@ -83,7 +83,8 @@ const site = z.strictObject({
   home: home.optional(),
   colors: z.strictObject(Object.fromEntries(siteColorNames.map(key => [key, color.optional()])) as Record<SiteColorName, z.ZodOptional<typeof color>>).optional(),
 });
-/** Sites stackledger build writes: [full] is the personal mode, [full, staff] (the default) the corporate one. */
+/** Deprecated `spec.sites` values. A valid list is parsed and warned about (src/validate.ts); since ADR 13 the
+ * build ignores it and writes one site from `full`, and `staff` is built into no page. */
 export const siteNames = ['full', 'staff'] as const;
 export type SiteName = typeof siteNames[number];
 const sites = z.array(z.enum(siteNames)).superRefine((list, context) => {

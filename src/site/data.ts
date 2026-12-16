@@ -1,7 +1,7 @@
 /** SiteData: the one plain JSON object a site's Astro pages read, built from one view only.
  *
  * Why: pages never import the catalogue code (design D1). Every text, link, list and SVG a page
- * shows is prepared here from applyView's output, so the staff site cannot reach a hidden value.
+ * shows is prepared here from applyView's output, so the deprecated staff view cannot reach a hidden value.
  * Call buildSiteData(catalogue, 'staff', version) or buildSiteData(catalogue, 'full', version, date).
  *
  * The staff data never reads the date (the map model ignores it for staff), so staff output depends
@@ -13,6 +13,9 @@
  * The full data also carries the licence report (src/reports.ts) for the Reports page, at the map's
  * date with a 90-day window, and the full build returns the renewal calendar text (src/ics.ts) for
  * renewals.ics. Only FullSiteData has a `report` field, so staff data holding one is a type error.
+ *
+ * Since ADR 13 the build calls this with 'full' only; the staff path stays, deprecated, for the
+ * `staff` view's guarantees and its tests, and no page is built from it.
  */
 import { siteIcons, type IconName } from './ui-icons.js';
 import { compareRefs } from '../identity.js';

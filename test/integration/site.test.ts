@@ -1,4 +1,4 @@
-/** Build-output tests of both sites (catalogue-site task 3.4): every catalogue-site and site-security
+/** Build-output tests of the site (catalogue-site task 3.4): every catalogue-site and site-security
  * scenario that can be checked on the built files, and the site scenarios of licence-reports (task 3.1). Build first with npm run build; the sites are
  * built once per fixture in beforeAll (in parallel child processes) and then only read.
  * Fixtures are fictitious; hidden values are distinctive so that any leak shows.

@@ -1,6 +1,5 @@
 /** SkillsData: the plain JSON object the Skills pages read (skills-site spec), built once per build
- * from one skill set and copied into every view's SiteData, so the Skills pages' `main` is the same in
- * the `full` and `staff` sites. Call buildSkillsData(set).
+ * from one skill set and copied into the SiteData of the one site (ADR 13). Call buildSkillsData(set).
  *
  * Why: pages never import the skills code. Every text, link, list and SVG they show is prepared here:
  * - Relations and "Reached through" come from src/skills/graph.ts, as `stackledger skills map` draws them.
