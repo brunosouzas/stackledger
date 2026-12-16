@@ -95,17 +95,27 @@ describe.skipIf(offline)('installed package', () => {
     // Registry installs must have no extraneous or development-only packages.
     const locked = new Set(entries.filter(({ entry }) => !entry.dev && !entry.devOptional).map(({ id }) => id));
     expect([...installed].filter(id => !locked.has(id))).toEqual([]);
+    // A package pinned by `overrides` in package.json (a security fix its parent's range does not allow
+    // yet) is installed at the shrinkwrap's version, which npm ls reports as invalid, because a consumer's
+    // install does not apply a dependency's overrides. Only that exact name@version is accepted.
+    const overrides = new Set(Object.entries((JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { overrides?: Record<string, string> }).overrides ?? {})
+      .map(([name, version]) => `${name}@${version}`));
     for (const target of installs) {
       const result = npm(['ls', '--prefix', target, '--all', '--json', '--cache', cache], target);
-      expect(result.status, result.stderr).toBe(0);
       const tree = JSON.parse(result.stdout) as Tree & { problems?: string[] };
       // npm 10 can install optional WASM children of platform-incompatible packages and
       // subsequently label them extraneous. They are locked production optionals, not dev leaks.
       const unexpected = (tree.problems ?? []).filter(problem => {
-        const match = /^extraneous: (.+?@[^ ]+) /.exec(problem);
-        return !match || !lockedOptional.has(match[1]!);
+        const extraneous = /^extraneous: (.+?@[^ ]+) /.exec(problem);
+        if (extraneous) return !lockedOptional.has(extraneous[1]!);
+        const invalid = /^invalid: (.+?@[^ ]+) /.exec(problem);
+        return !invalid || !overrides.has(invalid[1]!);
       });
       expect(unexpected).toEqual([]);
+      // Each override must still be needed: once its parents accept the version, drop it from package.json.
+      const invalid = new Set((tree.problems ?? []).map(problem => /^invalid: (.+?@[^ ]+) /.exec(problem)?.[1]).filter(Boolean));
+      expect([...overrides].filter(id => !invalid.has(id))).toEqual([]);
+      if ((tree.problems ?? []).length === 0) expect(result.status, result.stderr).toBe(0);
     }
   }, 180_000);
 });
