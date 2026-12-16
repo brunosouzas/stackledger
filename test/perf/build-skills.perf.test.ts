@@ -1,6 +1,6 @@
 /** Build time with a skill set (build-command, Build time with skills): the generated catalogue of 300
  * items and 20 lines (test/large-catalogue.ts) with a generated skill set of 200 skills, 20 playbooks,
- * 10 agents, 2,000 rules and 10 skill lines, both sites within 150 seconds. Run npm run test:perf after
+ * 10 agents, 2,000 rules and 10 skill lines, the site within 150 seconds. Run npm run test:perf after
  * npm run build; one worker, nothing else running. Fictitious data in a temporary folder.
  */
 import { afterAll, expect, test } from 'vitest';
