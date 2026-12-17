@@ -38,6 +38,7 @@ import type { ItemLink, SkillsData } from './skills-data.js';
 import type { HomeModules } from './home.js';
 import { shownLinks, type ProductRef, type ProductsData, type ShownLink } from './products.js';
 import type { NamedLine, NamedMapPage } from './named-maps.js';
+import type { ProcessesData, ProcessRef, UsedIn } from './processes.js';
 import { buildReport, type Group, type LicenceLink, type OneOffRow, type RenewalEntry, type Report, type TotalRow } from '../reports.js';
 
 export const DEFAULT_TITLE = 'stackledger';
@@ -67,6 +68,8 @@ export interface ComponentPage {
   links?: ShownLink[];
   /** The product the component is a part of, joined by the build (src/site/products.ts). */
   product?: ProductRef;
+  /** The processes the component follows and the steps that use it, joined by the build (src/site/processes.ts). */
+  follows?: ProcessRef[]; usedIn?: UsedIn[];
   licences: (Link & { fields: Field[] })[]; journeys: Link[]; unresolved: string[]; impact: Impact;
   /** The lines of named maps that stop here (src/site/named-maps.ts), joined by the build. */
   namedLines?: NamedLine[];
@@ -108,6 +111,8 @@ interface SiteBase {
   maps?: NamedMapPage[];
   /** The Products division (src/site/products.ts); absent without a valid system. */
   products?: ProductsData;
+  /** The Processes division (src/site/processes.ts); absent without a valid process. */
+  processes?: ProcessesData;
   /** The Workbench home's modules (src/site/home.ts), joined by the build once the skill set is known. */
   workbench?: HomeModules;
 }

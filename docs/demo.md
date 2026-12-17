@@ -8,6 +8,7 @@ It shows every feature of the current examples in one site:
 - the home's attention, cost, renewal, software, skills and links modules;
 - four Claude Code plugin marketplaces: three and a loose skill drawn as journeys and marketplace zones on the skills map, and the Loomwork one on the product family map;
 - components that follow skill journeys, and skills that declare the software they use, linked both ways;
+- two Loomwork processes (`/processes/`), drawn as paths with gates and followed by two of the three products, so the coverage shows one gap;
 - two named maps, the Loomwork product family (`/maps/family/`) and the delivery map (`/maps/delivery/`), whose stations mix software and skills.
 
 ## How it is deployed

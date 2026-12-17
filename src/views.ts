@@ -3,14 +3,14 @@
  * Staff entities are rebuilt from allow-lists, never by deleting keys, so a misplaced field cannot pass.
  * Broken settings fail closed: every licence field is hidden until they are fixed.
  */
-import { licenceFields, type Component, type Licence, type System, type Domain, type Line, type MapLayout, type LicenceField, type mapBackdrops } from './schema.js';
+import { licenceFields, type Component, type Licence, type System, type Domain, type Process, type Line, type MapLayout, type LicenceField, type mapBackdrops } from './schema.js';
 export type MapBackdrop = typeof mapBackdrops[number];
 import type { Catalogue, OtherResource, Served } from './validate.js';
 export type ViewName = 'full' | 'staff';
 export const viewNames: readonly ViewName[] = ['full', 'staff'];
 export const defaultHidden: readonly LicenceField[] = ['cost', 'currency', 'cycle', 'renewsOn', 'paidBy', 'seats', 'vaultItem', 'note'];
 /** `layout` is the software map's (the layout without `spec.lines`); `maps` the named maps' layouts, in document order. */
-export interface View { name: ViewName; components: Component[]; licences: Licence[]; resources: OtherResource[]; systems: System[]; domains: Domain[]; lines: Line[]; layout?: MapLayout; maps?: MapLayout[] }
+export interface View { name: ViewName; components: Component[]; licences: Licence[]; resources: OtherResource[]; systems: System[]; domains: Domain[]; processes: Process[]; lines: Line[]; layout?: MapLayout; maps?: MapLayout[] }
 const metadataFields = ['name', 'namespace', 'title', 'description', 'labels', 'annotations', 'tags'] as const;
 const settingsFiles = new Set(['stackledger.yaml', 'stackledger.yml']);
 
@@ -55,7 +55,9 @@ export function applyView(served: Served, view: ViewName, hidden: readonly strin
   const layout = served.layouts.find(item => item.spec.lines === undefined);
   const result: View = { name: view, resources: structuredClone(served.resources),
     // Products and families exist in the full view only (catalogue-views: Products in the views).
-    systems: view === 'full' ? structuredClone(served.systems) : [], domains: view === 'full' ? structuredClone(served.domains) : [], lines: structuredClone(served.lines), maps: structuredClone(served.layouts.filter(item => item.spec.lines !== undefined)),
+    systems: view === 'full' ? structuredClone(served.systems) : [], domains: view === 'full' ? structuredClone(served.domains) : [],
+    // Processes exist in the full view only (catalogue-views: Processes in the views).
+    processes: view === 'full' ? structuredClone(served.processes) : [], lines: structuredClone(served.lines), maps: structuredClone(served.layouts.filter(item => item.spec.lines !== undefined)),
     components: view === 'full' ? structuredClone(served.components) : served.components.map(staffComponent),
     licences: view === 'full' ? structuredClone(served.licences) : served.licences.map(l => staffLicence(l, new Set(hidden))) };
   if (layout) result.layout = structuredClone(layout);

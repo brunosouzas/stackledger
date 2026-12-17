@@ -22,6 +22,7 @@ import { buildSkillsMapModel, skillLines, cleanText, stationRef } from '../skill
 import type { SkillSet } from '../skills/source.js';
 import type { Follower } from './project-journeys.js';
 import type { SoftwareLink } from './software-links.js';
+import type { UsedIn } from './processes.js';
 
 export interface Themed { light: string; dark: string }
 export interface ItemLink { ref: string; name: string; kind: NodeKind; href: string }
@@ -44,6 +45,8 @@ export interface SkillItemPage extends ItemLink {
   declaredSoftware?: string[]; software?: SoftwareLink[];
   /** The products that ship the item's marketplace, ordered by title (src/site/products.ts); absent for none. */
   shippedBy?: { title: string; href: string }[];
+  /** The steps of valid processes that use the item, by process then step order (src/site/processes.ts). */
+  usedIn?: UsedIn[];
 }
 /** A row of the Skills list; `plugin` and `marketplace` (its title) are empty for a loose item. */
 export interface SkillsRow extends ItemLink { plugin: string; marketplace: string; description: string; rules: number }

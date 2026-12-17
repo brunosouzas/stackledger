@@ -28,6 +28,7 @@ const shots = [
   ['site-journey', '/journeys/ship/', 960, 2, false, 'light'],
   ['site-reports', '/reports/', 800, 1, false, 'light'],
   ['site-products', '/products/', 800, 1, false, 'light'],
+  ['site-process', '/processes/deliver-change/', 900, 1, true, 'light'],
 ];
 
 const freePort = () => new Promise((resolve, reject) => {

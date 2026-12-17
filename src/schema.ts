@@ -2,6 +2,7 @@
  * Backstage extensions survive, but drawing kinds and licence details reject typos.
  */
 import { z } from 'zod';
+import { DECISIONS, LIFECYCLES, MAX_PROCESS_TITLE, MAX_ROLE, MAX_STEP_NAME, MAX_STEPS, MAX_SUMMARY, MAX_USES, MIN_STEPS, isShortText, isSkillSource } from './process.js';
 export const name = z.string().regex(/^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,61}[A-Za-z0-9])?$/, 'Name must be 1–63 ASCII letters, digits, dots, underscores or hyphens, with alphanumeric ends');
 const text = z.string().min(1, 'Must be a non-empty string');
 const color = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Must be # followed by six hexadecimal digits');
@@ -127,7 +128,37 @@ export const settingsSchema = z.strictObject({
   spec: z.strictObject({ views: z.strictObject({ staff: z.strictObject({ hide: hide.optional() }).optional() }).optional(), site: site.optional(), sites: sites.optional(),
     skills: skillsSettings.optional(), map: mapSettings.optional() }),
 });
-export const schemas = { Component: componentSchema, Resource: licenceSchema, System: systemSchema, Domain: domainSchema, Line: lineSchema, MapLayout: layoutSchema, Settings: settingsSchema };
+/** A process (catalogue spec: Process fields): structure only, with no body (ADR 15). Whether its skill and
+ * component references exist is checked across documents (src/validate.ts). */
+const shortText = (max: number) => z.string().refine(value => isShortText(value, max), `Must be 1 to ${max} characters, not blank, with no control character`);
+const processSource = z.string().superRefine((value, context) => {
+  if (isSkillSource(value)) return;
+  const parsed = /^https?:/i.test(value) ? linkUrl.safeParse(value) : undefined;
+  if (parsed?.success) return;
+  context.addIssue({ code: 'custom', message: parsed && !parsed.success ? (parsed.error.issues[0]?.message ?? 'Invalid value') : 'Must be a skill reference (skill:, playbook: or agent: and a name) or an http(s) URL' });
+});
+const step = z.strictObject({
+  name: shortText(MAX_STEP_NAME),
+  gate: z.strictObject({ role: shortText(MAX_ROLE), decides: z.enum(DECISIONS) }).optional(),
+  uses: z.array(text).max(MAX_USES).optional(),
+});
+export const processSchema = z.strictObject({
+  apiVersion: z.literal('stackledger/v1alpha1'), kind: z.literal('Process'),
+  metadata: z.strictObject({ ...identity, title: z.string().refine(value => { const length = Array.from(value).length; return length >= 1 && length <= MAX_PROCESS_TITLE; }, `Must be 1 to ${MAX_PROCESS_TITLE} characters`).optional() }),
+  spec: z.strictObject({
+    owner: text, lifecycle: z.enum(LIFECYCLES), summary: z.string().refine(value => { const length = Array.from(value).length; return length >= 1 && length <= MAX_SUMMARY; }, `Must be 1 to ${MAX_SUMMARY} characters`),
+    source: processSource,
+    steps: z.array(step).min(MIN_STEPS, `Must have ${MIN_STEPS} to ${MAX_STEPS} steps`).max(MAX_STEPS, `Must have ${MIN_STEPS} to ${MAX_STEPS} steps`).superRefine((steps, context) => {
+      const seen = new Set<string>();
+      steps.forEach((entry, index) => {
+        const key = entry.name.toLowerCase();
+        if (seen.has(key)) context.addIssue({ code: 'custom', message: 'Step name is already used in this process', path: [index, 'name'] });
+        seen.add(key);
+      });
+    }),
+  }),
+});
+export const schemas = { Component: componentSchema, Resource: licenceSchema, System: systemSchema, Domain: domainSchema, Line: lineSchema, MapLayout: layoutSchema, Settings: settingsSchema, Process: processSchema };
 export type Component = z.infer<typeof componentSchema>;
 export type Licence = z.infer<typeof licenceSchema>;
 export type System = z.infer<typeof systemSchema>;
@@ -135,4 +166,5 @@ export type Domain = z.infer<typeof domainSchema>;
 export type Line = z.infer<typeof lineSchema>;
 export type MapLayout = z.infer<typeof layoutSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
-export type Entity = Component | Licence | System | Domain | Line | MapLayout | Settings;
+export type Process = z.infer<typeof processSchema>;
+export type Entity = Component | Licence | System | Domain | Line | MapLayout | Settings | Process;

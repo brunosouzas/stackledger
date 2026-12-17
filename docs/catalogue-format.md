@@ -45,6 +45,7 @@ Every checked document has `apiVersion`, `kind`, and `metadata.name`. A name is 
 | `Resource` | `backstage.io/v1alpha1` | Licence when `spec.type` is exactly `licence` |
 | `System` | `backstage.io/v1alpha1` | A product ([Products and families](#products-and-families)) |
 | `Domain` | `backstage.io/v1alpha1` | A family of products |
+| `Process` | `stackledger/v1alpha1` | How the team works, as flat steps ([Processes](#processes)) |
 | `Line` | `stackledger/v1alpha1` | Ordered journey through components |
 | `MapLayout` | `stackledger/v1alpha1` | Station positions and zones |
 | `Settings` | `stackledger/v1alpha1` | The site's title, home page, colours and map backdrop, and the skills folders (the hidden-field list of the deprecated staff view too) |
@@ -95,7 +96,7 @@ A reference is `kind:name` or `kind:namespace/name`. Kinds and target names matc
 | `stackledger/npm` | Global npm package name | Exactly |
 | `stackledger/pipx` | pipx package name | Lower case, each run of `-`, `_` and `.` read as one `-` |
 
-One more key is not a discovery source: `stackledger/journeys` names the skill journeys a component follows, as a list of journey names (the `metadata.name` of a `Line` of the skills map file, compared ignoring ASCII case). `stackledger drift` never reads it. See [Projects and their journeys](skills.md#projects-and-their-journeys).
+Two more keys are not discovery sources. `stackledger/processes` names the [processes](#processes) a component follows. `stackledger/journeys` names the skill journeys a component follows, as a list of journey names (the `metadata.name` of a `Line` of the skills map file, compared ignoring ASCII case). `stackledger drift` never reads it. See [Projects and their journeys](skills.md#projects-and-their-journeys).
 
 The other direction is declared in the skills, not here: a `SKILL.md` names the components it needs in `metadata.stackledger-software`, and `stackledger validate` warns about a name the catalogue lacks when it reads the skills. See [Skills and software](skills.md#skills-and-software).
 
@@ -266,9 +267,53 @@ Every other Backstage field (`spec.type`, `spec.providesApis`…) is accepted an
 | `stackledger/channel` | `System` | Where the product ships: one to 10 distinct identifiers of lowercase letters, digits and hyphens, separated by commas (`npm, maven-central`); a repeated one counts once |
 | `stackledger/spdx` | `System` | The licence it is published under, an SPDX expression of at most 100 characters: IDs of letters, digits, `.`, `-`, `+` and `:` (so `LicenseRef-Loom` fits), joined by upper-case `AND`, `OR` or `WITH`, with balanced parentheses. The IDs are not looked up in the SPDX list |
 | `stackledger/marketplace` | `System` | The name of the Claude Code plugin marketplace it ships, in the form of a marketplace name (lowercase letters and digits with single hyphens; upper case accepted). It joins the product to the [skill set](skills.md): the product page lists the plugins and the skill pages say `Shipped by` |
+| `stackledger/processes` | `System` (and `Component`) | The processes it follows; see [Processes](#processes) |
 | `stackledger/map` | `Domain` | The family's [named map](#named-maps), ignoring case. It must exist and have `spec.lines` |
 
 A malformed value is an **error** on the annotation, and so is a `stackledger/map` that names no named map. Any other `stackledger/` key on these kinds is a warning on the key, naming the keys its kind allows. When `validate` reads a skill set (`--skills` or `spec.skills.folders`), a `stackledger/marketplace` that names no marketplace of the set is one **warning**; without a skill set it is not checked. `stackledger build` with a skill set counts that warning too.
+
+## Processes
+
+A `Process` says how the team works as structure, not as prose: its steps, where a person decides, and the software and skills each step uses. The prose stays at its source, a skill or a page, and the kind has no body field ([ADR 15](adr/0015-processes-are-structure.md)).
+
+```yaml
+apiVersion: stackledger/v1alpha1
+kind: Process
+metadata:
+  name: deliver-change
+  title: Deliver a change
+spec:
+  owner: group:team-a
+  lifecycle: active
+  summary: How a change goes from an idea to production.
+  source: https://wiki.example.com/handbook/change
+  steps:
+    - name: Build
+    - name: Review
+      gate: { role: group:team-a, decides: merge }
+    - name: Release
+      gate: { role: group:team-a, decides: production }
+```
+
+| Field | Rule |
+| --- | --- |
+| `metadata.name`, `metadata.title` | As for a component; a title is at most 60 characters |
+| `spec.owner` | Required non-empty string, not resolved to a `Group` or `User` |
+| `spec.lifecycle` | `active` or `deprecated` |
+| `spec.summary` | Required, at most 300 characters |
+| `spec.source` | Required: a skill reference (`skill:<plugin>:<name>`, `playbook:`, `agent:`) that matches an item of the skill set, or an `http://` or `https://` link with the rule of [Entity links](#entity-links). The link is shown only on the process's own page |
+| `spec.steps` | 2 to 12 steps in order, flat (no branch, loop or parallel step); step names are distinct ignoring case |
+| `steps[].name` | 1 to 40 characters |
+| `steps[].gate` | Optional `{ role, decides }`: `role` 1 to 60 characters, `decides` one of `merge`, `release`, `production` |
+| `steps[].uses` | Optional list of at most 10 distinct references: `component:<name>` or a skill, playbook or agent reference. One that matches nothing is an error and the process is not served |
+
+Any other field is an error, and the document goes through the secret scan. A process with an error is not served: no page, no follower and no coverage line.
+
+A follower declares the process with the annotation `stackledger/processes` on a `Component` or a `System`: one or more process names separated by commas, compared with each process's `metadata.name` ignoring ASCII case. An empty value, a repeated name or a name that matches no valid process is a **warning**. The annotation is read on those two kinds only.
+
+The site computes **coverage** from them and does not store it: products that follow no process, active processes nobody follows, and followers of a deprecated process. It is labelled "Declared in the catalogue", because the catalogue says what is declared, not what happens. The `staff` view holds no process.
+
+Upgrading: nothing changes for a catalogue without a `Process`. A catalogue that holds one needs this release: 0.20.0 and earlier reject the kind. `stackledger/processes` is read on a `Component` and a `System`, is a warning on a `Domain`, as any unknown `stackledger/` key is, and is not read on a `Resource`. Repeats in a step's `uses` are found on the resolved item, so with a skill set `skill:writer` and `skill:studio:writer` are the same entry.
 
 ## Entity links
 

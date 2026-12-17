@@ -21,6 +21,7 @@ import { displayOwner } from './owners.js';
 import { itemHref, type SkillsData } from './skills-data.js';
 import type { ComponentPage, LicencePage, SiteData, SoftwareRow } from './data.js';
 import type { NamedMapPage } from './named-maps.js';
+import type { ProcessesData, ProcessRef } from './processes.js';
 
 /** A link of an item page as shown: its text is its title, else its URL's host. */
 export interface ShownLink { url: string; text: string; icon?: EntityLink['icon'] }
@@ -29,6 +30,8 @@ export interface PluginItem { name: string; kind: string; href: string }
 export interface ProductPage extends ProductRef {
   name: string; slug: string; description?: string; owner: string;
   family?: ProductRef; channels: string[]; spdx?: string; links: ShownLink[];
+  /** The processes the product follows, joined by the build (src/site/processes.ts). */
+  follows?: ProcessRef[];
   parts: (ProductRef & { name: string; type: string; lifecycle: string })[];
   /** The marketplace the product ships, as written; `title` and `plugins` only when the skill set holds it. */
   marketplace?: { name: string; title?: string; plugins: { name: string; items: PluginItem[] }[] };
@@ -171,12 +174,14 @@ export function withShippedBy(skills: SkillsData | undefined, products: Products
 }
 
 /** The shown link URLs of every item page, by output file (site-security, Item links on item pages). */
-export function itemLinkUrls(site: Pick<SiteData, 'components' | 'licences'> & { products?: ProductsData }): Map<string, string[]> {
+export function itemLinkUrls(site: Pick<SiteData, 'components' | 'licences'> & { products?: ProductsData; processes?: ProcessesData }): Map<string, string[]> {
   const found = new Map<string, string[]>();
   const add = (href: string, links: readonly ShownLink[] | undefined) => { if (links?.length) found.set(`${href}index.html`, links.map(link => link.url)); };
   for (const page of site.components) add(`software/${page.slug}/`, (page as ComponentPage & { links?: ShownLink[] }).links);
   for (const page of site.licences) add(`licences/${page.slug}/`, (page as LicencePage & { links?: ShownLink[] }).links);
   for (const product of site.products?.products ?? []) add(product.href, product.links);
   for (const family of site.products?.families ?? []) add(family.href, family.links);
+  // A process's link source is allowed on its own page only (site-security, Item links on item pages).
+  for (const process of site.processes?.processes ?? []) if (process.source.url) found.set(`${process.href}index.html`, [process.source.url]);
   return found;
 }

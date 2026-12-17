@@ -78,3 +78,25 @@ test('Demo has products and a family', () => {
   expect(read(site, 'products/loomwork-skills/index.html')).toMatch(/href="[^"]*skills\/loom--build-connector\//);
   expect(read(site, 'software/loomwork-cli/index.html')).toMatch(/href="[^"]*products\/loomwork-cli\//);
 });
+
+test('Demo has processes, two followed and one product that follows none', () => {
+  const files = pages(site);
+  for (const page of ['processes/index.html', 'processes/deliver-change/index.html', 'processes/deliver-integration/index.html'])
+    expect(files).toContain(page);
+  const home = read(site, 'index.html');
+  expect(home).toContain('data-module="processes"');
+  // Two products follow a process, the third does not: coverage shows that gap, and the home module says so.
+  expect(home).toMatch(/How do we work\?[\s\S]*1 gap/);
+  const processes = read(site, 'processes/index.html');
+  expect(processes).toMatch(/Loomwork skills<\/a> <span class="muted">declares no process/);
+  expect(processes.match(/declares no process/g)).toHaveLength(1);
+  // The change process draws its path, uses demo components and skills, and its gates are listed.
+  const change = read(site, 'processes/deliver-change/index.html');
+  expect(change).toContain('process-path-title');
+  expect(change).toMatch(/href="[^"]*software\/github\//);
+  expect(change).toMatch(/href="[^"]*agents\/engineering--reviewer\//);
+  expect(processes).toContain('step 6, Release: group:loomwork decides release');
+  expect(change).toContain('group:loomwork decides release');
+  expect(read(site, 'products/loomwork-cli/index.html')).toMatch(/href="[^"]*processes\/deliver-change\//);
+  expect(read(site, 'products/loomwork-skills/index.html')).not.toContain('Follows');
+});

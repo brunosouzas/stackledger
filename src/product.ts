@@ -4,13 +4,14 @@
  * same way.
  */
 import { reference } from './identity.js';
+import { PROCESSES_KEY } from './discovery/annotations.js';
 
 export const CHANNEL_KEY = 'stackledger/channel';
 export const SPDX_KEY = 'stackledger/spdx';
 export const MARKETPLACE_KEY = 'stackledger/marketplace';
 export const MAP_KEY = 'stackledger/map';
 /** The `stackledger/` keys each kind may carry. */
-export const SYSTEM_KEYS: readonly string[] = [CHANNEL_KEY, SPDX_KEY, MARKETPLACE_KEY];
+export const SYSTEM_KEYS: readonly string[] = [CHANNEL_KEY, SPDX_KEY, MARKETPLACE_KEY, PROCESSES_KEY];
 export const DOMAIN_KEYS: readonly string[] = [MAP_KEY];
 /** Most channels one product may list. */
 export const MAX_CHANNELS = 10;

@@ -5,7 +5,8 @@
 import { test, expect } from 'vitest';
 import { buildSiteData, type FullSiteData } from '../../src/site/data.js';
 import { buildHome, COLUMN_COUNTS, MODULE_ORDER, modulesDrawn, placeModules, stateBadge, STATES, type ModuleName } from '../../src/site/home.js';
-import { check, component, licence, set } from './helpers.js';
+import { buildProcesses } from '../../src/site/processes.js';
+import { check, component, licence, process, set, system } from './helpers.js';
 import { activeParts } from './svg-helpers.js';
 
 const DATE = '2027-06-01';
@@ -88,11 +89,11 @@ test('Nothing recurring', () => {
 
 // catalogue-site "Home grid": every subset of the optional modules tiles a rectangle at every column count.
 test('No empty cell', () => {
-  const optional: ModuleName[] = ['map', 'cost', 'skills', 'products', 'links'];
+  const optional: ModuleName[] = ['map', 'cost', 'skills', 'products', 'processes', 'links'];
   for (let mask = 0; mask < 1 << optional.length; mask++) {
     const present = new Set(optional.filter((_, i) => mask & (1 << i)));
     const modules = modulesDrawn({ map: present.has('map'), cost: present.has('cost') ? { state: 'healthy', word: 'Complete', rows: [] } : undefined,
-      skills: present.has('skills') ? { skills: 0, playbooks: 0, agents: 0, rules: 0, journeys: 0, marketplaces: 0, map: false } : undefined, products: present.has('products') ? { products: 1, families: 0, items: [] } : undefined, links: present.has('links') });
+      skills: present.has('skills') ? { skills: 0, playbooks: 0, agents: 0, rules: 0, journeys: 0, marketplaces: 0, map: false } : undefined, products: present.has('products') ? { products: 1, families: 0, items: [] } : undefined, processes: present.has('processes') ? { processes: 1, gates: 0, state: 'healthy', word: 'All declared', items: [] } : undefined, links: present.has('links') });
     expect(modules.filter(module => module === 'renewals').length).toBe(present.has('cost') ? 1 : 0);
     expect(modules).toEqual(MODULE_ORDER.filter(module => modules.includes(module)));
     for (const columns of COLUMN_COUNTS) {
@@ -128,4 +129,41 @@ test('Products module counts', () => {
   expect(input(7).products).toEqual({ products: 7, families: 1, items: ['P0', 'P1', 'P2', 'P3', 'P4'].map((title, i) => ({ title, href: `products/p${i}/` })) });
   expect(input(0).products).toEqual({ products: 0, families: 1, items: [] });
   expect(input(3).placed.map(module => module.module)).toContain('products');
+});
+
+// catalogue-site "Processes module": the counts, the coverage state and the first five processes by shown name.
+const gate = { role: 'group:loomwork', decides: 'merge' };
+const note = (value: unknown, text: string) => set(value, 'metadata.annotations', { 'stackledger/processes': text });
+const processes = (...documents: unknown[]) => {
+  const catalogue = check(...documents);
+  return buildProcesses({ catalogue, owners: new Map(), components: [] })!.data;
+};
+const module = (...documents: unknown[]) => {
+  const data = processes(...documents);
+  const base = buildSiteData(check(component()), 'full', '0.1.0', DATE).data as FullSiteData;
+  return buildHome({ report: base.report, deprecated: [], map: false, software: { components: 1, licences: 0, journeys: 0 }, licences: 0, processes: data, links: [] });
+};
+test('Processes on the home', () => {
+  const modules = module(set(process('a'), 'spec.steps', [{ name: 'One', gate }, { name: 'Two', gate }]), set(process('b'), 'spec.steps', [{ name: 'One', gate }, { name: 'Two' }]),
+    note(system('s1'), 'a, b'));
+  expect(modules.processes).toMatchObject({ processes: 2, gates: 3, word: 'All declared', state: 'healthy' });
+  expect(modules.processes!.items.map(item => item.title)).toEqual(['a', 'b']);
+  expect(modules.placed.map(placed => placed.module)).toContain('processes');
+});
+test('Gaps on the home', () => {
+  // One product follows no process; the active process has its follower.
+  expect(module(note(system('s1'), 'a'), system('s2'), process('a')).processes).toMatchObject({ word: '1 gap', state: 'transitional' });
+  // A process nobody follows is a gap too.
+  expect(module(process('a'), system('s1')).processes).toMatchObject({ word: '2 gaps', state: 'transitional' });
+});
+test('Seven processes', () => {
+  const modules = module(...Array.from({ length: 7 }, (_, i) => set(process(`p${i}`), 'metadata.title', `Process ${'gfedcba'[i]}`)));
+  expect(modules.processes!.processes).toBe(7);
+  expect(modules.processes!.items.map(item => item.title)).toEqual(['Process a', 'Process b', 'Process c', 'Process d', 'Process e']);
+});
+test('Sign never alone: the processes module words', () => {
+  // A word follows the badge in every case: All declared, 1 gap or <n> gaps.
+  expect(module(process('a')).processes!.word).toBe('1 gap');
+  expect(module(process('a'), system('s')).processes!.word).toBe('2 gaps');
+  expect(module(note(system('s'), 'a'), process('a')).processes!.word).toBe('All declared');
 });

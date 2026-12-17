@@ -3,7 +3,7 @@
  * npm run build. Fictitious Northwind catalogues, each built once into a temporary folder.
  */
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { component, licence, line, set, settings } from '../unit/helpers.js';
+import { component, licence, line, process, set, settings, system } from '../unit/helpers.js';
 import { yaml } from './mcp-helpers.js';
 import { buildSites, cleanup, pages, read, type Built } from './site-helpers.js';
 import { stateBadge } from '../../src/site/home.js';
@@ -16,9 +16,9 @@ const lic = (name: string, fields: Record<string, unknown> = {}) => {
 const stops = (name: string, names: string[]) => set(line(name), 'spec.stops', names.map(item => `component:${item}`));
 const uses = (name: string, refs: string[]) => set(component(name), 'spec.dependsOn', refs);
 
-let attention: Built, six: Built, bare: Built, city: Built, broken: Built, cancelled: Built;
+let attention: Built, six: Built, bare: Built, city: Built, broken: Built, cancelled: Built, working: Built, empty: Built;
 beforeAll(async () => {
-  [attention, six, bare, city, broken, cancelled] = await Promise.all([
+  [attention, six, bare, city, broken, cancelled, working, empty] = await Promise.all([
     buildSites({ 'catalogue.yaml': yaml(
       lic('a', { renewsOn: '2027-05-01' }), lic('b', { cost: 'unknown', renewsOn: '2028-01-01' }), lic('c', { renewsOn: '2027-06-20' }),
       set(component('old'), 'spec.lifecycle', 'deprecated'), uses('editor', ['component:old', 'resource:a', 'resource:b', 'resource:c']), component('forge'),
@@ -28,6 +28,11 @@ beforeAll(async () => {
     buildSites({ 'catalogue.yaml': yaml(component('editor'), component('forge'), stops('ship', ['editor', 'forge']), settings('settings', { map: { backdrop: 'london' } })) }),
     buildSites({ 'catalogue.yaml': yaml(component('editor'), settings('settings', { site: { title: 'Northwind', colors: { accent: 'red' } } })) }),
     buildSites({ 'catalogue.yaml': yaml(lic('a', { status: 'cancelled' }), component('editor')) }),
+    // Processes: one followed by a product, one that nobody follows, and a product with none (two gaps).
+    buildSites({ 'catalogue.yaml': yaml(lic('a'), component('editor'), stops('ship', ['editor', 'editor2']), component('editor2'), set(set(system('loomwork-cli'), 'metadata.title', 'Loomwork CLI'), 'metadata.annotations', { 'stackledger/processes': 'deliver-change' }),
+      system('loomwork-skills'), set(set(process('deliver-change'), 'metadata.title', 'Deliver a change'), 'spec.steps', [{ name: 'Write' }, { name: 'Review', gate: { role: 'group:loomwork', decides: 'merge' } }]), process('audit'),
+      settings('settings', { site: { home: { text: 'Northwind tools' } } })) }),
+    buildSites({ 'catalogue.yaml': yaml(settings('settings')) }),
   ]);
 }, 180_000);
 afterAll(cleanup, 60_000);
@@ -145,5 +150,71 @@ test('State badge is inert', () => {
       expect(badge).not.toMatch(/\s(?:on[a-z]+|style)=/i);
       expect(badge).not.toMatch(/href|url\(/i);
     }
+  }
+});
+
+// catalogue-site "Home page content": the counts, the text, the modules in order, the Part.
+test('Home counts and links', () => {
+  const html = home(working);
+  expect(modules(html)).toEqual(['attention', 'map', 'cost', 'renewals', 'software', 'products', 'processes']);
+  expect(module(html, 'software')).toContain('2 components, 1 licence and 1 journey.');
+  for (const path of ['map/', 'reports/', 'products/', 'processes/']) expect(html, path).toContain(`href="${path}"`);
+  expect(html).toContain('Northwind tools');
+});
+test('Home text', () => {
+  expect(/<div class="home-head">[\s\S]*?<\/div>\s*<\/div>/.exec(home(working))![0]).toContain('<p class="lead">Northwind tools</p>');
+  expect(home(attention)).toContain('<p class="lead">Your software and skills, mapped.</p>');
+});
+test('Home without skills', () => {
+  expect(modules(home(working))).not.toContain('skills');
+  expect(home(working)).not.toMatch(/href="skills\//);
+});
+test('Empty catalogue', () => {
+  const html = home(empty);
+  expect(modules(html)).toEqual(['attention', 'software']);
+  expect(module(html, 'software')).toContain('0 components, 0 licences and 0 journeys.');
+  expect(state(module(html, 'attention')!)![2]).toBe('Nothing needs attention');
+});
+test('Part at the head', () => {
+  const html = home(working);
+  const head = /<div class="home-head">[\s\S]*?<h1>/.exec(html)![0];
+  expect(head).toContain('src="part-light.svg"');
+  expect(head).toContain('src="part-dark.svg"');
+  expect(head.match(/width="48"/g)).toHaveLength(2);
+  for (const file of pages(working.site).filter(name => name !== 'index.html')) expect(read(working.site, file), file).not.toContain('part-light.svg');
+});
+
+// catalogue-site "Processes module" and "Workbench module": Sign never alone, Module without a state.
+test('Processes on the home', () => {
+  const block = module(home(working), 'processes')!;
+  expect(block).toContain('<h2>How do we work?</h2>');
+  expect(block).toContain('2 processes and 1 gate.');
+  expect(block).toContain('<a href="processes/deliver-change/">Deliver a change</a>');
+  expect(block).toContain('<a href="processes/audit/">audit</a>');
+});
+test('Gaps on the home', () => {
+  // loomwork-skills follows nothing and audit has no follower.
+  expect(state(module(home(working), 'processes')!)!.slice(1)).toEqual([stateBadge('transitional'), '2 gaps']);
+});
+test('Sign never alone', () => {
+  const block = module(home(working), 'processes')!;
+  expect(block).toMatch(/^<article class="module [^"]*" data-module="processes"[^>]*>\s*<h2>How do we work\?<\/h2>\s*<p class="module-state"><svg [^>]*aria-hidden="true"/);
+  for (const built of [attention, working]) expect(state(module(home(built), 'attention')!)![2]).toBeTruthy();
+});
+test('Module without a state', () => {
+  for (const name of ['software', 'products']) {
+    const block = module(home(working), name)!;
+    expect(block, name).not.toContain('module-state');
+    expect(block, name).not.toContain('state-badge');
+  }
+});
+test('Processes module link', () => {
+  expect(lastLink(module(home(working), 'processes')!)).toBe('processes/');
+});
+test('State badge is inert (processes home)', () => {
+  for (const [badge] of home(working).matchAll(/<svg [^>]*class="state-badge"[\s\S]*?<\/svg>/g)) {
+    expect(badge).not.toMatch(/<(?:script|foreignObject|style)\b/i);
+    expect(badge).not.toMatch(/\s(?:on[a-z]+|style)=/i);
+    expect(badge).not.toMatch(/href|url\(/i);
   }
 });

@@ -31,6 +31,7 @@ const market = page.marketplace as { name: string; title?: string; plugins?: { n
           {page.family && <><dt>Family</dt><dd><a href={href(root, page.family.href)}>{page.family.title}</a></dd></>}
           {page.channels.length > 0 && <><dt>Channels</dt><dd>{page.channels.join(', ')}</dd></>}
           {page.spdx && <><dt>Published under</dt><dd>{page.spdx}</dd></>}
+          {page.follows && <><dt>Follows</dt><dd data-follows>{page.follows.map((process: { title: string; href: string }, index: number) => <>{index > 0 && ', '}<a href={href(root, process.href)}>{process.title}</a></>)}</dd></>}
           {market && <><dt>Marketplace</dt><dd>{market.title ?? market.name}</dd></>}
         </dl>
       </section>

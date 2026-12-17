@@ -16,8 +16,22 @@ export const ANNOTATION_KEYS: readonly string[] = SOURCES.map(source => `${ANNOT
 /** The annotation that names the skill journeys a component follows (project-journeys spec). Not a discovery
  * source: `stackledger drift` never reads it, and its names are compared ignoring ASCII case. */
 export const JOURNEYS_KEY = `${ANNOTATION_PREFIX}journeys`;
+/** The annotation that names the processes a component or a system follows (processes spec). Not a discovery
+ * source either; its names are compared ignoring ASCII case. */
+export const PROCESSES_KEY = `${ANNOTATION_PREFIX}processes`;
 /** Every `stackledger/` annotation key a component may carry. */
-export const ALLOWED_KEYS: readonly string[] = [...ANNOTATION_KEYS, JOURNEYS_KEY];
+export const ALLOWED_KEYS: readonly string[] = [...ANNOTATION_KEYS, JOURNEYS_KEY, PROCESSES_KEY];
+
+/** The process names an item declares: its `stackledger/processes` list, each name once (ASCII case ignored, first spelling kept). */
+export function declaredProcesses(annotations: Record<string, string> | undefined): { names: string[]; empty: boolean; repeated: boolean } {
+  const { ids, empty } = identifiers(annotations?.[PROCESSES_KEY] ?? '');
+  const seen = new Set<string>(), names: string[] = [];
+  for (const id of ids) {
+    const key = id.replace(/[A-Z]/g, letter => letter.toLowerCase());
+    if (!seen.has(key)) { seen.add(key); names.push(id); }
+  }
+  return { names, empty, repeated: names.length < ids.length };
+}
 
 /** The journey names a component declares: its `stackledger/journeys` list, each name once (ASCII case ignored, first spelling kept). */
 export function declaredJourneys(annotations: Record<string, string> | undefined): { names: string[]; empty: boolean; repeated: boolean } {

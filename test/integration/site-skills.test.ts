@@ -7,7 +7,7 @@ import { execFile } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { component, licence, line, set, settings, system } from '../unit/helpers.js';
+import { component, licence, line, process as processDocument, set, settings, system } from '../unit/helpers.js';
 import { yaml } from './mcp-helpers.js';
 import { cli, root } from './helpers.js';
 import { agent, playbook, skill } from '../skills-helpers.js';
@@ -302,4 +302,21 @@ test.concurrent('Product that ships a skill', async () => {
   }
   // Loose skill
   expect(main(html(target, 'skills/writer'))).not.toContain('Shipped by');
+});
+
+// skills-site "Steps that use a skill".
+test.concurrent('Agent at a gate', async () => {
+  const review = set(set(set(processDocument('deliver-change'), 'metadata.title', 'Deliver a change'), 'spec.steps', [
+    { name: 'Write' }, { name: 'Review', gate: { role: 'group:loomwork', decides: 'merge' }, uses: ['agent:reviewer'] }]), 'spec.source', 'https://wiki.example.com/handbook/change');
+  const used = writeFolder(join(base, 'used-catalogue'), { 'catalog-info.yaml': yaml(component('editor'), review) });
+  const set_ = writeFolder(join(base, 'used-kit'), { 'writer/SKILL.md': skill('writer'), 'agents/reviewer.md': agent('reviewer') });
+  const target = join(base, 'used-out');
+  const result = await run([used, '--out', target, '--date', DATE, '--skills', set_]);
+  expect(result.status, result.stderr).toBe(0);
+  // The agent's page shows where it is used, linking the process; the skill no step uses shows none.
+  const found = /<section aria-labelledby="used-in" data-used-in>[\s\S]*?<\/section>/.exec(main(html(target, 'agents/reviewer')))![0];
+  expect(found).toContain('<h2 id="used-in">Used in</h2>');
+  expect(found).toContain('<li>Review of <a href="../../processes/deliver-change/">Deliver a change</a></li>');
+  // Unused skill
+  expect(main(html(target, 'skills/writer'))).not.toContain('Used in');
 });

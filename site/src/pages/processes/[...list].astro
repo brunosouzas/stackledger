@@ -1,0 +1,76 @@
+---
+// Processes page (catalogue-site, Processes page, Process coverage): a grid of Workbench modules, laid out as the
+// Products page is: the processes, the gates and the coverage. A module with nothing to show is not drawn,
+// except the coverage, always drawn. None holds a state badge here. The coverage is what the catalogue declares:
+// its heading says so and it never says compliant. Only built with a valid process.
+import Base from '../../layouts/Base.astro';
+import { href, rootFor, site } from '../../lib/site';
+
+export function getStaticPaths() {
+  return site.processes ? [{ params: { list: undefined }, props: {} }] : [];
+}
+
+const root = rootFor(Astro.url.pathname);
+const data = site.processes;
+const plural = (count: number, word: string) => `${count} ${count === 1 ? word : word.endsWith('s') ? `${word}es` : `${word}s`}`;
+const placed = Object.fromEntries(data.placed.map((module: { module: string; classes: string; boxes: Record<string, { row: number; column: number; width: number; height: number }> }) => [module.module, {
+  classes: module.classes,
+  place: Object.entries(module.boxes).map(([columns, box]) => `${columns}:${box.row},${box.column},${box.width},${box.height}`).join(' '),
+}]));
+const cls = (name: string) => `module ${placed[name].classes}`;
+type Ref = { title: string; href: string };
+type Entry = { kind: 'product'; item: Ref } | { kind: 'process'; process: Ref } | { kind: 'follower'; item: Ref; process: Ref };
+---
+
+<Base title="Processes" current="processes">
+  <section class="container section">
+    <h1>Processes</h1>
+    <p class="lead">{plural(data.processes.length, 'process')} and {plural(data.gates.length, 'gate')}.</p>
+    <div class="home-grid">
+      <article class={cls('processes')} data-module="processes" data-place={placed.processes.place}>
+        <h2>Processes</h2>
+        <ul class="module-items">
+          {data.list.map((process: { title: string; href: string; lifecycle: string; steps: number; followers: number }) => (
+            <li>
+              <a href={href(root, process.href)}>{process.title}</a>{' '}
+              <span class="muted">{process.lifecycle}, {plural(process.steps, 'step')}, {plural(process.followers, 'follower')}</span>
+            </li>
+          ))}
+        </ul>
+      </article>
+      {
+        placed.gates && (
+          <article class={cls('gates')} data-module="gates" data-place={placed.gates.place}>
+            <h2>Gates</h2>
+            <ul class="module-items">
+              {data.gates.map((gate: { process: Ref; step: number; stepName: string; role: string; decides: string }) => (
+                <li>
+                  <a href={href(root, gate.process.href)}>{gate.process.title}</a>{' '}
+                  <span class="muted">step {gate.step}, {gate.stepName}: {gate.role} decides {gate.decides}</span>
+                </li>
+              ))}
+            </ul>
+          </article>
+        )
+      }
+      <article class={cls('coverage')} data-module="coverage" data-place={placed.coverage.place}>
+        <h2>Declared in the catalogue</h2>
+        {
+          data.coverage.length === 0 ? (
+            <p>Every product declares a process</p>
+          ) : (
+            <ul class="module-items" data-coverage>
+              {(data.coverage as Entry[]).map((entry) => (
+                <li>
+                  {entry.kind === 'product' && <><a href={href(root, entry.item.href)}>{entry.item.title}</a>{' '}<span class="muted">declares no process</span></>}
+                  {entry.kind === 'process' && <><a href={href(root, entry.process.href)}>{entry.process.title}</a>{' '}<span class="muted">has no follower</span></>}
+                  {entry.kind === 'follower' && <><a href={href(root, entry.item.href)}>{entry.item.title}</a>{' '}<span class="muted">follows the deprecated</span>{' '}<a href={href(root, entry.process.href)}>{entry.process.title}</a></>}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+      </article>
+    </div>
+  </section>
+</Base>

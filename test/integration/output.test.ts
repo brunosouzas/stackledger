@@ -29,6 +29,11 @@ test('System counted as a document', () => {
  const result = run(['validate', folder({ 'a.yaml': component(), 'b.yaml': stringify(value) })]);
  expect(result.stdout).toContain('files: 2, documents: 2, ignored: 0, errors: 0, warnings: 0');
 });
+test('Process counted as a document', () => {
+ const value = { apiVersion: 'stackledger/v1alpha1', kind: 'Process', metadata: { name: 'deliver-change' }, spec: { owner: 'group:loomwork', lifecycle: 'active', summary: 'How a change reaches users.', source: 'https://wiki.example.com/handbook/change', steps: [{ name: 'Write' }, { name: 'Review' }] } };
+ const result = run(['validate', folder({ 'a.yaml': component(), 'b.yaml': stringify(value) })]);
+ expect(result.stdout).toContain('files: 2, documents: 2, ignored: 0, errors: 0, warnings: 0');
+});
 test('Error line', () => { const result = run(['validate', folder({ 'apps/slack.yaml': component().replace('  owner: user:alex\n', '') })]); expect(result.stdout).toMatch(/^apps\/slack.yaml:1:1 error spec.owner /); });
 test('Clean catalogue', () => { const result = run(['validate', demo]); expect(result.stdout.split('\n')).toHaveLength(2); expect(result.stdout).toMatch(/^files: 1, documents: 5, ignored: 0, errors: 0, warnings: 0\n$/); });
 test('Annotation key with a slash', () => { const result = run(['validate', folder({ 'a.yaml': component().replace('  name: a', '  name: a\n  annotations:\n    deploy/Token: abc') })]); expect(result.stdout).toMatch(/^a.yaml:6:5 error metadata.annotations\["deploy\/Token"\] /); expect(result.stdout).not.toContain('abc'); });

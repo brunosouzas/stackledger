@@ -1,0 +1,133 @@
+---
+// Process page (catalogue-site, Process page content, The path): the process's name, summary, owner, lifecycle and
+// source, "The path" (the steps in order as a list and drawn by signwright's flow format, wide from 1024 px and
+// standing below, each in both themes), the gates, the software used with its removal impact, the skills used and
+// the followers. A module with nothing to show is not drawn. The drawing is signwright's own SVG, inserted as it
+// returns it (design 3); the list below it holds every step's text, so the page needs no drawing to be read.
+import Base from '../../layouts/Base.astro';
+import NewTabLink from '../../components/NewTabLink.astro';
+import Themed from '../../components/Themed.astro';
+import { href, rootFor, site } from '../../lib/site';
+
+export function getStaticPaths() {
+  return (site.processes?.processes ?? []).map((page: { slug: string }) => ({ params: { name: page.slug }, props: { page } }));
+}
+
+const { page } = Astro.props;
+const root = rootFor(Astro.url.pathname);
+const badges = site.workbench.badges as Record<string, string>;
+const active = page.lifecycle === 'active';
+type Use = { title: string; kind: string; href?: string };
+const kinds: Record<string, string> = { skill: 'skill', playbook: 'playbook', agent: 'agent' };
+---
+
+<Base title={page.title} current="processes" exact={false}>
+  <article class="container section">
+    <p class="kicker">Process</p>
+    <h1>{page.title}</h1>
+    <p class="lead">{page.summary}</p>
+    <p class="module-state" data-lifecycle><Fragment set:html={badges[active ? 'healthy' : 'transitional']} /><span>{active ? 'Active' : 'Deprecated'}</span></p>
+    <div class="item-grid">
+      <section class="card" aria-labelledby="details">
+        <h2 id="details" class="card-title">Details</h2>
+        <dl class="fields">
+          <dt>Name</dt>
+          <dd><code>{page.name}</code></dd>
+          <dt>Owner</dt>
+          <dd>{page.owner}</dd>
+          <dt>Source</dt>
+          <dd data-source>
+            {
+              page.source.url ? (
+                <NewTabLink href={page.source.url}>{page.source.text}</NewTabLink>
+              ) : page.source.href ? (
+                <a href={href(root, page.source.href)}>{page.source.text}</a>
+              ) : (
+                <span>{page.source.text}</span>
+              )
+            }
+          </dd>
+        </dl>
+      </section>
+      {
+        page.gates.length > 0 && (
+          <section class="card" aria-labelledby="gates" data-module="gates">
+            <h2 id="gates" class="card-title">Gates</h2>
+            <ul class="plain-list">
+              {page.gates.map((gate: { step: number; stepName: string; role: string; decides: string }) => (
+                <li>Step {gate.step}, {gate.stepName}: {gate.role} decides {gate.decides}</li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+      {
+        page.software.length > 0 && (
+          <section class="card" aria-labelledby="software" data-module="software">
+            <h2 id="software" class="card-title">Software used</h2>
+            <ul class="plain-list">
+              {page.software.map((item: { title: string; href?: string; impact: number; truncated: boolean }) => (
+                <li>
+                  {item.href ? <a href={href(root, item.href)}>{item.title}</a> : <span>{item.title}</span>}
+                  {item.href && <span class="muted"> ({item.truncated ? `${item.impact}+ depend on it` : item.impact === 1 ? '1 depends on it' : `${item.impact} depend on it`})</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+      {
+        page.skills.length > 0 && (
+          <section class="card" aria-labelledby="skills" data-module="skills">
+            <h2 id="skills" class="card-title">Skills used</h2>
+            <ul class="plain-list">
+              {page.skills.map((item: Use) => (
+                <li>
+                  {item.href ? <a href={href(root, item.href)}>{item.title}</a> : <span>{item.title}</span>}
+                  <span class="muted"> ({kinds[item.kind]})</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+      {
+        page.followers.length > 0 && (
+          <section class="card" aria-labelledby="followers" data-module="followers">
+            <h2 id="followers" class="card-title">Followed by</h2>
+            <ul class="plain-list">
+              {page.followers.map((item: { title: string; href: string }) => (
+                <li><a href={href(root, item.href)}>{item.title}</a></li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </div>
+
+    <section aria-labelledby="path" data-path>
+      <h2 id="path">The path</h2>
+      {
+        page.path && (
+          <>
+            <div class="path-wide" data-path-wide><Themed light={page.path.wide.light} dark={page.path.wide.dark} class="diagram" /></div>
+            <div class="path-standing" data-path-standing><Themed light={page.path.standing.light} dark={page.path.standing.dark} class="diagram" /></div>
+          </>
+        )
+      }
+      <ol data-steps>
+        {
+          page.steps.map((step: { name: string; gate?: { role: string; decides: string }; uses: Use[] }) => (
+            <li>
+              <strong>{step.name}</strong>
+              {step.gate && <span class="muted"> · {step.gate.role} decides {step.gate.decides}</span>}
+              {step.uses.length > 0 && (
+                <span class="muted"> · uses {step.uses.map((use, index) => <>{index > 0 && ', '}{use.href ? <a href={href(root, use.href)}>{use.title}</a> : <span>{use.title}</span>}</>)}</span>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+  </article>
+</Base>

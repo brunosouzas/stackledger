@@ -1027,6 +1027,23 @@ tbody tr:last-child td {
   height: 1.25rem;
 }
 
+/* The path of a process (catalogue-site, The path): the wide drawing from 1024px, the standing one below. The
+   wrappers carry the choice, so a theme's display rule on the drawings never overrides it. The wide drawing keeps
+   its size (it scrolls rather than shrinks under its text size); the standing one is 343 wide. */
+.path-wide {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .path-wide {
+    display: block;
+  }
+
+  .path-standing {
+    display: none;
+  }
+}
+
 /* Last: a hidden element stays hidden whatever its display above (the search and filters hide rows and blocks). */
 [hidden] {
   display: none !important;

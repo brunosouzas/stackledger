@@ -23,11 +23,11 @@ interface Props {
 }
 const { title, current, exact = true, root = rootFor(Astro.url.pathname) } = Astro.props;
 // The home page is the Overview tab: no sub-navigation, and its title is the site title alone
-// (catalogue-site, Home page chrome). Products has no sub-navigation.
+// (catalogue-site, Home page chrome). Products and Processes have no sub-navigation.
 const home = current === 'home';
 // The not-found page belongs to no division: no tab is marked and there is no sub-navigation.
 const notFound = current === 'not-found';
-const division = home ? 'overview' : notFound ? undefined : ['skills', 'skill-map', 'rules'].includes(current) ? 'skills' : current === 'products' ? 'products' : 'software';
+const division = home ? 'overview' : notFound ? undefined : ['skills', 'skill-map', 'rules'].includes(current) ? 'skills' : current === 'products' ? 'products' : current === 'processes' ? 'processes' : 'software';
 ---
 
 <!doctype html>
@@ -50,7 +50,7 @@ const division = home ? 'overview' : notFound ? undefined : ['skills', 'skill-ma
   <body data-root={root}>
     <a class="skip-link" href="#main">Skip to content</a>
     <Header root={root} current={division} />
-    {!home && !notFound && division !== 'products' && <SubNav root={root} current={current} exact={exact} />}
+    {!home && !notFound && division !== 'products' && division !== 'processes' && <SubNav root={root} current={current} exact={exact} />}
     <main id="main">
       <slot />
     </main>

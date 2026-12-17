@@ -6,25 +6,26 @@ import { z } from 'zod';
 import { reference, type Reference } from './identity.js';
 export { reference, type Reference } from './identity.js';
 import { isMap, isScalar, type Node } from 'yaml';
-import { name, schemas, type Entity, type Component, type Licence, type System, type Domain, type Line, type MapLayout, type Settings } from './schema.js';
+import { name, schemas, type Entity, type Component, type Licence, type System, type Domain, type Process, type Line, type MapLayout, type Settings } from './schema.js';
 import { CHANNEL_KEY, DOMAIN_KEYS, MAP_KEY, MARKETPLACE_KEY, SPDX_KEY, SYSTEM_KEYS, isSpdxExpression, lowerAscii, marketplaceName, parseChannels, targetName } from './product.js';
 import { readLinks } from './links.js';
 import { scanSecrets } from './secrets.js';
+import { withoutControls } from './control.js';
 import type { SetItem } from './skills/lines.js';
 import { lookupIn, lookupMessage, parseSkillRef } from './skills/refs.js';
-import { ALLOWED_KEYS, ANNOTATION_PREFIX, JOURNEYS_KEY, annotationSource, declaredJourneys, identifiers, normaliseId } from './discovery/annotations.js';
+import { ALLOWED_KEYS, ANNOTATION_PREFIX, JOURNEYS_KEY, PROCESSES_KEY, annotationSource, declaredJourneys, declaredProcesses, identifiers, normaliseId } from './discovery/annotations.js';
 import { compareText, loadFolder, problem, resolveNode, sourceNode, type Source, type Problem, type FieldPath, type Loaded } from './source.js';
 export interface Summary { files: number; documents: number; ignored: number; errors: number; warnings: number }
 export interface Result { problems: Problem[]; summary: Summary }
 /** A non-licence resource is served by identity only: none of its other fields was checked or scanned. */
 export interface OtherResource { ref: string; type?: string }
 /** Documents that passed every document check, secret scan included, without later duplicates, in document order. */
-export interface Served { components: Component[]; licences: Licence[]; resources: OtherResource[]; systems: System[]; domains: Domain[]; lines: Line[]; layouts: MapLayout[]; settings: Settings[] }
+export interface Served { components: Component[]; licences: Licence[]; resources: OtherResource[]; systems: System[]; domains: Domain[]; processes: Process[]; lines: Line[]; layouts: MapLayout[]; settings: Settings[] }
 /** `entities` predates the secret scan and duplicate removal; consumers read `served`. */
 export interface Catalogue extends Result { entities: Entity[]; served: Served; settingsBroken: boolean }
 interface Identified { source: Source; kind: keyof typeof schemas; name: string; passed?: Entity; other?: OtherResource }
 const ignoredKinds = new Set(['API', 'Group', 'User', 'Location', 'Template']);
-const pairs: Record<string, string> = { Component: 'backstage.io/v1alpha1', Resource: 'backstage.io/v1alpha1', System: 'backstage.io/v1alpha1', Domain: 'backstage.io/v1alpha1', Line: 'stackledger/v1alpha1', MapLayout: 'stackledger/v1alpha1', Settings: 'stackledger/v1alpha1' };
+const pairs: Record<string, string> = { Component: 'backstage.io/v1alpha1', Resource: 'backstage.io/v1alpha1', System: 'backstage.io/v1alpha1', Domain: 'backstage.io/v1alpha1', Line: 'stackledger/v1alpha1', MapLayout: 'stackledger/v1alpha1', Settings: 'stackledger/v1alpha1', Process: 'stackledger/v1alpha1' };
 const typePattern = /^[A-Za-z0-9._-]{1,63}$/;
 function object(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -103,7 +104,7 @@ export function validateLoaded(loaded: Loaded, skillItems?: readonly SetItem[]):
     if (ignoredKinds.has(kind)) { ignored++; return; }
     if (!Object.hasOwn(pairs, kind) || value.apiVersion !== pairs[kind]) {
       problems.push(problem(source, [Object.hasOwn(pairs, kind) ? 'apiVersion' : 'kind'],
-        Object.hasOwn(pairs, kind) ? `Supported pair: ${pairs[kind]} ${kind}` : 'Supported kinds: Component, Resource, System, Domain, Line, MapLayout, Settings')); return;
+        Object.hasOwn(pairs, kind) ? `Supported pair: ${pairs[kind]} ${kind}` : 'Supported kinds: Component, Resource, System, Domain, Line, MapLayout, Settings, Process')); return;
     }
     const entityName = object(value.metadata).name;
     const parsedName = name.safeParse(entityName);
@@ -165,11 +166,14 @@ export function validateLoaded(loaded: Loaded, skillItems?: readonly SetItem[]):
       if (entity.kind === 'Settings') settingsBroken = true;
     } else { first.set(key, entity); unique.push(entity); }
   }
-  crossCheck(unique, first, problems, skillItems);
+  const failedProcesses = crossCheck(unique, first, problems, skillItems);
+  // A process with a hole in its steps would mislead, so one with a cross-document error is not served (design 8).
+  for (const entity of failedProcesses) delete entity.passed;
+  processAnnotations(unique, problems);
   discoveryAnnotations(unique, problems);
   if (unique.filter(e => e.kind === 'Settings').length > 1) settingsBroken = true;
   sortProblems(problems);
-  const served: Served = { components: [], licences: [], resources: [], systems: [], domains: [], lines: [], layouts: [], settings: [] };
+  const served: Served = { components: [], licences: [], resources: [], systems: [], domains: [], processes: [], lines: [], layouts: [], settings: [] };
   for (const entity of unique) {
     if (entity.other) served.resources.push(entity.other);
     else if (entity.passed) {
@@ -177,6 +181,7 @@ export function validateLoaded(loaded: Loaded, skillItems?: readonly SetItem[]):
       else if (entity.kind === 'Resource') served.licences.push(entity.passed as Licence);
       else if (entity.kind === 'System') served.systems.push(entity.passed as System);
       else if (entity.kind === 'Domain') served.domains.push(entity.passed as Domain);
+      else if (entity.kind === 'Process') served.processes.push(entity.passed as Process);
       else if (entity.kind === 'Line') served.lines.push(entity.passed as Line);
       else if (entity.kind === 'MapLayout') served.layouts.push(entity.passed as MapLayout);
       else served.settings.push(entity.passed as Settings);
@@ -189,9 +194,11 @@ export function validateLoaded(loaded: Loaded, skillItems?: readonly SetItem[]):
 }
 /** What the named-map checks need of a skill set: undefined when none is read (skill references are only warned about). */
 type SkillItems = readonly SetItem[] | undefined;
-function crossCheck(unique: Identified[], first: Map<string, Identified>, problems: Problem[], skillItems: SkillItems): void {
+function crossCheck(unique: Identified[], first: Map<string, Identified>, problems: Problem[], skillItems: SkillItems): Set<Identified> {
+  const failedProcesses = new Set<Identified>();
   function add(entity: Identified, path: FieldPath, message: string, severity: Problem['severity'] = 'error', key = false) {
     problems.push(problem(entity.source, path, message, severity, key));
+    if (severity === 'error' && entity.kind === 'Process') failedProcesses.add(entity);
   }
   const lookup = skillItems ? lookupIn(skillItems) : undefined;
   /** A skill reference of a stop or station: its key `kind:name` as resolved, or undefined with a problem at it. */
@@ -375,6 +382,50 @@ function crossCheck(unique: Identified[], first: Map<string, Identified>, proble
     const zone = object(metadata(component).labels)['stackledger/zone'];
     if (typeof zone === 'string' && !zones.has(zone.toLowerCase())) add(component, ['metadata', 'labels', 'stackledger/zone'], 'Zone is not declared in the layout');
   }
+  // Processes (catalogue: Process source, What a step uses): the references of a source and of each step.
+  for (const process of unique.filter(e => e.kind === 'Process')) {
+    const source = spec(process).source;
+    if (typeof source === 'string' && parseSkillRef(source)) skillTarget(process, source, ['spec', 'source'], false);
+    const steps = spec(process).steps;
+    if (Array.isArray(steps)) steps.forEach((step, at) => {
+      const uses = object(step).uses;
+      if (!Array.isArray(uses)) return;
+      const seen = new Set<string>();
+      uses.forEach((value, index) => {
+        if (typeof value !== 'string') return;
+        const path: FieldPath = ['spec', 'steps', at, 'uses', index];
+        let key: string | undefined;
+        if (parseSkillRef(value)) key = skillTarget(process, value, path, false);
+        else {
+          const ref = reference(value);
+          if (!ref || ref.kind !== 'component' || ref.namespace !== 'default') { add(process, path, 'A step uses components and skill items: write component:<name>, skill:<name>, playbook:<name> or agent:<name>'); return; }
+          if (!first.has(ref.key)) { add(process, path, 'Reference target does not exist'); return; }
+          key = ref.key;
+        }
+        if (key === undefined) return;
+        if (seen.has(key)) add(process, path, 'Item is already used by this step');
+        seen.add(key);
+      });
+    });
+  }
+  return failedProcesses;
+}
+/** `stackledger/processes` of served components and systems (catalogue: Processes annotation): warnings only.
+ * A name matches a valid process, ignoring ASCII case; a Resource's annotation is not read. */
+function processAnnotations(unique: Identified[], problems: Problem[]): void {
+  const valid = new Set(unique.filter(e => e.kind === 'Process' && e.passed).map(e => lowerAscii(e.name)));
+  for (const entity of unique) {
+    if ((entity.kind !== 'Component' && entity.kind !== 'System') || !entity.passed) continue;
+    const annotations = (entity.passed as Component | System).metadata.annotations;
+    if (annotations?.[PROCESSES_KEY] === undefined) continue;
+    const path: FieldPath = ['metadata', 'annotations', PROCESSES_KEY];
+    const declared = declaredProcesses(annotations);
+    if (declared.empty) problems.push(problem(entity.source, path, 'Empty process name in the list', 'warning'));
+    if (declared.repeated) problems.push(problem(entity.source, path, 'A process name is written twice in the list', 'warning'));
+    for (const name of declared.names) {
+      if (!valid.has(lowerAscii(name))) problems.push(problem(entity.source, path, `Process ${JSON.stringify(withoutControls(name))} does not exist or is not valid; this item follows no process by it`, 'warning'));
+    }
+  }
 }
 /** Discovery annotations of served components (design D8): all warnings, never errors.
  * Only components that passed every document check, secret scan included, are read, in document order,
@@ -388,6 +439,7 @@ function discoveryAnnotations(unique: Identified[], problems: Problem[]): void {
     for (const [key, value] of Object.entries(annotations)) {
       if (!key.startsWith(ANNOTATION_PREFIX)) continue;
       const path: FieldPath = ['metadata', 'annotations', key];
+      if (key === PROCESSES_KEY) continue;
       if (key === JOURNEYS_KEY) {
         const journeys = declaredJourneys(annotations);
         if (journeys.empty) problems.push(problem(entity.source, path, 'Empty journey name in the list', 'warning'));
