@@ -4,6 +4,8 @@ import { parseSource } from '../../src/source.js';
 import { validateSources } from '../../src/validate.js';
 export function component(name = 'a') { return { apiVersion: 'backstage.io/v1alpha1', kind: 'Component', metadata: { name }, spec: { type: 'tool', lifecycle: 'active', owner: 'user:alex' } }; }
 export function licence(name = 'licence-chat') { return { apiVersion: 'backstage.io/v1alpha1', kind: 'Resource', metadata: { name }, spec: { type: 'licence', owner: 'user:alex', licence: { vendor: 'Northwind Studio', status: 'active', cycle: 'monthly', cost: 10, currency: 'GBP', renewsOn: '2027-02-28' } } }; }
+export function system(name = 'loomwork-cli') { return { apiVersion: 'backstage.io/v1alpha1', kind: 'System', metadata: { name }, spec: { owner: 'group:loomwork' } }; }
+export function domain(name = 'loomwork') { return { apiVersion: 'backstage.io/v1alpha1', kind: 'Domain', metadata: { name }, spec: { owner: 'group:loomwork' } }; }
 export function line(name = 'ship') { return { apiVersion: 'stackledger/v1alpha1', kind: 'Line', metadata: { name }, spec: { color: '#FF0000', stops: ['component:a', 'component:b'] } }; }
 export function layout(name = 'map') { return { apiVersion: 'stackledger/v1alpha1', kind: 'MapLayout', metadata: { name }, spec: { stations: { 'component:a': [0, 0], 'component:b': [1, 0] } } }; }
 export function settings(name = 'settings', spec: unknown = {}) { return { apiVersion: 'stackledger/v1alpha1', kind: 'Settings', metadata: { name }, spec }; }

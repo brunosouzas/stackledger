@@ -2,7 +2,7 @@
 import { test, expect } from 'vitest';
 import { component, check, errors, set } from './helpers.js';
 test('Backstage fields on a component', () => {
- let value: unknown = component(); for (const [path, field] of Object.entries({ 'metadata.links': [{ url: 'https://example.com' }], 'metadata.namespace': 'default', 'spec.system': 'payments', 'spec.providesApis': ['checkout'] })) value = set(value, path, field);
+ let value: unknown = component(); for (const [path, field] of Object.entries({ 'metadata.links': [{ url: 'https://example.com' }], 'metadata.namespace': 'default', 'spec.subcomponentOf': 'payments', 'spec.providesApis': ['checkout'] })) value = set(value, path, field);
  expect(check(value).problems).toEqual([]);
 });
 test('Component without owner', () => { expect(errors(set(component(), 'spec.owner', undefined))).toMatchObject([{ field: 'spec.owner' }]); });

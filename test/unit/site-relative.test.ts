@@ -257,3 +257,32 @@ test('Font CSS differs between pages', () => {
   expect(moveFontCss(refused)).toEqual(['index.html: no font CSS', 'software/index.html: font CSS differs from map/index.html\'s']);
   expect(() => readFileSync(join(refused, '_astro/fonts.css'))).toThrow();
 });
+
+// site-security, Home links on the home and Item links on item pages: a URL passes only as an a href of its own file.
+const link = 'https://github.example.com/northwind/editor';
+const own = new Map([['software/editor/index.html', [link]]]);
+test('Home link elsewhere', () => {
+  const site = folder({ 'software/editor/index.html': page(`<a href="${link}">Source</a>`) });
+  expect(scan(site, [], [link])).toEqual([`software/editor/index.html: href="${link}"`]);
+});
+test('Link on its own page', () => {
+  const site = folder({ 'software/editor/index.html': page(`<a href="${link}" target="_blank" rel="noopener noreferrer">Source</a>`) });
+  expect(scan(site, [], [], false, own)).toEqual([]);
+});
+test("Link on another item's page", () => {
+  const site = folder({ 'software/slack/index.html': page(`<a href="${link}">Source</a>`), 'licences/editor/index.html': page(`<a href="${link}">Source</a>`) });
+  expect(scan(site, [], [], false, own)).toEqual([`licences/editor/index.html: href="${link}"`, `software/slack/index.html: href="${link}"`]);
+});
+test('Link in another attribute', () => {
+  const site = folder({ 'software/editor/index.html': page(`<img src="${link}" alt=""><a href="${link}">Source</a>`) });
+  expect(scan(site, [], [], false, own)).toEqual([`software/editor/index.html: src="${link}"`]);
+});
+test('Link that was not shown', () => {
+  const site = folder({ 'software/editor/index.html': page(`<a href="${link}/21">Source</a>`) });
+  expect(scan(site, [], [], false, own)).toEqual([`software/editor/index.html: href="${link}/21"`]);
+});
+test('Item link anchors are matched after decoding', () => {
+  const url = 'https://example.org/a?x=1&y=2';
+  const site = folder({ 'products/p/index.html': page(`<a href="${url.replaceAll('&', '&amp;')}">p</a>`) });
+  expect(scan(site, [], [], false, new Map([['products/p/index.html', [url]]]))).toEqual([]);
+});

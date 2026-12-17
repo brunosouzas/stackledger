@@ -29,6 +29,16 @@ export const licenceSchema = z.looseObject({
   apiVersion: z.literal('backstage.io/v1alpha1'), kind: z.literal('Resource'), metadata,
   spec: z.looseObject({ type: z.literal('licence'), owner: text, licence: licenceDetails }),
 });
+/** A product (`System`) or a family of products (`Domain`): Backstage's own shape, with the owner Backstage requires.
+ * Their `stackledger/` annotations are checked by src/product.ts. */
+export const systemSchema = z.looseObject({
+  apiVersion: z.literal('backstage.io/v1alpha1'), kind: z.literal('System'), metadata,
+  spec: z.looseObject({ owner: text }),
+});
+export const domainSchema = z.looseObject({
+  apiVersion: z.literal('backstage.io/v1alpha1'), kind: z.literal('Domain'), metadata,
+  spec: z.looseObject({ owner: text }),
+});
 export const lineSchema = z.strictObject({
   apiVersion: z.literal('stackledger/v1alpha1'), kind: z.literal('Line'),
   metadata: z.strictObject({ ...identity, title: text.optional() }),
@@ -55,7 +65,7 @@ export const siteColorNames = ['primary', 'accent', 'body', 'text'] as const;
 export type SiteColorName = typeof siteColorNames[number];
 /** A home link's URL (catalogue, Home settings): http(s) with a host and no user name or password,
  * so it can be an anchor's href without running code or carrying a credential (site-security). */
-const homeUrl = z.string().max(2048, 'Must have maximum 2048 characters').superRefine((value, context) => {
+export const linkUrl = z.string().max(2048, 'Must have maximum 2048 characters').superRefine((value, context) => {
   let url: URL | undefined;
   try { url = new URL(value); } catch { /* reported below */ }
   if (!url || !/^https?:$/.test(url.protocol) || !/^https?:\/\//i.test(value)) context.addIssue({ code: 'custom', message: 'Must be an http:// or https:// URL' });
@@ -73,7 +83,7 @@ const home = z.strictObject({
   text: text.max(200, 'Must have maximum 200 characters').optional(),
   links: z.array(z.strictObject({
     title: text.max(60, 'Must have maximum 60 characters'),
-    url: homeUrl,
+    url: linkUrl,
     description: text.max(200, 'Must have maximum 200 characters').optional(),
     icon: z.enum(HOME_LINK_ICONS).optional(),
   })).min(1, 'Must list at least one link').max(20, 'Must list at most 20 links').optional(),
@@ -117,10 +127,12 @@ export const settingsSchema = z.strictObject({
   spec: z.strictObject({ views: z.strictObject({ staff: z.strictObject({ hide: hide.optional() }).optional() }).optional(), site: site.optional(), sites: sites.optional(),
     skills: skillsSettings.optional(), map: mapSettings.optional() }),
 });
-export const schemas = { Component: componentSchema, Resource: licenceSchema, Line: lineSchema, MapLayout: layoutSchema, Settings: settingsSchema };
+export const schemas = { Component: componentSchema, Resource: licenceSchema, System: systemSchema, Domain: domainSchema, Line: lineSchema, MapLayout: layoutSchema, Settings: settingsSchema };
 export type Component = z.infer<typeof componentSchema>;
 export type Licence = z.infer<typeof licenceSchema>;
+export type System = z.infer<typeof systemSchema>;
+export type Domain = z.infer<typeof domainSchema>;
 export type Line = z.infer<typeof lineSchema>;
 export type MapLayout = z.infer<typeof layoutSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
-export type Entity = Component | Licence | Line | MapLayout | Settings;
+export type Entity = Component | Licence | System | Domain | Line | MapLayout | Settings;
