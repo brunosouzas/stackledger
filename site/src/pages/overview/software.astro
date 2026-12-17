@@ -39,7 +39,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
                     {grouping.groups.map((group) => (
                       <li>
                         {group.synthetic ? <em>{group.label}</em> : <span>{group.label}</span>}
-                        <span class="muted">{group.amounts.join(', ')} per month</span>
+                        <span class="muted">{group.amounts[0] === '—' ? '—' : `${group.amounts.join(', ')} per month`}</span>
                         {group.incomplete > 0 && <span class="muted">{group.incomplete} incomplete</span>}
                       </li>
                     ))}
@@ -56,7 +56,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
               <h2>What would hurt most to remove?</h2>
               <ul class="module-items">
                 {data.depended.items.map((item: { title: string; href: string; word: string }) => (
-                  <li><a href={href(root, item.href)}>{item.title}</a><span class="muted">{item.word}</span></li>
+                  <li><a href={href(root, item.href)}>{item.title}</a>{' '}<span class="muted">{item.word}</span></li>
                 ))}
               </ul>
               {data.depended.more > 0 && <p class="muted">{data.depended.more} more</p>}
@@ -87,7 +87,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
                   <h3>Journeys</h3>
                   <ul class="module-items">
                     {data.journeys.journeys.map((line: { title: string; href: string; stops: number }) => (
-                      <li><a href={href(root, line.href)}>{line.title}</a><span class="muted">{plural(line.stops, 'stop')}</span></li>
+                      <li><a href={href(root, line.href)}>{line.title}</a>{' '}<span class="muted">{plural(line.stops, 'stop')}</span></li>
                     ))}
                   </ul>
                   {data.journeys.journeysMore > 0 && <p class="muted">{data.journeys.journeysMore} more</p>}
@@ -98,7 +98,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
                   <h3>Maps</h3>
                   <ul class="module-items">
                     {data.journeys.maps.map((map: { title: string; href: string; lines: number }) => (
-                      <li><a href={href(root, map.href)}>{map.title}</a><span class="muted">{plural(map.lines, 'line')}</span></li>
+                      <li><a href={href(root, map.href)}>{map.title}</a>{' '}<span class="muted">{plural(map.lines, 'line')}</span></li>
                     ))}
                   </ul>
                   {data.journeys.mapsMore > 0 && <p class="muted">{data.journeys.mapsMore} more</p>}

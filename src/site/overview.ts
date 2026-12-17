@@ -95,7 +95,9 @@ export function softwareOverview(site: { report: ReportPage; components: readonl
 }
 
 /** The skills overview: marketplaces, software, journeys, then processes. */
-export function skillsOverview(skills: SkillsData): SkillsOverview {
+export function skillsOverview(skills: SkillsData, components: readonly ComponentPage[] = []): SkillsOverview {
+  // The tie-break of the software module is the component's `metadata.name`, as "Most depended on" orders it.
+  const nameOf = new Map(components.map(page => [`software/${page.slug}/`, page.name]));
   // Marketplaces by the title the Skills list shows, ignoring case; loose items apart.
   const markets = new Map<string, { title: string; plugins: Set<string>; items: number; shippedBy: { title: string; href: string }[] }>();
   let loose = 0;
@@ -121,7 +123,7 @@ export function skillsOverview(skills: SkillsData): SkillsOverview {
       needed.set(href, row);
     }
   }
-  const neededRows = [...needed.values()].sort((one, two) => two.items - one.items || compareText(one.href, two.href));
+  const neededRows = [...needed.values()].sort((one, two) => two.items - one.items || compareText(nameOf.get(one.href) ?? one.title, nameOf.get(two.href) ?? two.title));
   const software = neededRows.length ? capped(neededRows) : undefined;
 
   const lines = skills.map.empty ? [] : skills.map.lines;
@@ -138,5 +140,5 @@ export function skillsOverview(skills: SkillsData): SkillsOverview {
 
 /** Both overviews of a built site; the skills one only with a skill set. */
 export function buildOverview(site: { report: ReportPage; components: readonly ComponentPage[]; journeys: readonly LineSummary[]; maps?: readonly NamedMapPage[]; skills?: SkillsData }): OverviewData {
-  return { software: softwareOverview(site), ...(site.skills ? { skills: skillsOverview(site.skills) } : {}) };
+  return { software: softwareOverview(site), ...(site.skills ? { skills: skillsOverview(site.skills, site.components) } : {}) };
 }

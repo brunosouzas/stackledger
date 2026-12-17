@@ -44,7 +44,7 @@ const lic = (name: string, fields: Record<string, unknown> = {}) => {
   return document;
 };
 
-let base = '', products = '', full = '', phone = '', noLines = '', rejected = '', plain = '', empty = '', named = '';
+let base = '', complete = '', products = '', full = '', phone = '', noLines = '', rejected = '', plain = '', empty = '', named = '';
 beforeAll(async () => {
   base = realpathSync(mkdtempSync(join(tmpdir(), 'stackledger-site-overview-')));
   // A marketplace of one plugin whose skill declares the component `editor`; a line of the skills map; an agent.
@@ -65,8 +65,11 @@ beforeAll(async () => {
     set(set(processDocument('deliver-change'), 'spec.steps', [{ name: 'Write', uses: ['skill:writer'] }, { name: 'Review' }]), 'metadata.title', 'Deliver a change'),
     { ...layout('family'), spec: { stations: { 'component:editor': [0, 0], 'component:forge': [1, 0] }, lines: ['ship'] } },
   ];
-  const outs = { products: join(base, 'products'), full: join(base, 'full'), phone: join(base, 'phone'), noLines: join(base, 'no-lines'), rejected: join(base, 'rejected'), plain: join(base, 'plain'), empty: join(base, 'empty'), named: join(base, 'named') };
+  const outs = { complete: join(base, 'complete'), products: join(base, 'products'), full: join(base, 'full'), phone: join(base, 'phone'), noLines: join(base, 'no-lines'), rejected: join(base, 'rejected'), plain: join(base, 'plain'), empty: join(base, 'empty'), named: join(base, 'named') };
   const results = await Promise.all([
+    // Complete licences, one with an unknown renewal date, a dependant and a journey: no missing-fields module.
+    run([one('c-complete', [...base2, stops('tour', ['editor', 'forge']), set(component('app'), 'spec.dependsOn', ['component:editor']),
+      lic('a', { cost: 10, currency: 'EUR', cycle: 'monthly' }), lic('c', { cost: 5, currency: 'EUR', cycle: 'monthly', renewsOn: 'unknown' })]), '--out', outs.complete, '--date', DATE]),
     run([one('c-full', loomwork), '--out', outs.full, '--date', DATE, '--skills', kit]),
     run([one('c-products', [...base2, titled(system('loomwork-skills'), 'Loomwork skills')]), '--out', outs.products, '--date', DATE, '--skills', kit]),
     run([one('c-phone', [...base2, settings('settings', { site: { title: 'T'.repeat(60) } })]), '--out', outs.phone, '--date', DATE, '--skills', kit]),
@@ -77,7 +80,7 @@ beforeAll(async () => {
     run([one('c-named', [component('overview'), component('editor')]), '--out', outs.named, '--date', DATE]),
   ]);
   for (const result of results) expect(result.status, result.stderr).toBe(0);
-  ({ products, full, phone, noLines, rejected, plain, empty, named } = outs);
+  ({ complete, products, full, phone, noLines, rejected, plain, empty, named } = outs);
 }, 300_000);
 afterAll(() => { if (base) rmSync(base, { recursive: true, force: true }); });
 
@@ -129,6 +132,7 @@ test('Skills overview marked', () => {
 
 // catalogue-site "Software overview page".
 test('Three modules in order', () => {
+  expect(modules(page(complete, 'overview/software'))).toEqual(['cost', 'depended', 'journeys']);
   const html = page(phone, 'overview/software');
   expect(modules(html)).toEqual(['journeys']);
   const withCost = page(full, 'overview/software');
@@ -139,6 +143,10 @@ test('Three modules in order', () => {
   expect(links(module(withCost, 'missing'))).toContain('../../licences/b/');
   expect(module(withCost, 'missing')).toContain('cost');
   expect(links(module(withCost, 'journeys'))).toEqual(expect.arrayContaining(['../../journeys/tour/', '../../maps/family/', '../../journeys/', '../../maps/']));
+});
+test('No incomplete licence', () => {
+  // Every licence complete, one with the renewal date `unknown`.
+  expect(modules(page(complete, 'overview/software'))).not.toContain('missing');
 });
 test('Empty catalogue', () => {
   const html = main(page(empty, 'overview/software'));

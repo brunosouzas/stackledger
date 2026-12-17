@@ -26,7 +26,7 @@
 - [x] 3.1 The skills modules' data in `src/site/overview.ts`:
   - "Marketplaces module" (Marketplace shipped by a product, Only loose items), "Software the skills need" (No item names software, Two items need one component), "Skill journeys module" (Seven journeys, No lines), "Skills in processes module" (Six items in processes, No process).
   - Test: `test/unit/site-overview.test.ts` (unit).
-- [x] 3.2 `site/src/pages/overview/skills.astro`:
+- [x] 3.2 `site/src/pages/overview/skills/[...list].astro` (a rest-parameter route, so it is absent without a skill set):
   - "Skills overview page" (Four modules in order, Set with no item).
   - Test: `test/integration/site-overview.test.ts` (integration).
 

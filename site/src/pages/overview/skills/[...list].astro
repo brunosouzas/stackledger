@@ -37,13 +37,14 @@ const cls = (name: string) => `module ${placed[name].classes}`;
               <ul class="module-items">
                 {data.marketplaces.items.map((market: { title: string; plugins: number; items: number; shippedBy: { title: string; href: string }[] }) => (
                   <li>
-                    <span>{market.title}</span>
+                    <span>{market.title}</span>{' '}
                     <span class="muted">{plural(market.plugins, 'plugin')}, {plural(market.items, 'item')}</span>
-                    {market.shippedBy.map((product) => <a href={href(root, product.href)}>{product.title}</a>)}
+                    {market.shippedBy.length > 0 && ' shipped by '}
+                    {market.shippedBy.map((product, i) => <>{i > 0 && ', '}<a href={href(root, product.href)}>{product.title}</a></>)}
                   </li>
                 ))}
                 {data.marketplaces.loose > 0 && (
-                  <li><span>Loose</span><span class="muted">{plural(data.marketplaces.loose, 'item')}</span></li>
+                  <li><span>Loose</span>{' '}<span class="muted">{plural(data.marketplaces.loose, 'item')}</span></li>
                 )}
               </ul>
               <ul class="module-links">
@@ -56,7 +57,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
               <h2>What software do the skills need?</h2>
               <ul class="module-items">
                 {data.software.items.map((item: { title: string; href: string; items: number }) => (
-                  <li><a href={href(root, item.href)}>{item.title}</a><span class="muted">{plural(item.items, 'item')}</span></li>
+                  <li><a href={href(root, item.href)}>{item.title}</a>{' '}<span class="muted">{plural(item.items, 'item')}</span></li>
                 ))}
               </ul>
               {data.software.more > 0 && <p class="muted">{data.software.more} more</p>}
@@ -71,7 +72,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
               <ul class="module-items">
                 {data.journeys.items.map((line: { title: string; href: string; stops: number; components: number }) => (
                   <li>
-                    <a href={href(root, line.href)}>{line.title}</a>
+                    <a href={href(root, line.href)}>{line.title}</a>{' '}
                     <span class="muted">{plural(line.stops, 'stop')}{line.components > 0 ? `, ${plural(line.components, 'component')}` : ''}</span>
                   </li>
                 ))}
@@ -88,8 +89,8 @@ const cls = (name: string) => `module ${placed[name].classes}`;
               <ul class="module-items">
                 {data.processes.items.map((item: { name: string; href: string; steps: { step: string; process: { title: string; href: string } }[] }) => (
                   <li>
-                    <a href={href(root, item.href)}>{item.name}</a>
-                    {item.steps.map((use) => <span class="muted">{use.step} of <a href={href(root, use.process.href)}>{use.process.title}</a></span>)}
+                    <a href={href(root, item.href)}>{item.name}</a>{' '}
+                    {item.steps.map((use, i) => <>{i > 0 && ', '}<span class="muted">{use.step} of <a href={href(root, use.process.href)}>{use.process.title}</a></span></>)}
                   </li>
                 ))}
               </ul>
