@@ -39,8 +39,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
                   <li>
                     <span>{market.title}</span>{' '}
                     <span class="muted">{plural(market.plugins, 'plugin')}, {plural(market.items, 'item')}</span>
-                    {market.shippedBy.length > 0 && ' shipped by '}
-                    {market.shippedBy.map((product, i) => <>{i > 0 && ', '}<a href={href(root, product.href)}>{product.title}</a></>)}
+                    {market.shippedBy.length > 0 && <span>{' '}shipped by {market.shippedBy.map((product, i) => <>{i > 0 && ', '}<a href={href(root, product.href)}>{product.title}</a></>)}</span>}
                   </li>
                 ))}
                 {data.marketplaces.loose > 0 && (
@@ -90,7 +89,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
                 {data.processes.items.map((item: { name: string; href: string; steps: { step: string; process: { title: string; href: string } }[] }) => (
                   <li>
                     <a href={href(root, item.href)}>{item.name}</a>{' '}
-                    {item.steps.map((use, i) => <>{i > 0 && ', '}<span class="muted">{use.step} of <a href={href(root, use.process.href)}>{use.process.title}</a></span></>)}
+                    <span class="muted">{item.steps.map((use, i) => <>{i > 0 && ', '}{use.step} of <a href={href(root, use.process.href)}>{use.process.title}</a></>)}</span>
                   </li>
                 ))}
               </ul>

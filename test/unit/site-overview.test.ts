@@ -117,11 +117,11 @@ test('Two items need one component', () => {
 });
 
 test('Ties by metadata.name, as Most depended on orders them', () => {
-  const zeta = { name: 'Zeta', href: 'software/zeta/' }, alpha = { name: 'alpha', href: 'software/alpha/' };
-  const components = [{ slug: 'zeta', name: 'Zeta' }, { slug: 'alpha', name: 'alpha' }] as never;
-  const overview = skillsOverview(skills([item('writer', { software: [alpha, zeta] })]), components);
-  // compareText orders `Zeta` before `alpha`, as dependedOn does with the same names.
-  expect(overview.software!.items.map(row => row.title)).toEqual(['Zeta', 'alpha']);
+  // Shown titles in the opposite order to the names: the order must follow `metadata.name`.
+  const zulu = { name: 'Zulu', href: 'software/alpha/' }, alpha = { name: 'Alpha', href: 'software/zeta/' };
+  const components = [{ slug: 'alpha', name: 'alpha', title: 'Zulu' }, { slug: 'zeta', name: 'zeta', title: 'Alpha' }] as never;
+  const overview = skillsOverview(skills([item('writer', { software: [alpha, zulu] })]), components);
+  expect(overview.software!.items.map(row => row.title)).toEqual(['Zulu', 'Alpha']);
 });
 
 // "Seven journeys" and "No lines".

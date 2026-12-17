@@ -38,9 +38,9 @@ const cls = (name: string) => `module ${placed[name].classes}`;
                   <ul class="module-items" data-grouping={grouping.key}>
                     {grouping.groups.map((group) => (
                       <li>
-                        {group.synthetic ? <em>{group.label}</em> : <span>{group.label}</span>}
+                        {group.synthetic ? <em>{group.label}</em> : <span>{group.label}</span>}{' '}
                         <span class="muted">{group.amounts[0] === '—' ? '—' : `${group.amounts.join(', ')} per month`}</span>
-                        {group.incomplete > 0 && <span class="muted">{group.incomplete} incomplete</span>}
+                        {group.incomplete > 0 && <>{' '}<span class="muted">{group.incomplete} incomplete</span></>}
                       </li>
                     ))}
                   </ul>

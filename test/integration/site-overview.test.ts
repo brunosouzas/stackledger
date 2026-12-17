@@ -61,6 +61,8 @@ beforeAll(async () => {
   const loomwork = [
     ...base2, stops('tour', ['editor', 'forge']), set(component('app'), 'spec.dependsOn', ['component:editor']),
     lic('a', { cost: 10, currency: 'EUR', cycle: 'monthly' }), lic('b', { cost: 'unknown' }),
+    // An owner whose only licence has an unknown cost: its cost row is `—` and `1 incomplete`.
+    set(lic('d', { cost: 'unknown' }), 'spec.owner', 'user:sam'),
     set(set(titled(system('loomwork-skills'), 'Loomwork skills'), 'metadata.annotations', { 'stackledger/marketplace': 'loom' }), 'spec.owner', 'group:loomwork'),
     set(set(processDocument('deliver-change'), 'spec.steps', [{ name: 'Write', uses: ['skill:writer'] }, { name: 'Review' }]), 'metadata.title', 'Deliver a change'),
     { ...layout('family'), spec: { stations: { 'component:editor': [0, 0], 'component:forge': [1, 0] }, lines: ['ship'] } },
@@ -144,6 +146,14 @@ test('Three modules in order', () => {
   expect(module(withCost, 'missing')).toContain('cost');
   expect(links(module(withCost, 'journeys'))).toEqual(expect.arrayContaining(['../../journeys/tour/', '../../maps/family/', '../../journeys/', '../../maps/']));
 });
+test('Only incomplete licences', () => {
+  const row = [...module(page(full, 'overview/software'), 'cost').matchAll(/<li>[\s\S]*?<\/li>/g)].map(match => match[0]).find(text => text.includes('sam'))!;
+  expect(row).toBeDefined();
+  expect(row).toContain('—');
+  expect(row).toContain('1 incomplete');
+  expect(row).not.toContain('per month');
+  expect(row.replace(/<[^>]+>/g, '')).toMatch(/sam\S* — 1 incomplete/);
+});
 test('No incomplete licence', () => {
   // Every licence complete, one with the renewal date `unknown`.
   expect(modules(page(complete, 'overview/software'))).not.toContain('missing');
@@ -171,7 +181,7 @@ test('Module without a state', () => {
 });
 test('Missing-fields module holds the blocked badge and its word', () => {
   const block = module(page(full, 'overview/software'), 'missing');
-  expect(block).toContain(`<p class="module-state">${stateBadge('blocked')}<span>1 incomplete</span></p>`);
+  expect(block).toContain(`<p class="module-state">${stateBadge('blocked')}<span>2 incomplete</span></p>`);
 });
 test('State badge is inert', () => {
   const html = module(page(full, 'overview/software'), 'missing');
