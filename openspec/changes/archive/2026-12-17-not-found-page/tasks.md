@@ -11,7 +11,8 @@
 ## 3. Integration
 
 - [x] 3.1 Full suite and the specs. Check: `npm run build && npm test`, `npm run test:browser`, `openspec validate not-found-page --strict`.
-- [ ] 3.2 After the next release deploys the demo (after merge): `curl -sI https://stackledger-demo.pages.dev/staff/` answers 404 with the `Content-Security-Policy` of `_headers` (`frame-ancestors 'none'` included).
+
+After merge, not a task of this change (the PR's S3 `after merge:` line): after the next release deploys the demo, `curl -sI https://stackledger-demo.pages.dev/staff/` answers 404 with the `Content-Security-Policy` of `_headers` (`frame-ancestors 'none'` included).
 
 | Capability | Scenario | Test |
 |---|---|---|
