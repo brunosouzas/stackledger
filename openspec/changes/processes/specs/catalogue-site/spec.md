@@ -141,7 +141,7 @@ A home module SHALL be an `article` with the site's ink frame and no shadow, who
 
 #### Scenario: Sign never alone
 - **WHEN** any module of the home shows a state
-- **THEN** a visible word follows its badge: on the attention module `Nothing needs attention` or the word of its first item; on the cost module `Complete` or `<n> incomplete`; on the renewals module `Overdue`, `Renews` or `Nothing renews`; on the processes module `All declared` or `<n> gaps`
+- **THEN** a visible word follows its badge: on the attention module `Nothing needs attention` or the word of its first item; on the cost module `Complete` or `<n> incomplete`; on the renewals module `Overdue`, `Renews` or `Nothing renews`; on the processes module `All declared`, `1 gap` or `<n> gaps`
 
 #### Scenario: Module without a state
 - **WHEN** the software, skills, products, map or links module is shown, or a module of `/products/`
@@ -152,7 +152,7 @@ A home module SHALL be an `article` with the site's ink frame and no shadow, who
 - **THEN** every state badge `svg` has no `script`, `foreignObject` or `style` element, no `style` or `on*` attribute, and no `href` or `url(…)`
 
 ### Requirement: Home module links
-Each module SHALL close with its links: attention and cost `/reports/`; renewals `renewals.ics`; map `/map/`; software Map, List, Journeys and Reports; skills Map (only when the skills map draws a line), List and Rules; products `See all products`; processes `See all processes`; links none of its own. The software module SHALL count components, licences and drawn journeys; the skills module skills, playbooks, agents, rules, journeys and marketplaces.
+Each module SHALL close with its links: attention and cost `/reports/`; renewals `renewals.ics`; map `/map/`; software Map, List, Journeys and Reports; skills Map (only when the skills map draws a line), List and Rules; products `See all products`; processes `See all processes`; links none of its own. The software module SHALL count components, licences and drawn journeys; the skills module skills, playbooks, agents, rules, journeys and marketplaces; the products module products and families.
 
 #### Scenario: Skills module without lines
 - **WHEN** the skill set's map draws no line
@@ -180,7 +180,7 @@ With a valid process the site SHALL have `/processes/` and `/processes/<name>/` 
 - **THEN** the site has no `/processes/` page
 
 ### Requirement: Processes module
-With a valid process, the home SHALL draw the processes module, titled `How do we work?`: the numbers of processes and gates, the coverage state (`All declared` with no gap, else `<n> gaps` with the transitional state), and up to 5 processes by shown name, each linking its page.
+With a valid process, the home SHALL draw the processes module, titled `How do we work?`: the numbers of processes and gates, the coverage state (`All declared` with no gap, else `<n> gap` or `<n> gaps` with the transitional state), and up to 5 processes by shown name, each linking its page.
 
 #### Scenario: Processes on the home
 - **WHEN** the catalogue has 2 processes with 3 gates in all and no coverage gap
@@ -188,7 +188,11 @@ With a valid process, the home SHALL draw the processes module, titled `How do w
 
 #### Scenario: Gaps on the home
 - **WHEN** one product follows no process
-- **THEN** the module shows `1 gaps` beside the transitional badge
+- **THEN** the module shows `1 gap` beside the transitional badge
+
+#### Scenario: Seven processes
+- **WHEN** the catalogue has 7 processes
+- **THEN** the module lists the first 5 by shown name and still shows `7 processes`
 
 ### Requirement: Processes page
 `/processes/` SHALL be a grid of Workbench modules laid out as "Products page" is: Processes (each shown name linking its page, its lifecycle, its number of steps and of followers), Gates (each gate's process, step, role and decision) and Coverage ("Process coverage"). A module with nothing to show SHALL NOT be drawn.
@@ -202,33 +206,49 @@ With a valid process, the home SHALL draw the processes module, titled `How do w
 - **THEN** `/processes/` draws no Gates module
 
 ### Requirement: Process coverage
-Coverage SHALL list, as declared in the catalogue: valid products that follow no process, active processes nobody follows, and items that follow a deprecated process. Its heading SHALL say `Declared in the catalogue`, and it SHALL never say compliant. With no entry it SHALL say `Every product declares a process`.
+Coverage SHALL list, as declared in the catalogue: valid products whose own `stackledger/processes` names no valid process (parts neither cover nor inherit), active processes nobody follows, and items that follow a deprecated process. Its heading SHALL say `Declared in the catalogue`, and it SHALL never say compliant. With no entry it SHALL say `Every product declares a process`.
 
 #### Scenario: Gaps
 - **WHEN** the system `loomwork-skills` follows no process, the process `audit` has no follower, and the component `forge` follows the deprecated `release`
 - **THEN** the Coverage module lists those three, each linking its page, and the count of gaps is 3
+
+#### Scenario: Parts do not cover a product
+- **WHEN** the system `loomwork-cli` has no `stackledger/processes` and its part, the component `loomwork-cli`, follows `deliver-change`
+- **THEN** Coverage lists the system as a gap, and the component's page shows `Follows` only for its own annotation
 
 #### Scenario: No product
 - **WHEN** the catalogue has processes and no system
 - **THEN** Coverage lists no product gap
 
 ### Requirement: Process page content
-`/processes/<name>/` SHALL show the shown name, summary, owner, lifecycle and source (a skill linking its page, or a link opening a new tab); "The path"; a Gates module; Software used, each component linking its page with its removal impact count; Skills used, linking their pages; and Followed by, each follower linking its page.
+`/processes/<name>/` SHALL show the shown name, summary, owner, lifecycle and source (a skill linking its page, as text without a skill set; or a link showing its host, per "External links in a new tab"); "The path"; a Gates module; Software used, each component linking its page with its removal impact count; Skills used, linking their pages (as text without a skill set); and Followed by, linking their pages. A module with nothing to show SHALL NOT be drawn.
 
 #### Scenario: Process page
 - **WHEN** the process `deliver-change` uses `component:github` in two steps and `agent:reviewer`, and `loomwork-cli` follows it
 - **THEN** its page lists `github` once with its impact count, `reviewer` under Skills used, and `Loomwork CLI` under Followed by
 
 #### Scenario: Deprecated process
-- **WHEN** the process is deprecated
-- **THEN** its page shows `Deprecated` as a word beside its state badge
+- **WHEN** the process is deprecated, and another is active
+- **THEN** the first page shows `Deprecated` beside the transitional badge, the second `Active` beside the healthy badge
+
+#### Scenario: Skill source without a skill set
+- **WHEN** `spec.source` is `skill:change-flow`, a step uses `agent:reviewer`, and no skill set is read
+- **THEN** the page shows both as text with no link to `/skills/` or `/agents/`
+
+#### Scenario: Nothing used
+- **WHEN** no step uses anything and no step has a gate
+- **THEN** the page draws no Gates, Software used or Skills used module
 
 ### Requirement: The path
-"The path" SHALL draw the steps with signwright's `flow` format in one lane, one node per step in order, a gate's step as a decision node, in the wide layout from 640 CSS px and the standing layout below, each in the light and dark theme. Its text SHALL hold no backtick markup.
+"The path" SHALL draw the steps with signwright's `flow` format in one lane, one node per step in order, a gate's step as a decision node, in rows of up to 6, in the wide layout from 1024 CSS px and the standing layout below, each in the light and dark theme. Its text SHALL hold no backtick markup.
 
 #### Scenario: Path on a desktop and a phone
 - **WHEN** a process of 4 steps, one with a gate, is shown 1280 px and 375 px wide
 - **THEN** the wide drawing shows 4 nodes, one a decision node, at 1280 px, and the standing drawing at 375 px, each in the current theme only
+
+#### Scenario: Twelve steps
+- **WHEN** a process has 12 steps with short names
+- **THEN** it is drawn in 2 rows of 6 and no list is shown
 
 #### Scenario: Path that does not fit
 - **WHEN** signwright reports that a process's flow does not fit, for example a step name too long for its node
@@ -244,3 +264,14 @@ A component or system page SHALL show `Follows` with each valid process it follo
 #### Scenario: Product that follows a process
 - **WHEN** the system `loomwork-cli` follows `deliver-change`
 - **THEN** its product page shows `Follows` `Deliver a change`, linking `/processes/deliver-change/`
+
+### Requirement: Process names and order
+A process's shown name SHALL be its `metadata.title`, else its `metadata.name`. Processes SHALL be ordered by shown name, ignoring case, then by name; gates and Used in entries by process, then step order; coverage entries by kind (products, processes, followers) then shown name; software, skills and followers by shown name.
+
+#### Scenario: Name without a title
+- **WHEN** the process `release` has no `metadata.title`
+- **THEN** it is shown as `release`
+
+#### Scenario: Gates in order
+- **WHEN** `deliver-change` has gates at steps 2 and 4 and `audit` one at step 1
+- **THEN** the Gates module lists `audit` step 1, then `deliver-change` steps 2 and 4

@@ -56,10 +56,10 @@ A `System` annotation whose key starts with `stackledger/` SHALL be `stackledger
 ## ADDED Requirements
 
 ### Requirement: Process fields
-A `Process` SHALL have `metadata.name`, `spec.owner` (a non-empty string), `spec.lifecycle` (`active` or `deprecated`), `spec.summary` (1 to 300 characters), `spec.source` and `spec.steps`, and MAY have `metadata.title` (1 to 60 characters). Any other field SHALL be an error on its path.
+A `Process` SHALL have `metadata.name`, `spec.owner` (a non-empty string), `spec.lifecycle` (`active` or `deprecated`), `spec.summary` (1 to 300 characters), `spec.source` and `spec.steps`, and MAY have `metadata.title` (1 to 60 characters). Its `metadata` SHALL hold only `name`, `title` and `namespace`; any other field SHALL be an error on its path.
 
 #### Scenario: Minimal process
-- **WHEN** a process has a name, `spec.owner: group:loomwork`, `spec.lifecycle: active`, a summary, `spec.source: skill:change-flow` and two steps with a name each
+- **WHEN** a process has a name, `spec.owner: group:loomwork`, `spec.lifecycle: active`, a summary, `spec.source: https://wiki.example.com/handbook/change` and two steps with a name each
 - **THEN** it has no problem
 
 #### Scenario: Unknown lifecycle
@@ -69,6 +69,14 @@ A `Process` SHALL have `metadata.name`, `spec.owner` (a non-empty string), `spec
 #### Scenario: Body field
 - **WHEN** a process has `spec.body` holding its prose
 - **THEN** it gets an error on `spec.body`
+
+#### Scenario: Long title
+- **WHEN** `metadata.title` has 61 characters
+- **THEN** it gets an error on `metadata.title`
+
+#### Scenario: Description on a process
+- **WHEN** a process has `metadata.description`
+- **THEN** it gets an error on `metadata.description`
 
 #### Scenario: Long summary
 - **WHEN** `spec.summary` has 301 characters
@@ -90,7 +98,7 @@ A `Process` SHALL have `metadata.name`, `spec.owner` (a non-empty string), `spec
 - **THEN** it gets an error on `spec.source`
 
 ### Requirement: Process steps
-`spec.steps` SHALL be a list of 2 to 12 steps, each with `name` (1 to 40 characters, unique in the process ignoring case), optional `gate` and optional `uses`. A `gate` SHALL have `role` (1 to 60 characters) and `decides`, one of `merge`, `release` or `production`. Any other field of a step or gate SHALL be an error on its path.
+`spec.steps` SHALL be a list of 2 to 12 steps, each with `name` (1 to 40 characters, not blank, no control character, unique in the process ignoring case), optional `gate` and optional `uses`. A `gate` SHALL have `role` (1 to 60 characters, as a name is) and `decides`, one of `merge`, `release` or `production`. Any other field of a step or gate SHALL be an error on its path.
 
 #### Scenario: Step with a gate
 - **WHEN** a step has `gate: {role: group:loomwork, decides: merge}`
@@ -107,6 +115,14 @@ A `Process` SHALL have `metadata.name`, `spec.owner` (a non-empty string), `spec
 #### Scenario: Same step name twice
 - **WHEN** two steps are named `Review` and `review`
 - **THEN** the later one gets an error on its `name`
+
+#### Scenario: Step name past the limits
+- **WHEN** one step's name has 41 characters, another's is three spaces, and another's holds U+001B
+- **THEN** each gets an error on its `name`
+
+#### Scenario: Long role
+- **WHEN** a gate's `role` has 61 characters
+- **THEN** it gets an error on that `role`
 
 #### Scenario: Gate that decides something else
 - **WHEN** a gate has `decides: deploy`
@@ -126,6 +142,10 @@ A step's `uses` SHALL be a list of at most 10 distinct references: `component:<n
 #### Scenario: Component that does not exist
 - **WHEN** a step uses `component:ghost`
 - **THEN** it gets an error on that entry
+
+#### Scenario: Eleven uses and a repeat
+- **WHEN** one step uses 11 distinct references and another uses `component:github` twice
+- **THEN** the first gets an error on its `uses`, and the repeated entry an error on itself
 
 #### Scenario: Licence in uses
 - **WHEN** a step uses `resource:licence-editor`

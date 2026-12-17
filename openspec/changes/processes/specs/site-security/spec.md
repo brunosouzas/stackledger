@@ -15,9 +15,13 @@ Every catalogue text in a page SHALL be HTML-escaped by the template engine. Onl
 - **WHEN** a component's link has the title `"><script>alert(1)</script>`, once with `icon: github` and once without
 - **THEN** its page shows the title only as text, followed by the visually hidden ` (opens in a new tab)`, with no `aria-label`, and holds no `script` element from it
 
+#### Scenario: Path drawing is inert
+- **WHEN** a built process page is parsed
+- **THEN** every flow `svg` has no `script`, `foreignObject` or `style` element, no `style` or `on*` attribute, and no `href` or `url(…)`
+
 #### Scenario: Hostile step name
 - **WHEN** a step's name is `<script>x</script>` and another's holds a backtick
-- **THEN** the flow drawing and the page show the text escaped, hold no `script` element from it, and the backtick is shown as a character
+- **THEN** the page shows both names escaped with the backtick as a character, the drawing shows them escaped with `'` in place of the backtick, and neither holds a `script` element from them
 
 ### Requirement: Item links on item pages
 An `href` of an `a` element in the page of a component, licence, system or domain (`software/<name>/index.html`, `licences/<name>/index.html`, `products/<name>/index.html`, `families/<name>/index.html`, names in lower case) whose decoded value equals a URL of that item's shown `metadata.links`, or in `processes/<name>/index.html` equal to that process's link `spec.source`, SHALL be allowed by the URL scan. The same URL anywhere else SHALL fail the build.

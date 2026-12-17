@@ -1,12 +1,12 @@
 ## 1. Catalogue
 
 - [ ] 1.1 The `Process` kind (schema, pairs, `Served`, views, counts):
-  - catalogue: "Supported kinds" (all five), "Process fields" (all four);
+  - catalogue: "Supported kinds" (all five), "Process fields" (all six);
   - catalogue-views: "Processes in the views" (both);
   - validate-command: "Counts" (both).
   - Tests: new `test/unit/processes.test.ts`, `test/unit/views.test.ts` (unit), `test/integration/output.test.ts` (integration).
 - [ ] 1.2 Source, steps and uses:
-  - "Process source" (all three), "Process steps" (all six), "What a step uses" (all three).
+  - "Process source" (all three), "Process steps" (all eight), "What a step uses" (all four).
   - Test: `test/unit/processes.test.ts` (unit).
 - [ ] 1.3 The annotation:
   - "Processes annotation" (both), "Discovery annotations" (all four), "Annotations of products" (both).
@@ -15,19 +15,19 @@
 ## 2. Site
 
 - [ ] 2.1 `src/site/processes.ts`, the join in `prepareBuild`, the flow spec and the coverage.
-  - "Process coverage" (both), "The path" (Path that does not fit).
+  - "Process coverage" (all three), "The path" (Path that does not fit, Twelve steps); build-command "Processes build report" (both).
   - Tests: new `test/unit/site-processes.test.ts` (unit), `test/integration/site-processes.test.ts` (integration).
 - [ ] 2.2 URL scan and escaping:
-  - site-security "Item links on item pages" (all five), "Escaped catalogue text" (all four), "Catalogue values in URLs" (one).
+  - site-security "Item links on item pages" (all five), "Escaped catalogue text" (all five), "Catalogue values in URLs" (one).
   - Tests: `test/unit/site-relative.test.ts` (unit), `test/integration/site-processes.test.ts` (integration).
 - [ ] 2.3 Tab and layout:
   - "Tab bar" (all eleven), "Layout" (all ten).
-  - Tests: `test/integration/site-processes.test.ts` (integration), `test/browser/processes.spec.ts` (e2e: Five tabs on a phone).
+  - Tests: `test/integration/site-processes.test.ts` (integration: the tab and page scenarios), `test/browser/processes.spec.ts` (e2e: Five tabs on a phone, Processes without sub-navigation), the existing browser tests for the other phone and theme scenarios.
 - [ ] 2.4 Home:
-  - "Home page content" (all five), "Home grid" (all four), "Workbench module" (all four), "Home module links" (all three), "Processes module" (both).
+  - "Home page content" (all five), "Home grid" (all four), "Workbench module" (all four), "Home module links" (all three), "Processes module" (all three).
   - Tests: `test/unit/site-home.test.ts` (unit), `test/integration/site-home.test.ts` (integration), `test/browser/site.spec.ts` (e2e: Placement drawn as computed, Map two by two, Module parts).
 - [ ] 2.5 Pages:
-  - "Processes division pages" (both), "Processes page" (both), "Process page content" (both), "The path" (Path on a desktop and a phone).
+  - "Processes division pages" (both), "Processes page" (both), "Process page content" (all four), "The path" (Path on a desktop and a phone), "Process names and order" (both).
   - Tests: `test/integration/site-processes.test.ts` (integration), `test/browser/processes.spec.ts` (e2e).
 - [ ] 2.6 Item pages:
   - "Processes on item pages" (both), skills-site "Steps that use a skill" (both).

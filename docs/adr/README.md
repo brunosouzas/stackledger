@@ -18,4 +18,4 @@ Decisions that shape the whole project. How they relate to the OpenSpec changes 
 | 12 | [A catalogue holds several named maps, and a station may be software or a skill](0012-several-named-maps-and-stations-of-any-kind.md) | Accepted |
 | 13 | [One private site, served at the root](0013-one-private-site-at-the-root.md) | Accepted |
 | 14 | [The site is a workbench](0014-the-site-is-a-workbench.md) | Accepted |
-| 15 | [Processes are structure; their prose stays at its source](0015-processes-are-structure.md) | Accepted |
+| 15 | [Processes are structure; their prose stays at its source](0015-processes-are-structure.md) | Proposed |

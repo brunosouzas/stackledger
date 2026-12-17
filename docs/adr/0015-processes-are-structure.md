@@ -1,6 +1,6 @@
 # 15. Processes are structure; their prose stays at its source
 
-- Status: Accepted
+- Status: Proposed
 - Date: 2026-12-17
 
 ## Context
@@ -29,4 +29,4 @@ Option 2.
 
 - The catalogue gains its first kind that describes how people work. Processes join the site as a Processes division (ADR 14: a division gets its tab when it has data).
 - A process that needs a branch is written as two processes or as steps in order; this is a deliberate limit.
-- The flow drawing has size limits (one row of 12 steps, short step names); a process that does not fit is listed as text instead, and the build says so.
+- The flow drawing has size limits: steps wrap in rows of up to 6, and a step name must fit its node. A process that does not fit is listed as text instead, and the build says so.
