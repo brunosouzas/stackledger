@@ -31,8 +31,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install OpenSpec 1.14.1
-        run: npm install -g --ignore-scripts @fission-ai/openspec@1.14.1
+      - name: Install OpenSpec 2.4.1
+        run: npm install -g --ignore-scripts @fission-ai/openspec@2.4.1
 
       - name: openspec validate --all --strict
         run: openspec validate --all --strict --no-interactive
