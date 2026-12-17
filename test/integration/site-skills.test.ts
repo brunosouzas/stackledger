@@ -4,10 +4,10 @@
  */
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { component, licence, line, set, settings } from '../unit/helpers.js';
+import { component, licence, line, set, settings, system } from '../unit/helpers.js';
 import { yaml } from './mcp-helpers.js';
 import { cli, root } from './helpers.js';
 import { agent, playbook, skill } from '../skills-helpers.js';
@@ -283,4 +283,21 @@ test('Zoom buttons with icons (skills map)', () => {
     }
     expect(page).toMatch(/<button[^>]*data-zoom="in"[^>]*aria-label="Zoom in"/);
   }
+});
+
+// skills-site "Product that ships a skill".
+test.concurrent('Product that ships a skill', async () => {
+  const shipping = writeFolder(join(base, 'shipping-catalogue'), { 'catalog-info.yaml': yaml(component('editor'),
+    set(set(system('loomwork-skills'), 'metadata.title', 'Loomwork skills'), 'metadata.annotations', { 'stackledger/marketplace': 'Loomwork-Skills' })) });
+  const market = join(base, 'shipping-market'), loose = writeFolder(join(base, 'shipping-loose'), { 'writer/SKILL.md': skill('writer') });
+  cpSync(join(root, 'examples/northwind-family/skills'), market, { recursive: true });
+  const target = join(base, 'shipping-out');
+  const result = await run([shipping, '--out', target, '--date', DATE, '--skills', market, '--skills', loose]);
+  expect(result.status, result.stderr).toBe(0);
+  // Skill of a product marketplace
+  for (const item of ['skills/loom--build-connector', 'agents/loom--connector-reviewer']) {
+    expect(main(html(target, item)), item).toContain('Shipped by <a href="../../products/loomwork-skills/">Loomwork skills</a>');
+  }
+  // Loose skill
+  expect(main(html(target, 'skills/writer'))).not.toContain('Shipped by');
 });

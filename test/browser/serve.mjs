@@ -65,6 +65,9 @@ execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root
 // The family example (catalogue-site, Named map pages): a named map of software and skills; its site is served under /family-site/.
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root, 'examples', 'northwind-family', 'catalogue'), '--out', join(base, 'family'), '--date', '2027-06-01'], { stdio: 'inherit' });
 
+// The demo (catalogue-site, Products page): a family, three products and their links; its site is served under /demo-site/.
+execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root, 'examples', 'demo', 'catalogue'), '--out', join(base, 'demo'), '--date', '2027-06-01'], { stdio: 'inherit' });
+
 /** `_headers` lines under `/*` as [name, value] pairs. */
 const headers = readFileSync(join(out, '_headers'), 'utf8').split('\n').slice(1).filter(Boolean)
   .map(line => {
@@ -87,8 +90,8 @@ const server = createServer((request, response) => {
   // The example is also served under /catalogue/, to prove that nothing depends on the site's own path prefix.
   const path = decodeURIComponent(url.pathname).replace(/^\/catalogue(?=\/)/, '');
   // /extra/ is the small catalogue's site and /skills-journeys/ the journeys example's; everything else is the example's, at the root.
-  const prefix = /^\/(extra|skills-journeys|family-site)(\/|$)/.exec(path)?.[1];
-  const top = prefix === 'extra' ? join(extra, 'out') : prefix === 'family-site' ? join(base, 'family') : prefix ? join(base, 'journeys') : out;
+  const prefix = /^\/(extra|skills-journeys|family-site|demo-site)(\/|$)/.exec(path)?.[1];
+  const top = prefix === 'extra' ? join(extra, 'out') : prefix === 'family-site' ? join(base, 'family') : prefix === 'demo-site' ? join(base, 'demo') : prefix ? join(base, 'journeys') : out;
   const file = normalize(join(top, prefix ? path.slice(prefix.length + 1) : path));
   if (!file.startsWith(top) || file.includes(`${sep}.`)) {
     response.writeHead(404).end('Not found');

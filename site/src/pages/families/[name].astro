@@ -1,0 +1,67 @@
+---
+// Family page (catalogue-site, Family page content): the domain's title, description, owner and links, its
+// products with their channels and, when it names a named map, that map drawn as /maps/<name>/ draws it.
+import Base from '../../layouts/Base.astro';
+import ItemLinks from '../../components/ItemLinks.astro';
+import NamedMap from '../../components/NamedMap.astro';
+import { href, rootFor, site } from '../../lib/site';
+
+export function getStaticPaths() {
+  return (site.products?.families ?? []).map((page: { slug: string }) => ({ params: { name: page.slug }, props: { page } }));
+}
+
+const { page } = Astro.props;
+const root = rootFor(Astro.url.pathname);
+// The map's drawing is the named map page's data (src/site/named-maps.ts), looked up by its slug.
+const family = page.map ? (site.maps ?? []).find((map: { slug: string }) => map.slug === page.map.slug) : undefined;
+---
+
+<Base title={page.title} current="products" exact={false}>
+  <article class="container section">
+    <p class="kicker">Family</p>
+    <h1>{page.title}</h1>
+    {page.description && <p class="lead">{page.description}</p>}
+    <div class="item-grid">
+      <section class="card" aria-labelledby="details">
+        <h2 id="details" class="card-title">Details</h2>
+        <dl class="fields">
+          <dt>Name</dt>
+          <dd><code>{page.name}</code></dd>
+          <dt>Owner</dt>
+          <dd>{page.owner}</dd>
+        </dl>
+      </section>
+      <section class="card" aria-labelledby="products">
+        <h2 id="products" class="card-title">Products</h2>
+        {
+          page.products.length === 0 ? (
+            <p>This family has no products.</p>
+          ) : (
+            <ul class="plain-list">
+              {page.products.map((product: { title: string; href: string; channels: string[] }) => (
+                <li><a href={href(root, product.href)}>{product.title}</a>{product.channels.length > 0 && <span class="muted"> ({product.channels.join(', ')})</span>}</li>
+              ))}
+            </ul>
+          )
+        }
+      </section>
+      <ItemLinks root={root} links={page.links} />
+    </div>
+    {
+      page.map && family && (
+        <section aria-labelledby="family-map">
+          <h2 id="family-map">Map</h2>
+          {
+            family.empty ? (
+              <p>The map {family.title} draws no journey yet.</p>
+            ) : (
+              <NamedMap map={family} />
+            )
+          }
+          <p><a href={href(root, page.map.href)}>Open the map {page.map.title}</a></p>
+        </section>
+      )
+    }
+  </article>
+  {page.map && family && !family.empty && <script>import '../../scripts/map.ts';</script>}
+</Base>

@@ -20,10 +20,10 @@ interface Props {
   exact?: boolean;
 }
 const { title, current, exact = true } = Astro.props;
-// The home page is the Overview tab: no sub-navigation, and its title is the site title alone
+// The home page is the Overview tab, and Products has pages of its own: no sub-navigation, and its title is the site title alone
 // (catalogue-site, Home page chrome).
 const home = current === 'home';
-const division = home ? 'overview' : ['skills', 'skill-map', 'rules'].includes(current) ? 'skills' : 'software';
+const division = home ? 'overview' : ['skills', 'skill-map', 'rules'].includes(current) ? 'skills' : current === 'products' ? 'products' : 'software';
 const root = rootFor(Astro.url.pathname);
 ---
 
@@ -47,7 +47,7 @@ const root = rootFor(Astro.url.pathname);
   <body data-root={root}>
     <a class="skip-link" href="#main">Skip to content</a>
     <Header root={root} current={division} />
-    {!home && <SubNav root={root} current={current} exact={exact} />}
+    {!home && division !== 'products' && <SubNav root={root} current={current} exact={exact} />}
     <main id="main">
       <slot />
     </main>

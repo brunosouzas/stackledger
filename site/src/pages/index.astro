@@ -130,6 +130,20 @@ const cls = (name: string) => `module ${placed[name].classes}`;
           </ul>
         </article>
       )}
+      {home.products && (
+        <article class={cls('products')} data-module="products" data-place={placed.products.place}>
+          <h2>What do we build?</h2>
+          <p>{plural(home.products.products, 'product')} and {home.products.families === 1 ? '1 family' : `${home.products.families} families`}.</p>
+          <ul class="module-items">
+            {home.products.items.map((item: { title: string; href: string }) => (
+              <li><a href={href(root, item.href)}>{item.title}</a></li>
+            ))}
+          </ul>
+          <ul class="module-links">
+            <li><a href={href(root, 'products/')}>See all products</a></li>
+          </ul>
+        </article>
+      )}
       {home.links && (
         <article class={cls('links')} data-module="links" data-place={placed.links.place}>
           <h2>Where else?</h2>

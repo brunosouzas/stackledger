@@ -1004,6 +1004,29 @@ tbody tr:last-child td {
   font-weight: 600;
 }
 
+/* Links of an item page (catalogue-site, Links on item pages): an icon, when the link has one, before its text. */
+.item-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-site-space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-site-space-xs);
+  overflow-wrap: anywhere;
+}
+
+/* Sized only: a display here would outrank .themed-dark { display: none } and show both. */
+.item-links img {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 /* Last: a hidden element stays hidden whatever its display above (the search and filters hide rows and blocks). */
 [hidden] {
   display: none !important;

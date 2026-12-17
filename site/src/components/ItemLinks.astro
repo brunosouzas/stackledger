@@ -1,0 +1,33 @@
+---
+// The links of an item page (catalogue-site, Links on item pages): each opens in a new tab through
+// NewTabLink, with its title (or its URL's host) and, when its icon is a home link icon, that icon. The
+// icon is decoration (alt=""), so the accessible name is the text followed by the new-tab suffix. An item
+// without links shows nothing, not even the heading.
+import NewTabLink from './NewTabLink.astro';
+import { href } from '../lib/site';
+
+interface Props {
+  root: string;
+  links?: { url: string; text: string; icon?: string }[] | undefined;
+}
+const { root, links = [] } = Astro.props;
+---
+
+{
+  links.length > 0 && (
+    <section class="card" aria-labelledby="links">
+      <h2 id="links" class="card-title">Links</h2>
+      <ul class="item-links" role="list">
+        {links.map((link) => (
+          <li>
+            <NewTabLink href={link.url}>
+              {link.icon && <img class="themed-light" src={href(root, `link-icons/${link.icon}-light.svg`)} alt="" width="20" height="20" />}
+              {link.icon && <img class="themed-dark" src={href(root, `link-icons/${link.icon}-dark.svg`)} alt="" width="20" height="20" />}
+              {link.text}
+            </NewTabLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

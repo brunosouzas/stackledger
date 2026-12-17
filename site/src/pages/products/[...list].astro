@@ -1,0 +1,78 @@
+---
+// Products page (catalogue-site, Products page): a grid of Workbench modules, one column each at the home's
+// column counts, the last one spanning the rest of its row: families, products, channels and the licences the
+// products are published under. A module with nothing to show is not drawn; none holds a state badge. Only
+// built with a valid system.
+import Base from '../../layouts/Base.astro';
+import { href, rootFor, site } from '../../lib/site';
+
+export function getStaticPaths() {
+  return site.products ? [{ params: { list: undefined }, props: {} }] : [];
+}
+
+const root = rootFor(Astro.url.pathname);
+const data = site.products;
+const plural = (count: number, word: string) => `${count} ${count === 1 ? word : `${word}s`}`;
+const placed = Object.fromEntries(data.placed.map((module: { module: string; classes: string; boxes: Record<string, { row: number; column: number; width: number; height: number }> }) => [module.module, {
+  classes: module.classes,
+  place: Object.entries(module.boxes).map(([columns, box]) => `${columns}:${box.row},${box.column},${box.width},${box.height}`).join(' '),
+}]));
+const cls = (name: string) => `module ${placed[name].classes}`;
+---
+
+<Base title="Products" current="products">
+  <section class="container section">
+    <h1>Products</h1>
+    <p class="lead">{plural(data.products.length, 'product')} and {data.families.length === 1 ? '1 family' : `${data.families.length} families`}.</p>
+    <div class="home-grid">
+      {
+        placed.families && (
+          <article class={cls('families')} data-module="families" data-place={placed.families.place}>
+            <h2>Families</h2>
+            <ul class="module-items">
+              {data.familyList.map((family: { title: string; href: string; count: number }) => (
+                <li><a href={href(root, family.href)}>{family.title}</a><span class="muted">{plural(family.count, 'product')}</span></li>
+              ))}
+            </ul>
+          </article>
+        )
+      }
+      <article class={cls('products')} data-module="products" data-place={placed.products.place}>
+        <h2>Products</h2>
+        <ul class="module-items">
+          {data.products.map((product: { title: string; href: string; family?: { title: string }; channels: string[] }) => (
+            <li>
+              <a href={href(root, product.href)}>{product.title}</a>
+              {product.family && <span class="muted">{product.family.title}</span>}
+              {product.channels.length > 0 && <span class="muted">{product.channels.join(', ')}</span>}
+            </li>
+          ))}
+        </ul>
+      </article>
+      {
+        placed.channels && (
+          <article class={cls('channels')} data-module="channels" data-place={placed.channels.place}>
+            <h2>Channels</h2>
+            <ul class="module-items">
+              {data.channels.map((channel: { name: string; count: number }) => (
+                <li><span>{channel.name}</span><span class="muted">{plural(channel.count, 'product')}</span></li>
+              ))}
+            </ul>
+          </article>
+        )
+      }
+      {
+        placed.published && (
+          <article class={cls('published')} data-module="published" data-place={placed.published.place}>
+            <h2>Published under</h2>
+            <ul class="module-items">
+              {data.spdx.map((licence: { name: string; count: number }) => (
+                <li><span>{licence.name}</span><span class="muted">{plural(licence.count, 'product')}</span></li>
+              ))}
+            </ul>
+          </article>
+        )
+      }
+    </div>
+  </section>
+</Base>

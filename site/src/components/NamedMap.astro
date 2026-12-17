@@ -1,0 +1,70 @@
+---
+// The drawing of a named map (catalogue-site, Named map pages and Family page content): the zoom and zone tools,
+// the map in both themes with its line chips, and the symbols. Used by /maps/<name>/ and by a family's page, so
+// zoom, pan and both themes behave the same; the page that uses it imports scripts/map.ts.
+import Themed from './Themed.astro';
+import { site } from '../lib/site';
+
+interface Props {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  map: any;
+}
+const { map } = Astro.props;
+const { lines, zones, symbols } = map;
+---
+
+    {
+      !map.empty && (
+        <div class="map-tools" data-map-tools hidden>
+          <div class="map-zoom" role="group" aria-label="Zoom">
+            <button type="button" class="btn" data-zoom="in" aria-label="Zoom in"><span class="icon" set:html={site.icons.zoomIn} /></button>
+            <button type="button" class="btn" data-zoom="out" aria-label="Zoom out"><span class="icon" set:html={site.icons.zoomOut} /></button>
+            <button type="button" class="btn" data-zoom="reset"><span class="icon" set:html={site.icons.reset} />Reset</button>
+          </div>
+          {
+            zones.length > 0 && (
+              <label class="field map-zone">
+                Zone
+                <select data-zone-filter>
+                  <option value="">All zones</option>
+                  {zones.map((zone: { name: string; title: string }) => <option value={zone.name}>{zone.title}</option>)}
+                </select>
+              </label>
+            )
+          }
+        </div>
+      )
+    }
+    <div class="map-frame" data-map data-zone-mode="list">
+      <Themed light={map.light} dark={map.dark} class="map-canvas" />
+    </div>
+{
+      lines.length > 0 && (
+        <div class="map-lines" data-map-lines>
+          <h2 class="visually-hidden">Journeys</h2>
+          <ul class="line-chips">
+            {lines.map((line: { ref: string; title: string; badgeSvg: string }) => (
+              <li>
+                <button type="button" class="btn" data-line={line.ref} aria-pressed="false">
+                  <span class="badge" set:html={line.badgeSvg} />
+                  {line.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+    <h2 class="visually-hidden">Symbols</h2>
+    <ul class="map-symbols">
+      {
+        symbols.map((symbol: { light: string; dark: string; label: string }) => (
+          <li>
+            <div class="map-symbol" aria-hidden="true">
+              <Themed light={symbol.light} dark={symbol.dark} class="symbol" />
+            </div>
+            {symbol.label}
+          </li>
+        ))
+      }
+    </ul>

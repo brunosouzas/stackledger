@@ -26,6 +26,11 @@ const kinds: Record<string, string> = { skill: 'Skill', playbook: 'Playbook', ag
         <p class="muted" data-plugin>Plugin <strong>{page.plugin}</strong> · Marketplace <strong>{page.marketplace}</strong></p>
       )
     }
+    {
+      page.shippedBy && (
+        <p class="muted" data-shipped-by>Shipped by {page.shippedBy.map((product: { title: string; href: string }, index: number) => <>{index > 0 && ', '}<a href={href(root, product.href)}>{product.title}</a></>)}</p>
+      )
+    }
     <p class="lead">{page.description}</p>
 
     <section aria-labelledby="relations">

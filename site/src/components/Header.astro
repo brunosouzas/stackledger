@@ -1,14 +1,15 @@
 ---
 // The tab bar (catalogue-site, Tab bar): stackledger's Signature and the site title, linking the home; the
 // division tabs; the theme switch. Overview is the home; Software opens the map; Skills, only when the build
-// was given a skill set, opens the skills map when it draws a line, else the skills list. Each division's
+// was given a skill set, opens the skills map when it draws a line, else the skills list; Products, only when the
+// catalogue has a valid system, opens the products page. Each division's
 // pages are in its sub-navigation (SubNav.astro).
 import ThemeSwitch from './ThemeSwitch.astro';
 import { href, site } from '../lib/site';
 
 interface Props {
   root: string;
-  current: 'overview' | 'software' | 'skills';
+  current: 'overview' | 'software' | 'skills' | 'products';
 }
 const { root, current } = Astro.props;
 const skills = site.skills;
@@ -16,6 +17,8 @@ const tabs = [
   { key: 'overview', title: 'Overview', path: '' },
   { key: 'software', title: 'Software', path: 'map/' },
   ...(skills ? [{ key: 'skills', title: 'Skills', path: skills.map.empty ? 'skills/' : 'skill-map/' }] : []),
+  // Products, only when the catalogue has a valid system (catalogue-site, Tab bar).
+  ...(site.products ? [{ key: 'products', title: 'Products', path: 'products/' }] : []),
 ];
 ---
 

@@ -1,0 +1,71 @@
+---
+// Product page (catalogue-site, Product page content, Plugins of a product): the system's title, description
+// and owner, its family, channels, the licence it is published under, its links, its parts and, when it names
+// a marketplace the skill set holds, the plugins with their skills, playbooks and agents.
+import Base from '../../layouts/Base.astro';
+import ItemLinks from '../../components/ItemLinks.astro';
+import { href, rootFor, site } from '../../lib/site';
+
+export function getStaticPaths() {
+  return (site.products?.products ?? []).map((page: { slug: string }) => ({ params: { name: page.slug }, props: { page } }));
+}
+
+const { page } = Astro.props;
+const root = rootFor(Astro.url.pathname);
+const market = page.marketplace as { name: string; title?: string; plugins?: { name: string; items: { name: string; kind: string; href: string }[] }[] } | undefined;
+---
+
+<Base title={page.title} current="products" exact={false}>
+  <article class="container section">
+    <p class="kicker">Product</p>
+    <h1>{page.title}</h1>
+    {page.description && <p class="lead">{page.description}</p>}
+    <div class="item-grid">
+      <section class="card" aria-labelledby="details">
+        <h2 id="details" class="card-title">Details</h2>
+        <dl class="fields">
+          <dt>Name</dt>
+          <dd><code>{page.name}</code></dd>
+          <dt>Owner</dt>
+          <dd>{page.owner}</dd>
+          {page.family && <><dt>Family</dt><dd><a href={href(root, page.family.href)}>{page.family.title}</a></dd></>}
+          {page.channels.length > 0 && <><dt>Channels</dt><dd>{page.channels.join(', ')}</dd></>}
+          {page.spdx && <><dt>Published under</dt><dd>{page.spdx}</dd></>}
+          {market && <><dt>Marketplace</dt><dd>{market.title ?? market.name}</dd></>}
+        </dl>
+      </section>
+      <section class="card" aria-labelledby="parts">
+        <h2 id="parts" class="card-title">Parts</h2>
+        {
+          page.parts.length === 0 ? (
+            <p>This product has no parts.</p>
+          ) : (
+            <ul class="plain-list">
+              {page.parts.map((part: { title: string; href: string; type: string; lifecycle: string }) => (
+                <li><a href={href(root, part.href)}>{part.title}</a> <span class="muted">({part.type}, {part.lifecycle})</span></li>
+              ))}
+            </ul>
+          )
+        }
+      </section>
+      <ItemLinks root={root} links={page.links} />
+      {
+        market && market.plugins && (
+          <section class="card" aria-labelledby="plugins">
+            <h2 id="plugins" class="card-title">Plugins</h2>
+            {market.plugins.map((plugin) => (
+              <>
+                <h3>{plugin.name}</h3>
+                <ul class="plain-list">
+                  {plugin.items.map((item) => (
+                    <li><a href={href(root, item.href)}>{item.name}</a> <span class="muted">({item.kind})</span></li>
+                  ))}
+                </ul>
+              </>
+            ))}
+          </section>
+        )
+      }
+    </div>
+  </article>
+</Base>

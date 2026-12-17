@@ -5,6 +5,8 @@ import Base from '../../layouts/Base.astro';
 import { href, rootFor, site } from '../../lib/site';
 
 const root = rootFor(Astro.url.pathname);
+// The Product column exists only when some component is a part of a product (catalogue-site, Software list).
+const withProduct = site.rows.some((row) => row.product);
 const filters = [
   { key: 'kind', label: 'Kind', options: site.filters.kind },
   { key: 'zone', label: 'Zone', options: site.filters.zone },
@@ -44,6 +46,7 @@ const filters = [
             <th role="columnheader" scope="col">Type</th>
             <th role="columnheader" scope="col">Lifecycle or status</th>
             <th role="columnheader" scope="col">Owner</th>
+            {withProduct && <th role="columnheader" scope="col">Product</th>}
             <th role="columnheader" scope="col">Zone</th>
           </tr>
         </thead>
@@ -56,6 +59,7 @@ const filters = [
                 <td role="cell" data-label="Type" data-column="type">{row.type}</td>
                 <td role="cell" data-label="Lifecycle or status" data-column="state">{row.state}</td>
                 <td role="cell" data-label="Owner" data-column="owner">{row.owner}</td>
+                {withProduct && <td role="cell" data-label="Product" data-column="product">{row.product ? <a href={href(root, row.product.href)}>{row.product.title}</a> : ''}</td>}
                 <td role="cell" data-label="Zone" data-column="zone">{row.zone}</td>
               </tr>
             ))

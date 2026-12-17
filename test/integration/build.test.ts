@@ -32,7 +32,7 @@ interface Plan {
   out: string;
   /** build-with-faults.mjs build hooks: a font file the packages lack, a page Astro wrote changed. */
   missingFont?: string;
-  pageEdit?: { page: string; kind: 'style' | 'font-css' };
+  pageEdit?: { page: string; kind: 'style' | 'font-css' | 'html'; html?: string };
   fail?: Fault[];
   swap?: { to: string; kind: 'link' | 'folder'; after?: Fault; atCheck?: number };
   readOnlyStaging?: boolean;

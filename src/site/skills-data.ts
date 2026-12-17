@@ -42,6 +42,8 @@ export interface SkillItemPage extends ItemLink {
   namedLines?: { ref: string; title: string; badgeSvg: string; map: string; href: string }[];
   /** The component names the item declares (`stackledger-software`); `software` is their links, joined with the catalogue by src/site/software-links.ts. */
   declaredSoftware?: string[]; software?: SoftwareLink[];
+  /** The products that ship the item's marketplace, ordered by title (src/site/products.ts); absent for none. */
+  shippedBy?: { title: string; href: string }[];
 }
 /** A row of the Skills list; `plugin` and `marketplace` (its title) are empty for a loose item. */
 export interface SkillsRow extends ItemLink { plugin: string; marketplace: string; description: string; rules: number }
