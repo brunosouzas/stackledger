@@ -97,6 +97,10 @@ Copy the Caddyfile, replace `catalogue.example.org`, `127.0.0.1:4180` and `/srv/
 
 Run the same anonymous checks as above, plus: sign in as a reader and as a signed-in identity outside `readers` (refused everywhere), send a client `X-Auth-Request-Groups: readers` header as that identity (still refused), and stop oauth2-proxy (every site request must fail with no content). The integration test does these with the real example Caddyfile and a small local stand-in for oauth2-proxy; it does not replace checking your identity provider's claims and network boundary.
 
+## A public site of fictitious data
+
+The rules above are for a catalogue with real data, which always sits behind sign-in ([ADR 13](adr/0013-one-private-site-at-the-root.md)). A site built only from fictitious files that nobody pays for, such as [the demo](demo.md), may be public: there is nothing in it to protect. Its pages keep `noindex`. Before you remove the sign-in from a site, check that every file of its catalogue and skill set is fictitious; one real licence makes it a real catalogue again.
+
 ## Calendar files are downloads, not subscriptions
 
 `/renewals.ics` is for download and import. Calendar services fetch subscriptions without the reader's sign-in, so Access or the generic proxy refuses them. Never publish the file outside the protected address to make subscriptions work: it holds costs ([calendar rules](site.md#one-host-one-audience)).
