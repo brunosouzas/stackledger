@@ -23,7 +23,7 @@ const shots = [
   ['site-map-dark', '/map/', 900, 2, false, 'dark'],
   ['site-software', '/software/', 800, 1, false, 'light'],
   ['site-component', '/software/github/', 900, 2, true, 'light'],
-  ['site-licence-full', '/licences/licence-github/', 800, 1, false, 'light'],
+  ['site-licence', '/licences/licence-github/', 800, 1, false, 'light'],
   ['site-journeys', '/journeys/', 800, 1, false, 'light'],
   ['site-journey', '/journeys/ship/', 960, 2, false, 'light'],
   ['site-reports', '/reports/', 800, 1, false, 'light'],

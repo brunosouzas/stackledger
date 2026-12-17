@@ -100,7 +100,7 @@ Kept by hand: update it in the pull request that adds, moves or removes a module
 | `src/skills/` | Read and check a skill set (`marketplace.ts` reads a plugin marketplace's manifest, `resolve.ts` resolves plain and `plugin:name` names, `refs.ts` parses and resolves the skill references of a catalogue's named maps, `software.ts` checks the declared software against a catalogue's components, `standard.ts` pins the version of the skill standard and names the rule each problem breaks, `lines.ts` reads the map files of journeys and resolves zones: marketplaces, `loose` and playbooks; `placement.ts` gives a large map's unplaced stations target cells by zone; `plugins-installed.ts`, `plugins-drift.ts` and `drift-command.ts` compare the Claude Code plugins installed on this machine with the marketplace clones, files only), its map files, Mermaid pages and the skills metro model |
 | `src/errors.ts`, `control.ts`, `stdout.ts` | Shared output handling |
 | `src/index.ts` | Library entry |
-| `scripts/` | Release steps, backdrop data and the repository art |
+| `scripts/` | Release steps, backdrop data, the repository art, the README screenshots (`screenshots.mjs`) and the demo deploy's locked wrangler (`demo-deploy/`) |
 | `skills/` | The agent skills shipped with the package and, and, through the link `plugins/stackledger/skills`, the skills of the `stackledger` plugin of the Claude Code marketplace in `.claude-plugin/` (the marketplace and the plugin are not shipped in the package) |
 | `examples/` | Fictitious catalogues (`demo/` is the public demo's), machine snapshot, skill sets and hosting templates |
 
