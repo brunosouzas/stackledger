@@ -103,3 +103,27 @@ describe('Process names and order', () => {
     expect(page.followers.map(item => item.title)).toEqual(['First', 'Second']);
   });
 });
+
+describe('Processes annotation, on the site', () => {
+  test('Component follows a process: once, though written twice', () => {
+    const found = data(note(component('forge'), 'deliver-change, deliver-change'), process('deliver-change'));
+    expect(found.processes[0]!.followers).toEqual([{ title: 'forge', href: 'software/forge/' }]);
+  });
+  test('Process that does not exist: no follower', () => {
+    const found = data(note(component('forge'), 'ghost'), process('deliver-change'));
+    expect(found.processes[0]!.followers).toEqual([]);
+  });
+  test('A name matches ignoring ASCII case only', () => {
+    // U+212A KELVIN SIGN lowers to "k" in Unicode but is not an ASCII letter.
+    const found = data(note(component('forge'), '\u212Aeep'), process('keep'));
+    expect(found.processes[0]!.followers).toEqual([]);
+  });
+});
+
+describe('Process names and order, ties', () => {
+  test('Same shown name ignoring case: by name', () => {
+    const found = data(set(process('p2'), 'metadata.title', 'Alpha'), set(process('p1'), 'metadata.title', 'alpha'));
+    expect(found.processes.map(page => page.href)).toEqual(['processes/p1/', 'processes/p2/']);
+  });
+});
+

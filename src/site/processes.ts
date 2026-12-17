@@ -13,6 +13,7 @@ import { coverTree, toSvg, validateCoverSpec } from '@brunosouzas/signwright';
 import { withoutControls } from '../control.js';
 import { compareText } from '../identity.js';
 import { declaredProcesses } from '../discovery/annotations.js';
+import { lowerAscii } from '../product.js';
 import type { SetItem } from '../skills/lines.js';
 import { cleanText } from '../skills/metro.js';
 import { lookupIn, parseSkillRef } from '../skills/refs.js';
@@ -39,7 +40,7 @@ export interface ProcessPage extends ProcessRef {
   /** The path's drawings; absent when signwright refused the flow, and the page shows the list alone. */
   path?: PathDrawing;
   gates: GateRow[];
-  software: { title: string; href?: string; impact: number }[];
+  software: { title: string; href?: string; impact: number; truncated: boolean }[];
   skills: UseRef[];
   followers: ProcessRef[];
 }
@@ -61,7 +62,7 @@ const MAIN_ROW = 4;
 export const PATH_ID = 'process-path';
 
 const shownName = (item: { metadata: { name: string; title?: string | undefined } }): string => cleanText(item.metadata.title ?? item.metadata.name) || item.metadata.name;
-const byShownName = <T extends { title: string }>(one: T, two: T): number => compareText(one.title.toLowerCase(), two.title.toLowerCase()) || compareText(one.title, two.title);
+const byShownName = <T extends { title: string }>(one: T, two: T): number => compareText(one.title.toLowerCase(), two.title.toLowerCase());
 const processHref = (name: string) => `processes/${name.toLowerCase()}/`;
 
 /** The flow of a process: its steps in order in one lane, rows of up to 4, a gate's step as a decision node.
@@ -107,7 +108,7 @@ export function buildProcesses(input: Inputs): { data: ProcessesData; notes: str
   if (!view.processes.length) return undefined;
   const lookup = input.items ? lookupIn(input.items) : undefined;
   const pageHrefs = new Set((input.skills?.items ?? []).map(item => item.href));
-  const impacts = new Map(input.components.map(page => [page.slug, page.impact.dependants.length]));
+  const impacts = new Map(input.components.map(page => [page.slug, { count: page.impact.dependants.length, truncated: page.impact.truncated === true }]));
   const componentSlugs = new Map(view.components.map(component => [component.metadata.name.toLowerCase(), component]));
 
   /** A skill reference as shown: its item's page when the set holds it, else the text as written. */
@@ -130,11 +131,11 @@ export function buildProcesses(input: Inputs): { data: ProcessesData; notes: str
   };
 
   // Who follows each valid process, as the catalogue declares it: components and systems by their own annotation.
-  const byName = new Map(view.processes.map(process => [process.metadata.name.toLowerCase(), process]));
+  const byName = new Map(view.processes.map(process => [lowerAscii(process.metadata.name), process]));
   const followersOf = new Map<string, ProcessRef[]>();
   const followed = (item: { metadata: { name: string; title?: string | undefined; annotations?: Record<string, string> | undefined } }, href: string, then: (process: string) => void) => {
     for (const written of declaredProcesses(item.metadata.annotations).names) {
-      const key = written.toLowerCase();
+      const key = lowerAscii(written);
       if (!byName.has(key)) continue;
       followersOf.set(key, [...(followersOf.get(key) ?? []), { title: shownName(item), href }]);
       then(key);
@@ -143,7 +144,7 @@ export function buildProcesses(input: Inputs): { data: ProcessesData; notes: str
   for (const component of view.components) followed(component, `software/${component.metadata.name.toLowerCase()}/`, () => {});
   const productGaps: ProcessRef[] = [];
   for (const system of view.systems) {
-    const own = declaredProcesses(system.metadata.annotations).names.filter(name => byName.has(name.toLowerCase()));
+    const own = declaredProcesses(system.metadata.annotations).names.filter(name => byName.has(lowerAscii(name)));
     followed(system, `products/${system.metadata.name.toLowerCase()}/`, () => {});
     if (!own.length) productGaps.push({ title: shownName(system), href: `products/${system.metadata.name.toLowerCase()}/` });
   }
@@ -159,7 +160,7 @@ export function buildProcesses(input: Inputs): { data: ProcessesData; notes: str
     const gates: GateRow[] = steps.flatMap(step => step.gate ? [{ process: ref, step: step.number, stepName: step.name, role: step.gate.role, decides: step.gate.decides }] : []);
     const used = steps.flatMap(step => step.uses);
     const software = [...new Map(used.filter(use => use.kind === 'component').map(use => [use.href ?? use.title, use])).values()]
-      .map(use => ({ title: use.title, ...(use.href ? { href: use.href } : {}), impact: use.href ? impacts.get(use.href.split('/')[1]!) ?? 0 : 0 }))
+      .map(use => ({ title: use.title, ...(use.href ? { href: use.href } : {}), impact: use.href ? impacts.get(use.href.split('/')[1]!)?.count ?? 0 : 0, truncated: use.href ? impacts.get(use.href.split('/')[1]!)?.truncated ?? false : false }))
       .sort(byShownName);
     const skills = [...new Map(used.filter(use => use.kind !== 'component').map(use => [`${use.kind}:${use.title}`, use])).values()].sort(byShownName);
     const source = process.spec.source;
@@ -182,7 +183,8 @@ export function buildProcesses(input: Inputs): { data: ProcessesData; notes: str
   const coverage: CoverageEntry[] = [
     ...productGaps.sort(byShownName).map(item => ({ kind: 'product' as const, item })),
     ...pages.filter(page => page.lifecycle === 'active' && page.followers.length === 0).map(page => ({ kind: 'process' as const, process: { title: page.title, href: page.href } })),
-    ...pages.filter(page => page.lifecycle === 'deprecated').flatMap(page => page.followers.map(item => ({ kind: 'follower' as const, item, process: { title: page.title, href: page.href } }))),
+    ...pages.filter(page => page.lifecycle === 'deprecated').flatMap(page => page.followers.map(item => ({ kind: 'follower' as const, item, process: { title: page.title, href: page.href } })))
+      .sort((one, two) => byShownName(one.item, two.item) || byShownName(one.process, two.process)),
   ];
   const drawnModules = ['processes', ...(gates.length ? ['gates'] : []), 'coverage'];
   return { data: { processes: pages, list, gates, coverage, placed: place(drawnModules, () => [1, 1]) }, notes };

@@ -413,7 +413,7 @@ function crossCheck(unique: Identified[], first: Map<string, Identified>, proble
 /** `stackledger/processes` of served components and systems (catalogue: Processes annotation): warnings only.
  * A name matches a valid process, ignoring ASCII case; a Resource's annotation is not read. */
 function processAnnotations(unique: Identified[], problems: Problem[]): void {
-  const valid = new Set(unique.filter(e => e.kind === 'Process' && e.passed).map(e => e.name.toLowerCase()));
+  const valid = new Set(unique.filter(e => e.kind === 'Process' && e.passed).map(e => lowerAscii(e.name)));
   for (const entity of unique) {
     if ((entity.kind !== 'Component' && entity.kind !== 'System') || !entity.passed) continue;
     const annotations = (entity.passed as Component | System).metadata.annotations;
@@ -423,7 +423,7 @@ function processAnnotations(unique: Identified[], problems: Problem[]): void {
     if (declared.empty) problems.push(problem(entity.source, path, 'Empty process name in the list', 'warning'));
     if (declared.repeated) problems.push(problem(entity.source, path, 'A process name is written twice in the list', 'warning'));
     for (const name of declared.names) {
-      if (!valid.has(name.toLowerCase())) problems.push(problem(entity.source, path, `Process ${JSON.stringify(withoutControls(name))} does not exist or is not valid; this item follows no process by it`, 'warning'));
+      if (!valid.has(lowerAscii(name))) problems.push(problem(entity.source, path, `Process ${JSON.stringify(withoutControls(name))} does not exist or is not valid; this item follows no process by it`, 'warning'));
     }
   }
 }

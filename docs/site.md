@@ -111,7 +111,7 @@ The home's modules sit in one grid: 4 columns from 1024 pixels, 2 from 640, 1 be
 | What software is there? | Always | The numbers of components, licences and drawn journeys. Links Map, List, Journeys and Reports. |
 | What skills are there? | A skill set | The numbers of skills, playbooks, agents and rules, then of journeys and marketplaces. Links Map (only when the skills map draws a line), List and Rules. |
 | What do we build? | A valid `System` | The numbers of products and families and the first five products by name, each linking its page. Links `/products/`. |
-| How do we work? | A valid `Process` | The numbers of processes and of gaps and the first five processes by name; its state is "All declared" (healthy) or "<n> gaps" (transitional). Links `/processes/`. |
+| How do we work? | A valid `Process` | The numbers of processes and of gates and the first five processes by name; its state is "All declared" (healthy) or "<n> gaps" (transitional). Links `/processes/`. |
 | Where else? | `spec.site.home.links` | The links with `icon` as a row of icons (no title text, no description), then the others as a list (title, description, URL), each group in the order given; every link opens in a new tab, and says so to screen readers (see the security rules below). |
 
 Without JavaScript every page still works as a document: the whole map, both legends and the full, unfiltered table are shown; only zoom, filters and search need the page scripts.
@@ -128,7 +128,7 @@ The joins: a component page names its product; the software list gains a Product
 
 The Processes division reads the `Process` kind ([the catalogue format](catalogue-format.md#processes)). With at least one valid process the site has the Processes tab, `/processes/` and a page per process under `/processes/<name>/`; without one, none exist. The tab has no menu under the bar.
 
-`/processes/` is a grid of modules with the home's column counts: the processes (title and summary), the gates (each gate with its process, step and role, left out when there is none) and the coverage, "Declared in the catalogue": products that declare no process, active processes with no follower and followers of a deprecated process, or "Every product declares a process".
+`/processes/` is a grid of modules with the home's column counts: the processes (title, lifecycle, number of steps and of followers), the gates (each gate with its process, step and role, left out when there is none) and the coverage, "Declared in the catalogue": products that declare no process, active processes with no follower and followers of a deprecated process, or "Every product declares a process".
 
 **The path** on a process page is a flow drawn by signwright from the steps: one lane, four steps to a row, a gate shown with the decision icon. Each process has four drawings (wide and standing, light and dark) and the page shows one by width (from 1024 pixels) and theme. A step name is drawn as text with its backticks replaced by quotes. A flow signwright refuses is replaced by the list of steps, and the build report says `Process <name>: drawn as a list: <problem>`.
 

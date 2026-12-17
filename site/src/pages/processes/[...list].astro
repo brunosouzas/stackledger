@@ -32,7 +32,7 @@ type Entry = { kind: 'product'; item: Ref } | { kind: 'process'; process: Ref } 
         <ul class="module-items">
           {data.list.map((process: { title: string; href: string; lifecycle: string; steps: number; followers: number }) => (
             <li>
-              <a href={href(root, process.href)}>{process.title}</a>
+              <a href={href(root, process.href)}>{process.title}</a>{' '}
               <span class="muted">{process.lifecycle}, {plural(process.steps, 'step')}, {plural(process.followers, 'follower')}</span>
             </li>
           ))}
@@ -45,7 +45,7 @@ type Entry = { kind: 'product'; item: Ref } | { kind: 'process'; process: Ref } 
             <ul class="module-items">
               {data.gates.map((gate: { process: Ref; step: number; stepName: string; role: string; decides: string }) => (
                 <li>
-                  <a href={href(root, gate.process.href)}>{gate.process.title}</a>
+                  <a href={href(root, gate.process.href)}>{gate.process.title}</a>{' '}
                   <span class="muted">step {gate.step}, {gate.stepName}: {gate.role} decides {gate.decides}</span>
                 </li>
               ))}
@@ -62,9 +62,9 @@ type Entry = { kind: 'product'; item: Ref } | { kind: 'process'; process: Ref } 
             <ul class="module-items" data-coverage>
               {(data.coverage as Entry[]).map((entry) => (
                 <li>
-                  {entry.kind === 'product' && <><a href={href(root, entry.item.href)}>{entry.item.title}</a><span class="muted">declares no process</span></>}
-                  {entry.kind === 'process' && <><a href={href(root, entry.process.href)}>{entry.process.title}</a><span class="muted">has no follower</span></>}
-                  {entry.kind === 'follower' && <><a href={href(root, entry.item.href)}>{entry.item.title}</a><span class="muted">follows the deprecated</span><a href={href(root, entry.process.href)}>{entry.process.title}</a></>}
+                  {entry.kind === 'product' && <><a href={href(root, entry.item.href)}>{entry.item.title}</a>{' '}<span class="muted">declares no process</span></>}
+                  {entry.kind === 'process' && <><a href={href(root, entry.process.href)}>{entry.process.title}</a>{' '}<span class="muted">has no follower</span></>}
+                  {entry.kind === 'follower' && <><a href={href(root, entry.item.href)}>{entry.item.title}</a>{' '}<span class="muted">follows the deprecated</span>{' '}<a href={href(root, entry.process.href)}>{entry.process.title}</a></>}
                 </li>
               ))}
             </ul>

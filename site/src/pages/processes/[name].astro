@@ -66,10 +66,10 @@ const kinds: Record<string, string> = { skill: 'skill', playbook: 'playbook', ag
           <section class="card" aria-labelledby="software" data-module="software">
             <h2 id="software" class="card-title">Software used</h2>
             <ul class="plain-list">
-              {page.software.map((item: { title: string; href?: string; impact: number }) => (
+              {page.software.map((item: { title: string; href?: string; impact: number; truncated: boolean }) => (
                 <li>
                   {item.href ? <a href={href(root, item.href)}>{item.title}</a> : <span>{item.title}</span>}
-                  {item.href && <span class="muted"> ({item.impact === 1 ? '1 depends on it' : `${item.impact} depend on it`})</span>}
+                  {item.href && <span class="muted"> ({item.truncated ? `${item.impact}+ depend on it` : item.impact === 1 ? '1 depends on it' : `${item.impact} depend on it`})</span>}
                 </li>
               ))}
             </ul>

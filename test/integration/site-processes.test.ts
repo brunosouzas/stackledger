@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { component, process, set, system } from '../unit/helpers.js';
+import { component, layout, line, process, set, system } from '../unit/helpers.js';
 import { activeParts } from '../unit/svg-helpers.js';
 import { yaml } from './mcp-helpers.js';
 import { cli, root } from './helpers.js';
@@ -83,7 +83,10 @@ beforeAll(async () => {
       note(titled(system('loomwork-cli'), HOSTILE), 'deliver-change')),
     twelve: only('twelve', set(process('deliver-change'), 'spec.steps', ['Write the proposal', 'Review the spec', 'Implement the change', 'Open a draft pull request', 'Independent review', 'Mark ready for review',
       'Approve and merge', 'Verify after merge', 'Release the package', 'Deploy to production', 'Announce the release', 'Close the card'].map(name => ({ name, gate: gate() })))),
-    long: only('long', set(process('deliver-change'), 'spec.steps', [{ name: 'x'.repeat(40) }, { name: 'Merge' }])),
+    long: only('long', set(process('deliver-change'), 'spec.steps', [{ name: 'x'.repeat(40) }, { name: 'Merge' }]),
+      // A named map whose skill stop is not drawn, so its report line comes before the process line.
+      component('a'), set(line('tools'), 'spec.stops', ['component:a', 'skill:writer']),
+      set(set(layout('family'), 'spec.lines', ['tools']), 'spec.stations', { 'component:a': [0, 0] })),
     seven: only('seven', ...Array.from({ length: 7 }, (_, i) => titled(process(`p${i}`), `Process ${'gfedcba'[i]}`))),
     ordered: only('ordered', titled(process('p1'), 'beta'), titled(process('p2'), 'Alpha'), titled(process('p3'), 'gamma'), process('release'),
       set(process('audit'), 'spec.steps', [{ name: 'Look', gate: gate() }, { name: 'Report' }]),
@@ -138,8 +141,8 @@ test('Processes without sub-navigation', () => {
 // Processes page
 test('Two processes', () => {
   const html = main(page(outs.full!, 'processes'));
-  expect(html).toContain('<a href="../processes/deliver-change/">Deliver a change</a><span class="muted">active, 4 steps, 3 followers</span>');
-  expect(html).toContain('<a href="../processes/release/">release</a><span class="muted">deprecated, 2 steps, 1 follower</span>');
+  expect(html).toContain('<a href="../processes/deliver-change/">Deliver a change</a> <span class="muted">active, 4 steps, 3 followers</span>');
+  expect(html).toContain('<a href="../processes/release/">release</a> <span class="muted">deprecated, 2 steps, 1 follower</span>');
   const gates = block(html, 'gates')!;
   expect([...gates.matchAll(/<li>/g)]).toHaveLength(3);
   expect(gates).toContain('step 3, Review: group:loomwork decides merge');
@@ -156,9 +159,9 @@ test('Gaps', () => {
   expect(coverage).toContain('<h2>Declared in the catalogue</h2>');
   expect(coverage).not.toMatch(/compliant/i);
   expect([...coverage.matchAll(/<li>/g)]).toHaveLength(3);
-  expect(coverage).toContain('<a href="../products/loomwork-skills/">Loomwork skills</a><span class="muted">declares no process</span>');
-  expect(coverage).toContain('<a href="../processes/audit/">audit</a><span class="muted">has no follower</span>');
-  expect(coverage).toContain('<a href="../software/forge/">Forge</a><span class="muted">follows the deprecated</span><a href="../processes/release/">release</a>');
+  expect(coverage).toContain('<a href="../products/loomwork-skills/">Loomwork skills</a> <span class="muted">declares no process</span>');
+  expect(coverage).toContain('<a href="../processes/audit/">audit</a> <span class="muted">has no follower</span>');
+  expect(coverage).toContain('<a href="../software/forge/">Forge</a> <span class="muted">follows the deprecated</span> <a href="../processes/release/">release</a>');
   const home = block(page(outs.full!, ''), 'processes')!;
   expect(home).toContain('3 gaps');
   expect(home).toContain(stateBadge('transitional'));
@@ -262,6 +265,9 @@ test('Step name too long for its node', () => {
   expect(at).toBeGreaterThanOrEqual(0);
   expect(lines[at]).not.toMatch(/[\u0000-\u001f\u007f-\u009f]/);
   // After the named-maps lines and before the line of the site built.
+  const map = lines.findIndex(line => line.startsWith('Map family: skill:writer is not drawn'));
+  expect(map).toBeGreaterThanOrEqual(0);
+  expect(at).toBeGreaterThan(map);
   expect(lines.findIndex(line => line.startsWith('Built the site'))).toBeGreaterThan(at);
 });
 test('Every process drawn', () => {
@@ -292,7 +298,7 @@ test('Order', () => {
 });
 test('Gates in order', () => {
   const gates = block(page(outs.ordered!, 'processes'), 'gates')!;
-  expect([...gates.matchAll(/<li><a [^>]*>([^<]*)<\/a><span class="muted">step (\d+),/g)].map(match => `${match[1]} ${match[2]}`)).toEqual(['audit 1', 'deliver-change 2', 'deliver-change 4']);
+  expect([...gates.matchAll(/<li><a [^>]*>([^<]*)<\/a> <span class="muted">step (\d+),/g)].map(match => `${match[1]} ${match[2]}`)).toEqual(['audit 1', 'deliver-change 2', 'deliver-change 4']);
 });
 
 // Processes module

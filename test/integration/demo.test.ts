@@ -88,7 +88,7 @@ test('Demo has processes, two followed and one product that follows none', () =>
   // Two products follow a process, the third does not: coverage shows that gap, and the home module says so.
   expect(home).toMatch(/How do we work\?[\s\S]*1 gap/);
   const processes = read(site, 'processes/index.html');
-  expect(processes).toMatch(/Loomwork skills<\/a><span class="muted">declares no process/);
+  expect(processes).toMatch(/Loomwork skills<\/a> <span class="muted">declares no process/);
   expect(processes.match(/declares no process/g)).toHaveLength(1);
   // The change process draws its path, uses demo components and skills, and its gates are listed.
   const change = read(site, 'processes/deliver-change/index.html');

@@ -131,6 +131,10 @@ describe('Processes annotation', () => {
     expect(result.summary.errors).toBe(0);
     expect(result.problems).toMatchObject([{ severity: 'warning', field: 'metadata.annotations["stackledger/processes"]', message: expect.stringContaining('"ghost"') }]);
   });
+  test('A name matches ignoring ASCII case only', () => {
+    // U+212A KELVIN SIGN is not an ASCII letter, so it does not match `keep`.
+    expect(warnings(note(component('forge'), '\u212Aeep'), process('keep'))).toHaveLength(1);
+  });
   test('A process with an error is not a target', () => {
     expect(warnings(note(component('forge'), 'deliver-change'), set(process(), 'spec.owner', undefined))).toHaveLength(1);
   });

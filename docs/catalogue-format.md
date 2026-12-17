@@ -312,7 +312,7 @@ A follower declares the process with the annotation `stackledger/processes` on a
 
 The site computes **coverage** from them and does not store it: products that follow no process, active processes nobody follows, and followers of a deprecated process. It is labelled "Declared in the catalogue", because the catalogue says what is declared, not what happens. The `staff` view holds no process.
 
-Upgrading: nothing changes for a catalogue without a `Process`; `stackledger/processes` on any other kind is a warning on the key, as for any `stackledger/` key.
+Upgrading: nothing changes for a catalogue without a `Process`. A catalogue that holds one needs this release: 0.20.0 and earlier reject the kind. `stackledger/processes` is read on a `Component` and a `System`, is a warning on a `Domain`, as any unknown `stackledger/` key is, and is not read on a `Resource`. Repeats in a step's `uses` are found on the resolved item, so with a skill set `skill:writer` and `skill:studio:writer` are the same entry.
 
 ## Entity links
 
