@@ -27,6 +27,7 @@ const zonePlural = zoneLabel === 'Marketplace' ? 'marketplaces' : zoneLabel === 
         <p class="lead">Each line is a journey, a kind of work, through the skills and agents it uses. A station where lines cross is shared by those journeys{zones.length > 0 ? `; each coloured area is a ${zoneLabel.toLowerCase()}` : ''}. Each station opens its page.</p>
       )
     }
+    {!skills.map.empty && (
     <div class="map-tools" data-map-tools hidden>
       <div class="map-zoom" role="group" aria-label="Zoom">
         <button type="button" class="btn" data-zoom="in" aria-label="Zoom in"><span class="icon" set:html={site.icons.zoomIn} /></button>
@@ -45,6 +46,7 @@ const zonePlural = zoneLabel === 'Marketplace' ? 'marketplaces' : zoneLabel === 
         )
       }
     </div>
+    )}
     <div class="map-frame" data-map data-zone-mode="list">
       <Themed light={skills.map.light} dark={skills.map.dark} class="map-canvas" />
     </div>
@@ -65,26 +67,30 @@ const zonePlural = zoneLabel === 'Marketplace' ? 'marketplaces' : zoneLabel === 
         </div>
       )
     }
-    <h2 class="visually-hidden">Symbols</h2>
-    <ul class="map-symbols">
-      {
-        symbols.map((symbol: { light: string; dark: string; label: string }) => (
-          <li>
-            <div class="map-symbol" aria-hidden="true">
-              <Themed light={symbol.light} dark={symbol.dark} class="symbol" />
-            </div>
-            {symbol.label}
-          </li>
-        ))
-      }
-    </ul>
+    {!skills.map.empty && (
+      <>
+        <h2 class="visually-hidden">Symbols</h2>
+        <ul class="map-symbols">
+          {
+            symbols.map((symbol: { light: string; dark: string; label: string }) => (
+              <li>
+                <div class="map-symbol" aria-hidden="true">
+                  <Themed light={symbol.light} dark={symbol.dark} class="symbol" />
+                </div>
+                {symbol.label}
+              </li>
+            ))
+          }
+        </ul>
+      </>
+    )}
     {
       lines.length > 0 && (
         <section aria-labelledby="stops">
           <h2 id="stops">Journeys and their stops</h2>
-          {lines.map((line: { title: string; stops: { href: string; name: string; kind: string }[]; followedBy?: { href: string; title: string }[] }) => (
+          {lines.map((line: { slug: string; title: string; stops: { href: string; name: string; kind: string }[]; followedBy?: { href: string; title: string }[] }) => (
             <>
-              <h3>{line.title}</h3>
+              <h3 id={`journey-${line.slug}`}>{line.title}</h3>
               <ol class="plain-list">
                 {line.stops.map((stop) => (
                   <li><a href={href(root, stop.href)}>{stop.name}</a> <span class="muted">({stop.kind})</span></li>

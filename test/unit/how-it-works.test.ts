@@ -112,7 +112,7 @@ export function mermaidProblems(block: string, diagram: { pieces: Piece[]; custo
 
 const mermaid = () => /```mermaid\n([\s\S]*?)```/.exec(read('docs/how-it-works.md'))![1]!;
 
-/** The drawing scripts/site-art.mjs writes: the spec's coverTree with its Source faces embedded. */
+/** The drawing scripts/site-art.mjs writes: the spec's coverTree with its IBM Plex faces embedded. */
 const drawing = async () => toSvg(await embedFonts(coverTree(spec())));
 
 test("Diagram file is the design system's drawing", async () => {
@@ -219,18 +219,18 @@ test('Font file unreadable', () => {
   try {
     mkdirSync(join(root, 'scripts'));
     copyFileSync(join(repo, 'scripts/site-art.mjs'), join(root, 'scripts/site-art.mjs'));
-    for (const name of ['home-banner.json', 'how-it-works.json', 'favicon.json']) copyFileSync(join(repo, 'scripts', name), join(root, 'scripts', name));
+    for (const name of ['how-it-works.json', 'favicon.json']) copyFileSync(join(repo, 'scripts', name), join(root, 'scripts', name));
     // node_modules: links to the repository's packages, except a copy of the design system without one font file.
     const modules = join(root, 'node_modules');
     mkdirSync(join(modules, '@brunosouzas'), { recursive: true });
     for (const name of readdirSync(join(repo, 'node_modules'))) if (name !== '@brunosouzas') symlinkSync(join(repo, 'node_modules', name), join(modules, name), 'dir');
     cpSync(join(repo, 'node_modules/@brunosouzas/signwright'), join(modules, '@brunosouzas/signwright'), { recursive: true });
-    rmSync(join(modules, '@brunosouzas/signwright/fonts/SourceSans3-Bold.ttf'));
+    rmSync(join(modules, '@brunosouzas/signwright/fonts/IBMPlexSans-Bold.ttf'));
     mkdirSync(join(root, 'docs/images'), { recursive: true });
     writeFileSync(join(root, 'docs/images/how-it-works.svg'), 'before\n');
     const run = spawnSync(process.execPath, [join(root, 'scripts/site-art.mjs')], { encoding: 'utf8' });
     expect(run.status).not.toBe(0);
-    expect(run.stderr).toContain('SourceSans3-Bold.ttf');
+    expect(run.stderr).toContain('IBMPlexSans-Bold.ttf');
     expect(readFileSync(join(root, 'docs/images/how-it-works.svg'), 'utf8')).toBe('before\n');
     expect(readdirSync(join(root, 'docs/images'))).toEqual(['how-it-works.svg']);
     expect(existsSync(join(root, 'site'))).toBe(false);
@@ -238,16 +238,18 @@ test('Font file unreadable', () => {
 });
 
 test('Invalid spec writes nothing', () => {
-  const banner = JSON.parse(read('scripts/home-banner.json'));
   const favicon = JSON.parse(read('scripts/favicon.json'));
   const bad = (value: any) => ({ ...value, pieces: value.pieces.map((piece: Piece, i: number) => (i === 0 ? { ...piece, unknownParameter: 1 } : piece)) });
-  for (const [name, specs] of [['how-it-works.json', { 'home-banner.json': banner, 'favicon.json': favicon, 'how-it-works.json': bad(spec()) }], ['home-banner.json', { 'home-banner.json': bad(banner), 'favicon.json': favicon, 'how-it-works.json': spec() }]] as const) {
+  for (const [name, path, specs] of [
+    ['how-it-works.json', 'pieces[0]', { 'favicon.json': favicon, 'how-it-works.json': bad(spec()) }],
+    ['favicon.json', 'unknownParameter', { 'favicon.json': { ...favicon, unknownParameter: 1 }, 'how-it-works.json': spec() }],
+  ] as const) {
     const run = runArt(specs);
     expect(run.status, name).not.toBe(0);
-    expect(run.stderr, name).toContain(`scripts/${name}: pieces[0]`);
+    expect(run.stderr, name).toContain(`scripts/${name}: ${path}`);
     expect(run.entries, name).toEqual(['node_modules', 'scripts']);
   }
-  const good = runArt({ 'home-banner.json': banner, 'favicon.json': favicon, 'how-it-works.json': spec() });
+  const good = runArt({ 'favicon.json': favicon, 'how-it-works.json': spec() });
   expect(good.status).toBe(0);
   expect(good.entries).toEqual(['docs', 'node_modules', 'scripts', 'site']);
 });

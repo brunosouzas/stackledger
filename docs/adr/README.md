@@ -17,3 +17,4 @@ Decisions that shape the whole project. How they relate to the OpenSpec changes 
 | 11 | [Skills are read from plugin marketplaces; skills map lines are journeys](0011-skills-are-read-from-plugin-marketplaces.md) | Accepted |
 | 12 | [A catalogue holds several named maps, and a station may be software or a skill](0012-several-named-maps-and-stations-of-any-kind.md) | Accepted |
 | 13 | [One private site, served at the root](0013-one-private-site-at-the-root.md) | Accepted |
+| 14 | [The site is a workbench](0014-the-site-is-a-workbench.md) | Accepted |

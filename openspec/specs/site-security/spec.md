@@ -60,7 +60,7 @@ Every page SHALL have `<meta name="robots" content="noindex, nofollow">`. The bu
 - **THEN** `<out>/robots.txt` disallows everything
 
 ### Requirement: Escaped catalogue text
-Every catalogue text in a page SHALL be HTML-escaped by the template engine. Only stackledger's own SVG (from the map and diagram renderers, which escape catalogue text, and the fixed interface icons, which hold none) and the generated stylesheet of validated colours are inserted raw. No catalogue value goes into a script, a `style`, or a URL other than the site's own paths built from validated names and the validated `http(s)` URLs of the home's `Links`.
+Every catalogue text in a page SHALL be HTML-escaped by the template engine. Only stackledger's own SVG (from the map and diagram renderers, which escape catalogue text, the fixed interface icons and the home's state badges, which hold none) and the generated stylesheet of validated colours are inserted raw. No catalogue value goes into a script, a `style`, or a URL other than the site's own paths built from validated names and the validated `http(s)` URLs of the home's `Links`.
 
 #### Scenario: Hostile title
 - **WHEN** a component's title is `<img src=x onerror=alert(1)>` and a line's title is `</script><script>alert(1)</script>`
@@ -68,7 +68,7 @@ Every catalogue text in a page SHALL be HTML-escaped by the template engine. Onl
 
 #### Scenario: No icon from catalogue text
 - **WHEN** the catalogue's site title, line titles and item titles hold `<svg onload=alert(1)>`
-- **THEN** the built pages show that text literally, and the only inline icons are the six of the site
+- **THEN** the built pages show that text literally, and the only inline icons are the six of the site and the home's state badges, each from the four of "Workbench module"
 
 ### Requirement: URLs relative to the site
 Every URL SHALL be relative to the file that holds it and resolve inside its site's folder: HTML URL attributes, CSS `url()` and `@import`, JavaScript static and dynamic imports, and asset references through `import.meta.url`. The anchors exempt by "No external requests" are exempt here too. A generated URL form the build does not handle SHALL fail the build before publication.

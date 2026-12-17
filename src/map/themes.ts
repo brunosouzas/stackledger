@@ -6,7 +6,7 @@
  * paint a surface's ink, the licence and renewal colours and the zone opacity and title tint from the
  * same tokens, so the renderers refuse a theme whose value for any of them differs (checkInk).
  * No fonts or other assets are fetched at render time: the stack is `font.sans` as is, quotes
- * included ('Source Sans 3' ends in a digit, so CSS needs the quotes); the map's writer escapes each
+ * included ('IBM Plex Sans' has spaces, so CSS needs the quotes); the map's writer escapes each
  * `'` as `&apos;` (metro-map: Themes, Allowed attribute values). The site ships the faces and points
  * its inline drawings at them with a CSS rule.
  */
@@ -31,8 +31,6 @@ export interface Theme {
   renewal: string;
   badgeText: string;
   panel: string;
-  /** Fill of the item in the centre of the neighbourhood diagram. */
-  accent: string;
   font: string;
   lineWidth: number;
   /** Radius of a bundle's centre line in a round bend (map.bendRadius). */
@@ -69,7 +67,6 @@ function fromTokens(surface: 'light' | 'dark'): Theme {
     renewal: C.state.blocked,
     badgeText: C.white,
     panel: s.panel,
-    accent: C.state.caller,
     font: tokens.font.sans,
     lineWidth: M.lineWidth,
     bendRadius: M.bendRadius,

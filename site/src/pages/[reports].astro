@@ -42,13 +42,13 @@ const renewalTables = [
               <p>No recurring cost.</p>
             ) : (
               <div class="table-wrap">
-                <table data-report="recurring">
+                <table role="table" class="list-table" data-report="recurring">
                   <thead>
-                    <tr><th scope="col">Currency</th><th scope="col" class="amount">Per month</th><th scope="col" class="amount">Per year</th><th scope="col" class="amount">Incomplete</th></tr>
+                    <tr role="row"><th role="columnheader" scope="col">Currency</th><th role="columnheader" scope="col" class="amount">Per month</th><th role="columnheader" scope="col" class="amount">Per year</th><th role="columnheader" scope="col" class="amount">Incomplete</th></tr>
                   </thead>
                   <tbody>
                     {report.recurring.map((row) => (
-                      <tr><td>{row.currency}</td><td class="amount">{row.monthly}</td><td class="amount">{row.yearly}</td><td class="amount">{row.incomplete}</td></tr>
+                      <tr role="row"><td role="cell" data-label="Currency">{row.currency}</td><td role="cell" data-label="Per month" class="amount">{row.monthly}</td><td role="cell" data-label="Per year" class="amount">{row.yearly}</td><td role="cell" data-label="Incomplete" class="amount">{row.incomplete}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -63,13 +63,13 @@ const renewalTables = [
                 <p>{table.none}</p>
               ) : (
                 <div class="table-wrap">
-                  <table data-report={table.id}>
+                  <table role="table" class="list-table" data-report={table.id}>
                     <thead>
-                      <tr><th scope="col">Date</th><th scope="col">Licence</th><th scope="col">Vendor</th><th scope="col">Cycle</th><th scope="col" class="amount">Cost</th></tr>
+                      <tr role="row"><th role="columnheader" scope="col">Date</th><th role="columnheader" scope="col">Licence</th><th role="columnheader" scope="col">Vendor</th><th role="columnheader" scope="col">Cycle</th><th role="columnheader" scope="col" class="amount">Cost</th></tr>
                     </thead>
                     <tbody>
                       {table.entries.map((entry) => (
-                        <tr><td>{entry.date}</td><td><LinkOrText root={root} item={entry} /></td><td>{entry.vendor}</td><td>{entry.cycle}</td><td class="amount">{entry.cost}</td></tr>
+                        <tr role="row"><td role="cell" data-label="Date">{entry.date}</td><td role="cell" data-label="Licence"><LinkOrText root={root} item={entry} /></td><td role="cell" data-label="Vendor">{entry.vendor}</td><td role="cell" data-label="Cycle">{entry.cycle}</td><td role="cell" data-label="Cost" class="amount">{entry.cost}</td></tr>
                       ))}
                     </tbody>
                   </table>
@@ -104,14 +104,14 @@ const renewalTables = [
                 <p>No recurring cost.</p>
               ) : (
                 <div class="table-wrap">
-                  <table data-report={`by-${grouping.key}`}>
+                  <table role="table" class="list-table" data-report={`by-${grouping.key}`}>
                     <thead>
-                      <tr><th scope="col">{grouping.column}</th><th scope="col">Currency</th><th scope="col" class="amount">Per month</th><th scope="col" class="amount">Per year</th><th scope="col" class="amount">Incomplete</th></tr>
+                      <tr role="row"><th role="columnheader" scope="col">{grouping.column}</th><th role="columnheader" scope="col">Currency</th><th role="columnheader" scope="col" class="amount">Per month</th><th role="columnheader" scope="col" class="amount">Per year</th><th role="columnheader" scope="col" class="amount">Incomplete</th></tr>
                     </thead>
                     <tbody>
                       {grouping.groups.flatMap((group) => group.rows.map((row) => (
-                        <tr>
-                          <td>{group.synthetic ? <em>{group.label}</em> : group.label}</td><td>{row.currency}</td><td class="amount">{row.monthly}</td><td class="amount">{row.yearly}</td><td class="amount">{row.incomplete}</td>
+                        <tr role="row">
+                          <td role="cell" data-label={grouping.column}>{group.synthetic ? <em>{group.label}</em> : group.label}</td><td role="cell" data-label="Currency">{row.currency}</td><td role="cell" data-label="Per month" class="amount">{row.monthly}</td><td role="cell" data-label="Per year" class="amount">{row.yearly}</td><td role="cell" data-label="Incomplete" class="amount">{row.incomplete}</td>
                         </tr>
                       )))}
                     </tbody>
@@ -128,13 +128,13 @@ const renewalTables = [
               <p>No complete one-off licence.</p>
             ) : (
               <div class="table-wrap">
-                <table data-report="one-off">
+                <table role="table" class="list-table" data-report="one-off">
                   <thead>
-                    <tr><th scope="col">Licence</th><th scope="col" class="amount">Cost</th><th scope="col">Renews on</th></tr>
+                    <tr role="row"><th role="columnheader" scope="col">Licence</th><th role="columnheader" scope="col" class="amount">Cost</th><th role="columnheader" scope="col">Renews on</th></tr>
                   </thead>
                   <tbody>
                     {report.oneOff.items.map((item) => (
-                      <tr><td><LinkOrText root={root} item={item} /></td><td class="amount">{item.cost}</td><td>{item.renewsOn}</td></tr>
+                      <tr role="row"><td role="cell" data-label="Licence"><LinkOrText root={root} item={item} /></td><td role="cell" data-label="Cost" class="amount">{item.cost}</td><td role="cell" data-label="Renews on">{item.renewsOn}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -142,13 +142,13 @@ const renewalTables = [
             )}
             {report.oneOff.totals.length > 0 && (
               <div class="table-wrap">
-                <table data-report="one-off-totals">
+                <table role="table" class="list-table" data-report="one-off-totals">
                   <thead>
-                    <tr><th scope="col">Currency</th><th scope="col" class="amount">Total</th><th scope="col" class="amount">Incomplete</th></tr>
+                    <tr role="row"><th role="columnheader" scope="col">Currency</th><th role="columnheader" scope="col" class="amount">Total</th><th role="columnheader" scope="col" class="amount">Incomplete</th></tr>
                   </thead>
                   <tbody>
                     {report.oneOff.totals.map((row) => (
-                      <tr><td>{row.currency}</td><td class="amount">{row.total}</td><td class="amount">{row.incomplete}</td></tr>
+                      <tr role="row"><td role="cell" data-label="Currency">{row.currency}</td><td role="cell" data-label="Total" class="amount">{row.total}</td><td role="cell" data-label="Incomplete" class="amount">{row.incomplete}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -163,13 +163,13 @@ const renewalTables = [
               <p>No planned purchase.</p>
             ) : (
               <div class="table-wrap">
-                <table data-report="planned">
+                <table role="table" class="list-table" data-report="planned">
                   <thead>
-                    <tr><th scope="col">Licence</th><th scope="col">Cycle</th><th scope="col" class="amount">Cost</th><th scope="col" class="amount">Per month</th><th scope="col" class="amount">Per year</th></tr>
+                    <tr role="row"><th role="columnheader" scope="col">Licence</th><th role="columnheader" scope="col">Cycle</th><th role="columnheader" scope="col" class="amount">Cost</th><th role="columnheader" scope="col" class="amount">Per month</th><th role="columnheader" scope="col" class="amount">Per year</th></tr>
                   </thead>
                   <tbody>
                     {report.planned.items.map((item) => (
-                      <tr><td><LinkOrText root={root} item={item} /></td><td>{item.cycle}</td><td class="amount">{item.cost}</td><td class="amount">{item.monthly}</td><td class="amount">{item.yearly}</td></tr>
+                      <tr role="row"><td role="cell" data-label="Licence"><LinkOrText root={root} item={item} /></td><td role="cell" data-label="Cycle">{item.cycle}</td><td role="cell" data-label="Cost" class="amount">{item.cost}</td><td role="cell" data-label="Per month" class="amount">{item.monthly}</td><td role="cell" data-label="Per year" class="amount">{item.yearly}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -177,16 +177,16 @@ const renewalTables = [
             )}
             {(report.planned.recurring.length > 0 || report.planned.oneOff.length > 0) && (
               <div class="table-wrap">
-                <table data-report="planned-totals">
+                <table role="table" class="list-table" data-report="planned-totals">
                   <thead>
-                    <tr><th scope="col">Planned</th><th scope="col">Currency</th><th scope="col" class="amount">Per month</th><th scope="col" class="amount">Per year</th><th scope="col" class="amount">One-off</th><th scope="col" class="amount">Incomplete</th></tr>
+                    <tr role="row"><th role="columnheader" scope="col">Planned</th><th role="columnheader" scope="col">Currency</th><th role="columnheader" scope="col" class="amount">Per month</th><th role="columnheader" scope="col" class="amount">Per year</th><th role="columnheader" scope="col" class="amount">One-off</th><th role="columnheader" scope="col" class="amount">Incomplete</th></tr>
                   </thead>
                   <tbody>
                     {report.planned.recurring.map((row) => (
-                      <tr><td>Recurring</td><td>{row.currency}</td><td class="amount">{row.monthly}</td><td class="amount">{row.yearly}</td><td class="amount">—</td><td class="amount">{row.incomplete}</td></tr>
+                      <tr role="row"><td role="cell" data-label="Planned">Recurring</td><td role="cell" data-label="Currency">{row.currency}</td><td role="cell" data-label="Per month" class="amount">{row.monthly}</td><td role="cell" data-label="Per year" class="amount">{row.yearly}</td><td role="cell" data-label="One-off" class="amount">—</td><td role="cell" data-label="Incomplete" class="amount">{row.incomplete}</td></tr>
                     ))}
                     {report.planned.oneOff.map((row) => (
-                      <tr><td>One-off</td><td>{row.currency}</td><td class="amount">—</td><td class="amount">—</td><td class="amount">{row.total}</td><td class="amount">{row.incomplete}</td></tr>
+                      <tr role="row"><td role="cell" data-label="Planned">One-off</td><td role="cell" data-label="Currency">{row.currency}</td><td role="cell" data-label="Per month" class="amount">—</td><td role="cell" data-label="Per year" class="amount">—</td><td role="cell" data-label="One-off" class="amount">{row.total}</td><td role="cell" data-label="Incomplete" class="amount">{row.incomplete}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -200,13 +200,13 @@ const renewalTables = [
               <p>Every licence has a known cost, currency and cycle.</p>
             ) : (
               <div class="table-wrap">
-                <table data-report="incomplete">
+                <table role="table" class="list-table" data-report="incomplete">
                   <thead>
-                    <tr><th scope="col">Licence</th><th scope="col">Status</th><th scope="col">Unknown</th></tr>
+                    <tr role="row"><th role="columnheader" scope="col">Licence</th><th role="columnheader" scope="col">Status</th><th role="columnheader" scope="col">Unknown</th></tr>
                   </thead>
                   <tbody>
                     {report.incomplete.map((item) => (
-                      <tr><td><LinkOrText root={root} item={item} /></td><td>{item.status}</td><td>{item.unknown}</td></tr>
+                      <tr role="row"><td role="cell" data-label="Licence"><LinkOrText root={root} item={item} /></td><td role="cell" data-label="Status">{item.status}</td><td role="cell" data-label="Unknown">{item.unknown}</td></tr>
                     ))}
                   </tbody>
                 </table>

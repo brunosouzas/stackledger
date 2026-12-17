@@ -52,7 +52,7 @@ beforeAll(async () => {
     'reviewer/SKILL.md': skill('reviewer'), 'agents/reviewer.md': agent('reviewer'),
     [`w${RLO}r/SKILL.md`]: skill(`w${RLO}r`),
     'release/SKILL.md': playbook('release', 'writer ghost', 'reviewer'), 'release/rules.md': '# Rules\n\n## Release (REL)\n\n- **REL-1** Review first.\n',
-    'stackledger-skills.yaml': `apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: publish\n  title: "Pub${RLO}lish"\nspec:\n  color: "#E4002B"\n  stops: ["playbook:release", "skill:writer", "agent:reviewer"]\n`,
+    'stackledger-skills.yaml': `apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: publish\n  title: "Pub${RLO}lish"\nspec:\n  color: "#E4002B"\n  stops: ["playbook:release", "skill:writer", "agent:reviewer"]\n---\napiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: solo\n  title: Solo\nspec:\n  color: "#00A651"\n  stops: ["skill:writer", "skill:ghost"]\n---\napiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: review\nspec:\n  color: "#0072CE"\n  stops: ["skill:writer", "skill:developer"]\n`,
   });
   out = join(base, 'public');
   plain = join(base, 'plain');
@@ -75,14 +75,24 @@ test('Only external anchors open a new tab (Skills pages)', () => {
   }
 });
 
+/** The tab bar's tabs of a page: title, target and whether it is marked. */
+const tabs = (text: string) => [...(/<ul class="tabs">([\s\S]*?)<\/ul>/.exec(text)![1]!).matchAll(/<a class="tab" href="([^"]*)"( aria-current="page")?>\s*([^<]*?)\s*<\/a>/g)]
+  .map(match => `${match[3]} ${match[1]}${match[2] ? ' *' : ''}`);
 test('Skills link', () => {
   {
     for (const page of ['', 'software/editor', 'skills', 'skills/writer']) {
       const header = /<header[\s\S]*?<\/header>/.exec(html(out, page))![0];
-      expect(header, page).toMatch(/href="(?:\.\.\/)*skills\/"[^>]*>\s*Skills\s*</);
+      expect(header, page).toMatch(/href="(?:\.\.\/)*skill-map\/"[^>]*>\s*Skills\s*</);
     }
     expect(html(plain, '')).not.toMatch(/skills\//);
+    expect(tabs(html(plain, 'map')).map(tab => tab.split(' ')[0])).toEqual(['Overview', 'Software']);
   }
+});
+// catalogue-site "Tab bar".
+test('Tabs with a skill set', () => {
+  expect(tabs(html(out, 'software/editor'))).toEqual(['Overview ../../', 'Software ../../map/ *', 'Skills ../../skill-map/']);
+  expect(tabs(html(out, 'rules'))).toEqual(['Overview ../', 'Software ../map/', 'Skills ../skill-map/ *']);
+  for (const page of ['', 'map', 'skills', 'rules']) for (const tab of tabs(html(out, page))) expect(tab, page).not.toMatch(/^(?:Products|Processes) /);
 });
 // catalogue-site, Layout and Home page, with a skill set.
 test('Default title (Skills pages)', () => {
@@ -90,15 +100,15 @@ test('Default title (Skills pages)', () => {
     for (const page of ['skills', 'skill-map', 'rules', 'skills/writer']) {
       const text = html(out, page);
       expect(text, page).toMatch(/<title>[^<]* \| stackledger<\/title>/);
-      expect(text, page).toMatch(/<a class="navbar-brand" href="[^"]*"><img class="brand-mark" src="(?:\.\.\/)*favicon\.svg" alt="" width="28" height="28">stackledger<\/a>/);
+      expect(text, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\.\.\/)*signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\.\.\/)*signature-dark\.svg" alt="" width="28" height="28">stackledger<\/a>/);
     }
   }
 });
 test('Title opens the home', () => {
   {
-    expect(html(out, 'skills')).toContain('<a class="navbar-brand" href="../">');
-    expect(html(out, 'software/editor')).toContain('<a class="navbar-brand" href="../../">');
-    expect(html(out, '')).toContain('<a class="navbar-brand" href="./">');
+    expect(html(out, 'skills')).toContain('<a class="wordmark" href="../">');
+    expect(html(out, 'software/editor')).toContain('<a class="wordmark" href="../../">');
+    expect(html(out, '')).toContain('<a class="wordmark" href="./">');
   }
 });
 test('Home without skills', () => {
@@ -115,6 +125,7 @@ test.concurrent('Home in full and staff', async () => {
     'writer/SKILL.md': skill('writer'), 'writer/rules.md': '# Rules\n\n## Writing (WR)\n\n- **WR-1** One.\n- **WR-2** Two.\n- **WR-3** Three.\n',
     'editor/SKILL.md': skill('editor'), 'release/SKILL.md': playbook('release', 'writer editor', 'reviewer'),
     'release/rules.md': '# Rules\n\n## Release (REL)\n\n- **REL-1** Review first.\n', 'agents/reviewer.md': agent('reviewer'),
+    'stackledger-skills.yaml': ['draft', 'ship'].map(name => `apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: ${name}\nspec:\n  color: "#E4002B"\n  stops: ["skill:writer", "skill:editor"]\n`).join('---\n'),
   });
   const target = join(base, 'home-out');
   const result = await run([counted, '--out', target, '--date', DATE, '--skills', kit]);
@@ -122,10 +133,14 @@ test.concurrent('Home in full and staff', async () => {
   {
     const home = main(html(target, ''));
     expect(home).toMatch(/3 components, 2 licences and 1 journey\./);
-    expect(home).toMatch(/2 skills, 1 playbook, 1 agent and 4 rules\./);
+    expect(home).toMatch(/2 skills, 1 playbook, 1 agent and 4 rules; 2 journeys and 0 marketplaces\./);
     for (const path of ['map/', 'skills/', 'skill-map/', 'rules/']) expect(home, path).toContain(`href="${path}"`);
     expect(home).toContain('href="reports/"');
     expect(home).toContain('Your software and skills, mapped.');
+    // catalogue-site "Workbench module": Module without a state, the skills module.
+    const skills = /<article class="module[^"]*" data-module="skills"[\s\S]*?<\/article>/.exec(home)![0];
+    expect(skills).not.toContain('state-badge');
+    expect(skills).not.toContain('module-state');
   }
 }, 180_000);
 test('Item pages', () => {
@@ -152,7 +167,7 @@ test('No skill set', () => {
 });
 test('Rules page', () => {
   const nav = /<nav class="sub-nav[^"]*" aria-label="Skills">[\s\S]*?<\/nav>/.exec(html(out, 'rules'))![0];
-  for (const path of ['skills/', 'skill-map/', 'rules/']) expect(nav).toContain(`href="../${path}"`);
+  expect([...nav.matchAll(/<a class="sub-link" href="([^"]*)"[^>]*>\s*([^<]+?)\s*</g)].map(match => `${match[2]} ${match[1]}`)).toEqual(['Map ../skill-map/', 'List ../skills/', 'Rules ../rules/']);
   expect([...nav.matchAll(/aria-current="page"[^>]*>\s*([^<]+?)\s*</g)].map(match => match[1])).toEqual(['Rules']);
 });
 test.concurrent('Relative skills folder', async () => {
@@ -166,7 +181,7 @@ test.concurrent('Relative skills folder', async () => {
   for (const file of files(target)) expect(readFileSync(join(target, file), 'utf8'), file).not.toContain('northwind-kit');
 }, 180_000);
 /** The page without the site's own images (catalogue-site "Family mark", "Parent brand endorsement"): class, empty alt, the only allowed attributes and a site art src. */
-const SITE_IMAGE = /<img class="(?:brand-mark|symbol-mark themed-(?:light|dark)|home-banner-art|link-icon themed-(?:light|dark))" src="(?:\.\.\/)*(?:favicon\.svg|symbol-(?:light|dark)\.svg|home-banner\.svg|link-icons\/(?:github|website|linkedin|email|stackledger)-(?:light|dark)\.svg)" alt="" width="\d+" height="\d+">/g;
+const SITE_IMAGE = /<img class="(?:themed-(?:light|dark)|symbol-mark themed-(?:light|dark)|link-icon themed-(?:light|dark))" src="(?:\.\.\/)*(?:signature-(?:light|dark)\.svg|part-(?:light|dark)\.svg|symbol-(?:light|dark)\.svg|link-icons\/(?:github|website|linkedin|email|stackledger)-(?:light|dark)\.svg)" alt="" width="\d+" height="\d+">/g;
 const withoutSiteImages = (html: string) => html.replace(SITE_IMAGE, '');
 
 test('Description with HTML', () => {
@@ -205,6 +220,24 @@ test('Legend of a skills map on the site', () => {
   expect(labels.map(label => symbols.indexOf(label))).toEqual([...labels.map(label => symbols.indexOf(label))].sort((a, b) => a - b));
   expect(symbols).not.toContain('Licence');
 });
+// skills-site "Skill line links".
+test('Line link with its anchor', () => {
+  const lines = /<ul class="line-chips" data-lines>([\s\S]*?)<\/ul>/.exec(html(out, 'skills/writer'))![1]!;
+  for (const name of ['publish', 'review']) {
+    expect(lines).toContain(`href="../../skill-map/#journey-${name}"`);
+    expect(html(out, 'skill-map')).toContain(`<h3 id="journey-${name}">`);
+  }
+});
+test('Line not drawn', () => {
+  const lines = /<ul class="line-chips" data-lines>([\s\S]*?)<\/ul>/.exec(html(out, 'skills/writer'))![1]!;
+  expect(lines).toContain('<li data-undrawn><span class="muted">Solo (not drawn)</span></li>');
+  expect(lines).not.toMatch(/<a [^>]*>[^<]*Solo/);
+});
+// skills-site "Skills list": No marketplace filter for loose skills.
+test('No marketplace filter for loose skills', () => {
+  const list = html(out, 'skills');
+  expect(list).not.toContain('data-filter="marketplace"');
+});
 test('Relation error keeps the page', () => {
   expect(html(out, 'skills')).toContain('href="../playbooks/release/"'); expect(html(out, 'playbooks/release')).not.toContain('ghost');
 });
@@ -216,6 +249,17 @@ test.concurrent('No rules and no skill lines', async () => {
   expect(html(target, 'rules')).toContain('No rules');
   const map = html(target, 'skill-map');
   expect(map).toContain('No skill lines yet'); expect(map).toContain('stackledger-skills.yaml');
+  // skills-site "Skills map page", No skill lines: no controls, chips or legend, and the Settings key named.
+  for (const absent of ['data-map-tools', 'map-symbols', 'data-zone-filter', 'line-chips', 'data-zoom']) expect(map, absent).not.toContain(absent);
+  expect(map).toContain('spec.skills.map');
+  // catalogue-site "Tab bar", Skills tab without skill lines; skills-site "Skills sub-navigation", No Map without lines.
+  expect(tabs(html(target, 'skills'))).toContain('Skills ../skills/ *');
+  const nav = /<nav class="sub-nav[^"]*" aria-label="Skills">[\s\S]*?<\/nav>/.exec(html(target, 'skills'))![0];
+  expect([...nav.matchAll(/<a class="sub-link" href="([^"]*)"/g)].map(match => match[1])).toEqual(['../skills/', '../rules/']);
+  // catalogue-site "Home module links", Skills module without lines.
+  const module = /<article class="module[^"]*" data-module="skills"[\s\S]*?<\/article>/.exec(html(target, ''))![0];
+  expect(module).not.toContain('skill-map/'); expect(module).toContain('href="skills/"'); expect(module).toContain('href="rules/"');
+  expect(module).toContain('0 journeys');
 }, 180_000);
 test.concurrent('Every item rejected', async () => {
   const kit = writeFolder(join(base, 'rejected-kit'), { 'notes/SKILL.md': '# no frontmatter\n', 'agents/reviewer.md': '---\nname: reviewer\n---\n' });
@@ -224,6 +268,8 @@ test.concurrent('Every item rejected', async () => {
   expect(result.status, result.stderr).toBe(0);
   expect(html(target, 'skills')).toContain('No skills');
   expect(html(target, 'skill-map')).toContain('No skill lines yet'); expect(html(target, 'rules')).toContain('No rules');
+  // catalogue-site "Tab bar", Skill set with no item.
+  expect(tabs(html(target, 'map'))).toEqual(['Overview ../', 'Software ../map/ *', 'Skills ../skills/']);
 }, 180_000);
 
 // catalogue-site "Interface icons": the skills map page's zoom buttons carry the same icons as the map page.

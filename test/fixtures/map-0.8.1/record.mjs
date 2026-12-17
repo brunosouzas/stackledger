@@ -1,4 +1,4 @@
-// Records the example catalogue's SVGs at map date 2027-06-01, drawn on design system 0.8.1 (metro-map "Map
+// Records the example catalogue's SVGs at map date 2027-06-01, drawn on signwright 0.30.0 (metro-map "Map
 // backdrop": Neutral is today's map, Neutral site map is today's map; identity-v2 task 6.1). Run from the code that
 // pins @brunosouzas/design-system 0.8.1, after npm run build:
 // node test/fixtures/map-0.8.1/record.mjs .

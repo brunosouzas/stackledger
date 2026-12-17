@@ -29,22 +29,22 @@ const root = rootFor(Astro.url.pathname);
           </div>
           <p class="muted" data-count aria-live="polite" />
           <div class="table-wrap">
-            <table data-software>
+            <table role="table" class="list-table" data-software>
               <thead>
-                <tr>
-                  <th scope="col">ID</th>
-                  <th scope="col">Rule</th>
-                  <th scope="col">Group</th>
-                  <th scope="col">Defined by</th>
+                <tr role="row">
+                  <th role="columnheader" scope="col">ID</th>
+                  <th role="columnheader" scope="col">Rule</th>
+                  <th role="columnheader" scope="col">Group</th>
+                  <th role="columnheader" scope="col">Defined by</th>
                 </tr>
               </thead>
               <tbody>
                 {skills.rules.map((rule: { id: string; text: string; group: string; owner: { href: string; name: string; kind: string } }) => (
-                  <tr>
-                    <td data-column="id"><code>{rule.id}</code></td>
-                    <td data-column="text">{rule.text}</td>
-                    <td data-column="group">{rule.group}</td>
-                    <td data-column="owner"><a href={href(root, rule.owner.href)}>{rule.owner.name}</a> <span class="muted">({rule.owner.kind})</span></td>
+                  <tr role="row">
+                    <td role="cell" data-label="ID" data-column="id"><code>{rule.id}</code></td>
+                    <td role="cell" data-label="Rule" data-column="text">{rule.text}</td>
+                    <td role="cell" data-label="Group" data-column="group">{rule.group}</td>
+                    <td role="cell" data-label="Defined by" data-column="owner"><a href={href(root, rule.owner.href)}>{rule.owner.name}</a> <span class="muted">({rule.owner.kind})</span></td>
                   </tr>
                 ))}
               </tbody>

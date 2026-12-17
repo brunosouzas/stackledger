@@ -142,7 +142,7 @@ function stationGroup(station: StationGeometry, data: Attributes, theme: Theme, 
 function labelsLayer(geometry: MapGeometry, drawnZones: ReadonlySet<string>, theme: Theme, paint: Painter): string {
   return geometry.labels.map(label => {
     const station = geometry.stations.find(item => item.ref === label.ref)!;
-    const attrs = { fill: station.deprecated ? theme.muted : theme.text, 'font-weight': station.lines.length > 1 ? 900 : 700, ...stationData(station, drawnZones) };
+    const attrs = { fill: station.deprecated ? theme.muted : theme.text, 'font-weight': 700, ...stationData(station, drawnZones) };
     return label.rows.map((row, i) => paint.text(row, label.box.x, label.box.y + 13 + i * 17, attrs)).join('');
   }).join('');
 }

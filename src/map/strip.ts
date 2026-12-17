@@ -84,7 +84,7 @@ function stopGroup(input: Strip, stop: StripStop, x: number, theme: Theme): stri
     ? stationMarker({ cx: x, cy: LINE_Y - INTERCHANGE_HALF, to: [x, LINE_Y + INTERCHANGE_HALF], surface: theme.surface })
     : stationMarker({ cx: x, cy: LINE_Y, r: stopRadius(theme), surface: theme.surface }));
   const title = fit(stop.title);
-  const label = tag('text', { x, y: LINE_Y + 36, fill: theme.text, 'font-size': 13, 'font-weight': interchange ? 900 : 700, 'text-anchor': 'middle' }, escapeXml(title));
+  const label = tag('text', { x, y: LINE_Y + 36, fill: theme.text, 'font-size': 13, 'font-weight': 700, 'text-anchor': 'middle' }, escapeXml(title));
   // An invisible area over the marker and its label, so a click between them still opens the stop.
   const hitWidth = Math.max(STOP_HIT_MIN_WIDTH, textWidth(title) + 16);
   const hit = tag('rect', { x: x - hitWidth / 2, y: LINE_Y - 18, width: hitWidth, height: 60, fill: theme.background, 'fill-opacity': 0 });

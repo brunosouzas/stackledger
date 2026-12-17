@@ -16,4 +16,8 @@ event-handler attributes, no `is:inline` or `define:vars`, page links through `h
 `src/lib/site.ts`, catalogue text only through `{...}` (escaped by Astro), and `set:html` only for
 SVG drawn by stackledger's renderers.
 
-The look follows brunosouzas.com, which is based on the Astroplate theme (MIT, see `LICENSE-astroplate`).
+The look is a Workbench ([ADR 14](../docs/adr/0014-the-site-is-a-workbench.md)): a tab bar, and on the home a
+grid of modules that each answer one question. Its rules are one stylesheet, `src/styles/site.css`, on the
+variables of `@brunosouzas/signwright` (`tokens.css` reads them from the copied `ds-tokens.css`); every
+margin, padding and gap is a `--ds-site-space-*` or `--ds-site-grid-*` variable
+(`test/unit/site-css.test.ts`).

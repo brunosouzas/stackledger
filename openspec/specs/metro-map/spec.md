@@ -235,7 +235,7 @@ The map SHALL support a `light` and a `dark` theme. Line and zone colours come f
 
 #### Scenario: Light theme
 - **WHEN** the map is drawn with the `light` theme and its header
-- **THEN** the background is `#F6F3EC`, the header band is filled `#121212`, the parsed `font-family` starts with `'Source Sans 3'` and ends with `sans-serif`, and every station label has a `font-weight` of at least 700
+- **THEN** the background is `#F6F3EC`, the header band is filled `#121212`, the parsed `font-family` starts with `'IBM Plex Sans'` and ends with `sans-serif`, and every station label has a `font-weight` of at least 700
 
 #### Scenario: Font stack with its quotes
 - **WHEN** any map is drawn in either theme
@@ -522,7 +522,7 @@ On a skills map, the station of a skill or playbook with at least one rule in th
 - **THEN** no station holds a rule count
 
 ### Requirement: Design system tokens
-The `light` and `dark` themes SHALL take their colours and ink measures from the tokens of `@brunosouzas/signwright`, pinned to one exact version: background, text, muted, grid, panel, shadow colour, rim colour and rim width from `surface.<theme>`; outline width, shadow offset, line width, casing and bend radius from `map`; ink, station and badge text from `color`; licence, renewal and accent colours from `color.state`; the font stack from `font.sans` ("Themes").
+The `light` and `dark` themes SHALL take their colours and ink measures from the tokens of `@brunosouzas/signwright`, pinned to one exact version: background, text, muted, grid, panel, shadow colour, rim colour and rim width from `surface.<theme>`; outline width, shadow offset, line width, casing and bend radius from `map`; ink, station and badge text from `color`; licence and renewal colours from `color.state`, and no accent; the font stack from `font.sans` ("Themes").
 
 #### Scenario: Theme values are the tokens
 - **WHEN** the `dark` theme is read
@@ -538,7 +538,7 @@ The `light` and `dark` themes SHALL take their colours and ink measures from the
 
 #### Scenario: State colours are the tokens
 - **WHEN** either theme is read
-- **THEN** its licence colour is `color.state.healthy` (`#3DDC84`), its renewal colour `color.state.blocked` (`#FF8A3D`) and its accent `color.state.caller` (`#8FB2FF`)
+- **THEN** its licence colour is `color.state.healthy` (`#3DDC84`), and its renewal colour `color.state.blocked` (`#FF8A3D`), and it has no accent field
 
 ### Requirement: Theme ink comes from the design system
 The map and diagram renderers SHALL refuse, with an error naming the field, a theme whose outline colour or width, shadow, rim, casing, line width, bend radius, licence colour, renewal colour, zone opacity or zone title tint differs from the tokens of its `surface`, because the pieces paint those from the tokens and the layout must count the same ink and the same arcs. Other theme fields are not checked.

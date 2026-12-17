@@ -60,7 +60,7 @@ test('Standalone map keeps the plain name',()=>{
  for(const theme of ['light','dark']){
   const r=run(['map',fixture(),'--theme',theme,'--date','2027-06-01']);expect(r.status).toBe(0);
   const font=parse(r.stdout).documentElement.getAttribute('font-family')!;
-  expect(font).toBe(tokens.font.sans);expect(font.startsWith("'Source Sans 3',")).toBe(true);expect(font).not.toMatch(/Source Sans 3-/);
-  expect(r.stdout).toContain("font-family=\"&apos;Source Sans 3&apos;,");
+  expect(font).toBe(tokens.font.sans);expect(font.startsWith("'IBM Plex Sans',")).toBe(true);expect(font).not.toMatch(/IBM Plex Sans-/);
+  expect(r.stdout).toContain("font-family=\"&apos;IBM Plex Sans&apos;,");
  }
 });

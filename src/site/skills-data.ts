@@ -18,7 +18,7 @@ import { renderSvg, renderSymbol } from '../map/svg.js';
 import { inkOf, themes, widestInk, type Theme } from '../map/themes.js';
 import { buildGraph, compareListed, incoming, outgoing, reachedThrough, type MapNode, type NodeKind, type RelationKind } from '../skills/graph.js';
 import { KIND_FOLDERS, pageFileName } from '../skills/mermaid.js';
-import { buildSkillsMapModel, cleanText, stationRef } from '../skills/metro.js';
+import { buildSkillsMapModel, skillLines, cleanText, stationRef } from '../skills/metro.js';
 import type { SkillSet } from '../skills/source.js';
 import type { Follower } from './project-journeys.js';
 import type { SoftwareLink } from './software-links.js';
@@ -36,10 +36,15 @@ export interface SkillItemPage extends ItemLink {
   diagram?: Themed; relationCount: number;
   broughtInBy: RelationLink[]; bringsIn: RelationLink[]; reachedThrough: ItemLink[];
   lines: LineChip[]; rules: RuleRow[]; files: string[];
+  /** The titles of the skill lines that stop here but are not drawn (fewer than two stops in the set): named as text (Skill line links). */
+  undrawn?: string[];
+  /** The lines of named maps that stop here, joined by the build (catalogue-site, Named map lines on item pages). */
+  namedLines?: { ref: string; title: string; badgeSvg: string; map: string; href: string }[];
   /** The component names the item declares (`stackledger-software`); `software` is their links, joined with the catalogue by src/site/software-links.ts. */
   declaredSoftware?: string[]; software?: SoftwareLink[];
 }
-export interface SkillsRow extends ItemLink { description: string; rules: number }
+/** A row of the Skills list; `plugin` and `marketplace` (its title) are empty for a loose item. */
+export interface SkillsRow extends ItemLink { plugin: string; marketplace: string; description: string; rules: number }
 export interface RuleIndexRow { id: string; text: string; group: string; owner: ItemLink }
 export interface SkillsData {
   counts: { skills: number; playbooks: number; agents: number; rules: number };
@@ -84,10 +89,14 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
     const kind = ref.slice(0, ref.indexOf(':')) as NodeKind;
     return { ref, name: cleanText(station.name), kind, href: itemHref(kind, station.name) };
   };
+  // A marketplace is named by the title the skills map gives its zone, else its manifest name (Plugin on skills pages).
+  // From the model, which keeps every zone with members, drawn or not (geometry.zones holds only zones with a drawn station).
+  const marketplaceTitles = new Map(model.zones.filter(zone => zone.name.startsWith('marketplace--')).map(zone => [zone.name.slice('marketplace--'.length), zone.title]));
   const sources = new Map<string, SkillSet['skills'][number] | SkillSet['agents'][number]>();
   for (const skill of set.skills) sources.set(`${skill.kind}:${skill.name}`, skill);
   for (const agent of set.agents) sources.set(`agent:${agent.name}`, agent);
 
+  const undrawn = skillLines(set).filter(line => line.stops.length < 2);
   const listed = [...graph.nodes].sort(compareListed);
   const items: SkillItemPage[] = listed.map(node => {
     const source = sources.get(`${node.kind}:${node.name}`)!;
@@ -98,12 +107,13 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
     const declared = 'software' in source ? source.software?.names ?? [] : [];
     return {
       ...link(node), file: pageFileName(node.name), description: descriptionLine(node.description),
-      ...(source.plugin === undefined ? {} : { plugin: cleanText(source.plugin), marketplace: cleanText(source.marketplace ?? '') }),
+      ...(source.plugin === undefined ? {} : { plugin: cleanText(source.plugin), marketplace: cleanText(marketplaceTitles.get(source.marketplace ?? '') ?? source.marketplace ?? '') }),
       ...(near ? { diagram: themed(theme => renderRelations(near, theme)) } : {}), relationCount: left.length + right.length,
       broughtInBy: left.map(edge => ({ ...link(edge.from), relation: edge.kind })),
       bringsIn: right.map(edge => ({ ...link(edge.to), relation: edge.kind })),
       reachedThrough: reachedThrough(graph, node).map(link),
       lines: model.lines.filter(line => line.stops.includes(ref)).map(chip),
+      ...(undrawn.some(line => line.stops.includes(ref)) ? { undrawn: undrawn.filter(line => line.stops.includes(ref)).map(line => line.title) } : {}),
       rules: rules.map(rule => ({ id: cleanText(rule.id), group: cleanText(rule.group ?? ''), text: cleanText(rule.text), why: cleanText(rule.why ?? ''), check: cleanText(rule.check ?? '') })),
       files: source.files.map(file => cleanText(file.below)),
       ...(declared.length ? { declaredSoftware: declared } : {}),
@@ -116,7 +126,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
   return {
     data: {
       counts: { skills: count('skill'), playbooks: count('playbook'), agents: count('agent'), rules: rules.length },
-      rows: items.map(item => ({ ref: item.ref, name: item.name, kind: item.kind, href: item.href, description: item.description, rules: item.rules.length })),
+      rows: items.map(item => ({ ref: item.ref, name: item.name, kind: item.kind, href: item.href, plugin: item.plugin ?? '', marketplace: item.marketplace ?? '', description: item.description, rules: item.rules.length })),
       items, rules,
       map: {
         light: renderSvg(geometry, themes.light, { chrome: false }),

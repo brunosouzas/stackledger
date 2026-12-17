@@ -183,11 +183,11 @@ test('An import specifier holding a string escape is refused', () => {
 // catalogue-site "Font delivery": the Fonts API's <style> elements move into _astro/fonts.css.
 // The CSS below has the forms Astro writes: faces, a fallback face with src:local("Arial") whose
 // quoted family name holds `:`, `;` and `}`, and a :root block of font variables.
-const FALLBACK = '"Source Sans 3-4235479e6dd7653f fallback: Arial;}"';
-const SANS = '@font-face{font-family:"Source Sans 3-4235479e6dd7653f";src:url("/_astro/fonts/cb6b89414ae7bb91.woff2") format("woff2");font-display:swap;font-weight:400;font-style:normal;unicode-range:U+0000-00FF,U+0131;}'
+const FALLBACK = '"IBM Plex Sans-4235479e6dd7653f fallback: Arial;}"';
+const SANS = '@font-face{font-family:"IBM Plex Sans-4235479e6dd7653f";src:url("/_astro/fonts/cb6b89414ae7bb91.woff2") format("woff2");font-display:swap;font-weight:400;font-style:normal;unicode-range:U+0000-00FF,U+0131;}'
   + `@font-face{font-family:${FALLBACK};src:local("Arial");font-display:swap;font-weight:400;font-style:normal;size-adjust:93.7639%;ascent-override:109.2105%;descent-override:42.6604%;line-gap-override:0%;}`
-  + `:root{--font-primary:"Source Sans 3-4235479e6dd7653f",${FALLBACK},sans-serif;}`;
-const SERIF = '@font-face{font-family:"Source Serif 4-3cc88f0d5f12d95d";src:url(/_astro/fonts/7a66173eb8e487de.woff2) format(woff2);font-weight:700;font-style:italic;}:root{--font-secondary:"Source Serif 4-3cc88f0d5f12d95d",serif;}';
+  + `:root{--font-primary:"IBM Plex Sans-4235479e6dd7653f",${FALLBACK},sans-serif;}`;
+const SERIF = '@font-face{font-family:"IBM Plex Serif-3cc88f0d5f12d95d";src:url(/_astro/fonts/7a66173eb8e487de.woff2) format(woff2);font-weight:700;font-style:italic;}:root{--font-secondary:"IBM Plex Serif-3cc88f0d5f12d95d",serif;}';
 const fontHead = (styles = [SANS, SERIF]) => `${csp}<title>x</title>${styles.map(css => `<style>${css}</style>`).join('')}<link rel="preload" href="/_astro/fonts/cb6b89414ae7bb91.woff2" as="font" type="font/woff2" crossorigin>`;
 const moved = (css: string) => css.replace('url("/_astro/fonts/', 'url("fonts/').replace('url(/_astro/fonts/', 'url(fonts/');
 

@@ -25,14 +25,18 @@ When a skill set is built, the site SHALL have the list `/skills/`, the map `/sk
 - **THEN** it has no `/skills/`, `/skill-map/`, `/rules/`, `/playbooks/` or `/agents/` folder and no page links to one
 
 ### Requirement: Skills sub-navigation
-Every Skills page SHALL have the Skills division's sub-navigation (catalogue-site, Layout) linking `List` (`/skills/`), `Map` (`/skill-map/`) and `Rules` (`/rules/`), the current page marked with `aria-current="page"`; an item page marks none and links back to the list.
+Every Skills page SHALL have the Skills division's sub-navigation (catalogue-site, Layout) linking `Map` (`/skill-map/`) when the skills map draws a line, then `List` (`/skills/`) and `Rules` (`/rules/`), Map first as in the Software division, the current page marked with `aria-current="page"`; an item page marks none and links back to the list.
 
 #### Scenario: Rules page
-- **WHEN** the reader opens `/rules/`
-- **THEN** its sub-navigation links the three pages and only `Rules` has `aria-current="page"`
+- **WHEN** the reader opens `/rules/` of a set whose map draws a line
+- **THEN** its sub-navigation links Map, List and Rules in that order and only `Rules` has `aria-current="page"`
+
+#### Scenario: No Map without lines
+- **WHEN** the set's map draws no line and the reader opens `/skills/`
+- **THEN** its sub-navigation links List and Rules only, and `/skill-map/` still exists
 
 ### Requirement: Skills list
-`/skills/` SHALL give the counts of skills, playbooks, agents and rules, and a table of every skill, playbook and agent with its name, kind, description and number of rules, sorted by name then kind (skill, playbook, agent) by code point, each row linking to its page. A search box and a kind filter SHALL hide rows as the software list does; without JavaScript the whole table is shown.
+`/skills/` SHALL give the counts of skills, playbooks, agents and rules, and a table of every skill, playbook and agent with its name, kind, plugin, marketplace, description and number of rules, sorted by name then kind (skill, playbook, agent) by code point, each row linking to its page. A search box, a kind filter and, with a marketplace, a marketplace filter SHALL hide rows as the software list does; without JavaScript the whole table is shown.
 
 #### Scenario: Search
 - **WHEN** the reader types `REVIEW` in the search box
@@ -57,6 +61,14 @@ Every Skills page SHALL have the Skills division's sub-navigation (catalogue-sit
 #### Scenario: Relation error keeps the page
 - **WHEN** the playbook `release` lists the missing skill `ghost` and is otherwise valid
 - **THEN** `release` is in the list and has its page
+
+#### Scenario: Marketplace filter
+- **WHEN** `loom:build-connector` comes from the marketplace titled `Loomwork` and `draft` from a loose folder, and the reader chooses `Loomwork`
+- **THEN** the row of `loom:build-connector` shows the plugin `loom` and the marketplace title `Loomwork` ("Plugin on skills pages") and remains, and `draft`'s row, with empty plugin and marketplace cells, is hidden
+
+#### Scenario: No marketplace filter for loose skills
+- **WHEN** every item comes from a loose folder
+- **THEN** the page has no marketplace filter
 
 ### Requirement: Skill and playbook pages
 A skill or playbook page SHALL show its name as the `h1`, its kind, its description, the relation diagram, the lists "Brought in by" and "Brings in" (each item with its relation kind and a link to its page), "Reached through", the skill lines that stop at it, its rules in file order with ID, group, text, why and check, and its source files.
@@ -144,7 +156,7 @@ Every box of the relation diagram SHALL carry `data-ref` with the item's station
 - **THEN** the browser opens `release`'s page
 
 ### Requirement: Skills map page
-`/skill-map/` SHALL show the skills map in the page theme, with zoom, pan, reset, line highlight and, when a zone is drawn, the zone filter of the software map page, reading `data-zone` as a space-separated list. The filter SHALL read Marketplace (all zones marketplaces or loose), Playbook (all playbooks) or Zone. The lead SHALL say a line is a journey; the lines and their stops SHALL follow as links. Each station SHALL link to its item page.
+`/skill-map/` SHALL show the skills map in the page theme, with zoom, pan, reset, line highlight and, when a zone is drawn, the zone filter of the software map page, reading `data-zone` as a space-separated list. The filter SHALL read Marketplace (all zones marketplaces or loose), Playbook (all playbooks) or Zone. The lead SHALL say a line is a journey; the lines and their stops SHALL follow as links, each journey with the id `journey-<name>`. Each station SHALL link to its item page.
 
 #### Scenario: Station link
 - **WHEN** the reader clicks station `skill:writer`, or focuses it and presses Enter
@@ -172,7 +184,7 @@ Every box of the relation diagram SHALL carry `data-ref` with the item's station
 
 #### Scenario: No skill lines
 - **WHEN** the set has no line
-- **THEN** the page says `No skill lines yet` and names `stackledger-skills.yaml` at the top of a skills folder and `spec.skills.map` of the Settings
+- **THEN** the page says `No skill lines yet` and names `stackledger-skills.yaml` at the top of a skills folder and `spec.skills.map` of the Settings, and has no zoom, reset, line chips, zone filter or symbols legend
 
 #### Scenario: Map without JavaScript
 - **WHEN** JavaScript is disabled
@@ -252,7 +264,7 @@ On a relation diagram, skills SHALL be `nodeBlock` boxes with radius 6, playbook
 #### Scenario: Same ink as the software map
 - **GIVEN** a 1360-pixel-wide window
 - **WHEN** the reader opens `/map/` and `/skill-map/`
-- **THEN** neither map shows more than 1.01 pixels per initial viewBox unit, and the software map's pixels per unit are within 5% of the skills map's
+- **THEN** neither map shows more than 1.01 pixels per initial viewBox unit, and the software map's pixels per unit are within 6% of the skills map's (6% since the page grid of `workbench-layout`, whose 24-pixel side padding narrows the software map's frame)
 
 #### Scenario: Skills map just wider than the room
 - **GIVEN** a 677-pixel-wide window, so that the room is narrower than the skills map's 675.6-unit viewBox
@@ -274,7 +286,7 @@ On a relation diagram, skills SHALL be `nodeBlock` boxes with radius 6, playbook
 - **THEN** the whole map is shown, as wide as its viewBox (within 1 pixel)
 
 ### Requirement: Plugin on skills pages
-The page of a skill, playbook or agent of a plugin SHALL show the plugin and the marketplace after the kind, and the lists and the Skills list SHALL name it by its qualified name; its URL SHALL be `<kind folder>/<plugin>--<name>/`, as the map's page file name says. Two agents with one plain name in different plugins SHALL have two pages. An item of a loose folder SHALL show neither.
+The page of a skill, playbook or agent of a plugin SHALL show the plugin and the marketplace's title after the kind, and the lists and the Skills list SHALL name it by its qualified name; its URL SHALL be `<kind folder>/<plugin>--<name>/`, as the map's page file name says. Two agents with one plain name in different plugins SHALL have two pages. A marketplace's title is the title the skills map gives its zone, else its manifest name. An item of a loose folder SHALL show neither.
 
 #### Scenario: Agents with one name
 - **WHEN** the plugins `writing` and `review` each hold the agent `reviewer`
@@ -283,6 +295,14 @@ The page of a skill, playbook or agent of a plugin SHALL show the plugin and the
 #### Scenario: Loose skill
 - **WHEN** a skill comes from a loose folder
 - **THEN** its page shows no plugin or marketplace
+
+#### Scenario: Marketplace title on an item page
+- **WHEN** the skill `loom:build-connector` comes from the marketplace `loomwork-skills`, whose zone the skills map titles `Loomwork`
+- **THEN** its page shows `Loomwork` and not `loomwork-skills`
+
+#### Scenario: Marketplace without a zone title
+- **WHEN** the set has no skills map file
+- **THEN** each item of a plugin shows its marketplace's manifest name
 
 ### Requirement: Skill journeys of a project
 With a skill set, the page of a component that declares the annotation `stackledger/journeys` SHALL have a section "Skill journeys", computed from the journeys and not from any list of skills in the catalogue. A component that declares nothing, and a build without a skill set, SHALL have no such section.
@@ -296,11 +316,11 @@ With a skill set, the page of a component that declares the annotation `stackled
 - **THEN** its page has no "Skill journeys" section
 
 ### Requirement: Journeys followed by a project
-The section SHALL show the declared journeys that the skills map draws, in the order of the map's lines (not of the annotation), each with its badge and title and a link to `/skill-map/`. A declared name that matches no drawn journey SHALL be listed as plain text marked "not drawn". Names are compared ignoring ASCII case.
+The section SHALL show the declared journeys that the skills map draws, in the order of the map's lines (not of the annotation), each with its badge and title and a link to its journey on `/skill-map/` (`#journey-<name>`). A declared name that matches no drawn journey SHALL be listed as plain text marked "not drawn". Names are compared ignoring ASCII case.
 
 #### Scenario: Order follows the map
 - **WHEN** `editor` declares `integration, change` and the map lists `change` before `integration`
-- **THEN** the page lists `change` first, and the items of `change` before those only `integration` adds
+- **THEN** the page lists `change` first, linking `/skill-map/#journey-change`, and the items of `change` before those only `integration` adds
 
 #### Scenario: Name that matches no journey
 - **WHEN** `editor` declares `change` and `ghost`, and no drawn journey is named `ghost`
@@ -311,11 +331,11 @@ The section SHALL show the declared journeys that the skills map draws, in the o
 - **THEN** the journey is followed
 
 ### Requirement: Skills and marketplaces of a project
-The section SHALL list the skills and agents on the followed journeys, each once, in the order they first appear, each linked to its page with its kind; and the marketplaces those items come from, each once, in the same order, with the items of a loose folder under one entry named Loose skills.
+The section SHALL list the skills and agents on the followed journeys, each once, in the order they first appear, each linked to its page with its kind; and the marketplaces those items come from, each once, in the same order, named by its title ("Plugin on skills pages"), with the items of a loose folder under one entry named Loose skills.
 
 #### Scenario: Skills and marketplaces of a project
-- **WHEN** `editor` declares `change`, the journey `change` stops at `engineering:spec`, `engineering:review` and `release:ship`, and `engineering` and `release` belong to the marketplace `foundry`
-- **THEN** its page lists the journey `change`, the three items each once and linked, and the marketplace `foundry` once
+- **WHEN** `editor` declares `change`, the journey `change` stops at `engineering:spec`, `engineering:review` and `release:ship`, and `engineering` and `release` belong to the marketplace `foundry`, titled `Foundry`
+- **THEN** its page lists the journey `change`, the three items each once and linked, and the marketplace `Foundry` once, and not the name `foundry`
 
 #### Scenario: Skill shared by two journeys
 - **WHEN** `editor` declares `change` and `integration`, and both stop at `engineering:review`
@@ -410,3 +430,14 @@ The items that declare come first, in the order of the skills list; then those t
 #### Scenario: Cut at the limit
 - **WHEN** the dependants of a component were cut at the limit
 - **THEN** its "Skills affected" says skills may be missing; a list that was not cut says nothing
+
+### Requirement: Skill line links
+On a skill, playbook or agent page, each skill line that stops at the item SHALL link to its journey on `/skill-map/` (`#journey-<name>`), as a component's followed journeys do. A line the skills map does not draw SHALL be named as text.
+
+#### Scenario: Line link with its anchor
+- **WHEN** the skill lines `publish` and `review` stop at `writer`
+- **THEN** `writer`'s page links `/skill-map/#journey-publish` and `/skill-map/#journey-review`
+
+#### Scenario: Line not drawn
+- **WHEN** a line that stops at `writer` has no drawn stop on the skills map
+- **THEN** `writer`'s page names it without a link

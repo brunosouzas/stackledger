@@ -34,13 +34,13 @@ function compareLines(one: SkillSet['map']['lines'][number], two: SkillSet['map'
     || compareText(one.metadata.name, two.metadata.name);
 }
 
-export function buildSkillsMapModel(set: Pick<SkillSet, 'skills' | 'agents' | 'map'>): MapModel {
+/** The set's items by `<kind>:<name>`, and the station reference a map-file key names (undefined when it names no item of its kind). */
+function resolver(set: Pick<SkillSet, 'skills' | 'agents'>) {
   const items = new Map<string, { kind: ItemKind; name: string; rules: number }>();
   for (const skill of set.skills) items.set(`${skill.kind}:${skill.name}`, { kind: skill.kind, name: skill.name, rules: skill.rules.length });
   for (const agent of set.agents) items.set(`agent:${agent.name}`, { kind: 'agent', name: agent.name, rules: 0 });
   type Named = { name: string; plain?: string; plugin?: string; kind: ItemKind };
   const skillIndex = indexNames<Named>(set.skills), agentIndex = indexNames<Named>(set.agents.map(agent => ({ ...agent, kind: 'agent' as const })));
-  /** The station reference of a map-file key, or undefined when it names no item of its kind. */
   const resolve = (value: string): string | undefined => {
     const ref = splitReference(value);
     // An ambiguous name was an error at its file and names no item here.
@@ -48,7 +48,13 @@ export function buildSkillsMapModel(set: Pick<SkillSet, 'skills' | 'agents' | 'm
     const item = hit && 'item' in hit && hit.item.kind === ref!.kind ? items.get(`${ref!.kind}:${hit.item.name}`) : undefined;
     return item ? stationRef(item.kind, item.name) : undefined;
   };
-  const lines: MapLine[] = [...set.map.lines].sort(compareLines).map(line => ({
+  return { items, resolve };
+}
+
+/** Every skill line with its stops in the set, drawn or not (a line with fewer than two stops is not drawn). */
+export function skillLines(set: Pick<SkillSet, 'skills' | 'agents' | 'map'>): MapLine[] {
+  const { resolve } = resolver(set);
+  return [...set.map.lines].sort(compareLines).map(line => ({
     ref: `line:${line.metadata.name}`,
     name: line.metadata.name,
     title: cleanText(line.metadata.title ?? '') || line.metadata.name,
@@ -56,7 +62,12 @@ export function buildSkillsMapModel(set: Pick<SkillSet, 'skills' | 'agents' | 'm
     color: line.spec.color,
     // A stop repeated back to back (after skipping the ones not in the set) is one stop.
     stops: line.spec.stops.flatMap(value => resolve(value) ?? []).filter((stop, index, stops) => index === 0 || stop !== stops[index - 1]),
-  })).filter(line => line.stops.length >= 2);
+  }));
+}
+
+export function buildSkillsMapModel(set: Pick<SkillSet, 'skills' | 'agents' | 'map'>): MapModel {
+  const { items, resolve } = resolver(set);
+  const lines = skillLines(set).filter(line => line.stops.length >= 2);
 
   // Zones in declaration order (playbook, marketplace or loose), keyed as zoneKey says.
   const zones: MapZone[] = [];

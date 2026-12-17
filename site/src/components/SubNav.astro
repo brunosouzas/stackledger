@@ -1,7 +1,8 @@
 ---
 // Sub-navigation of a division (catalogue-site, Layout; skills-site, Skills sub-navigation): the
-// Software division's Map, List, Journeys and Reports; the Skills division's List, Map
-// and Rules. The page itself is marked with aria-current; an item page marks nothing.
+// Software division's Map, Maps, List, Journeys and Reports; the Skills division's Map (only when the
+// skills map draws a line), List and Rules. The page itself is marked with aria-current; an item page
+// marks nothing.
 import { href, site, type Page } from '../lib/site';
 
 interface Props {
@@ -19,8 +20,8 @@ const software = [
   { key: 'reports', title: 'Reports', path: 'reports/' },
 ];
 const skills = [
+  ...(site.skills && !site.skills.map.empty ? [{ key: 'skill-map', title: 'Map', path: 'skill-map/' }] : []),
   { key: 'skills', title: 'List', path: 'skills/' },
-  { key: 'skill-map', title: 'Map', path: 'skill-map/' },
   { key: 'rules', title: 'Rules', path: 'rules/' },
 ];
 const links = ['skills', 'skill-map', 'rules'].includes(current) ? skills : software;

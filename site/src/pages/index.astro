@@ -1,69 +1,138 @@
 ---
-// Home page (catalogue-site, Home page, Home page chrome and Home links): a banner with the site title
-// and text, a card per division with the view's counts and links, then the configured links.
-// The links are the only URLs to other sites (site-security, No external requests): validated http(s)
-// URLs from spec.site.home.links, each opened in a new tab and announced as such (NewTabLink,
-// catalogue-site External links in a new tab).
+// The Workbench home (catalogue-site: Home page content, Home grid, Workbench module, Needs attention, Map
+// module, Cost and renewals modules, Home module links, Home links; ADR 0014). A head with stackledger's Part,
+// the title and the text, then one grid of modules, each an article whose h2 is the question it answers. The
+// data, the states and each module's spans come from src/site/home.ts; a module without data is not there.
+// A state is a badge (aria-hidden, drawn by stackledger from the design system's stateSign) and always a
+// visible word after it. The links are the only URLs to other sites (site-security, No external requests):
+// validated http(s) URLs from spec.site.home.links, each opened in a new tab and announced as such.
 import Base from '../layouts/Base.astro';
 import NewTabLink from '../components/NewTabLink.astro';
+import LinkOrText from '../components/LinkOrText.astro';
+import Themed from '../components/Themed.astro';
 import { href, rootFor, site } from '../lib/site';
 
 const root = rootFor(Astro.url.pathname);
 const plural = (count: number, word: string) => `${count} ${count === 1 ? word : `${word}s`}`;
-const skills = site.skills;
-// Home links and Home link icons: the links with an icon are a row of icon-only anchors, before the
-// others; each group keeps the order given. An icon link's description is not shown.
+const home = site.workbench;
+// The home's map draws no city backdrop (Map module): homeMap when the map page has one, else the map itself.
+const map = site.homeMap ?? site.map;
 type HomeLink = { title: string; url: string; description?: string; icon?: string };
 const links: HomeLink[] = site.home.links;
 const iconLinks = links.filter(link => link.icon);
 const textLinks = links.filter(link => !link.icon);
+const placed = Object.fromEntries(home.placed.map((module: { module: string; classes: string; boxes: Record<string, { row: number; column: number; width: number; height: number }> }) => [module.module, {
+  classes: module.classes,
+  place: Object.entries(module.boxes).map(([columns, box]) => `${columns}:${box.row},${box.column},${box.width},${box.height}`).join(' '),
+}]));
+const cls = (name: string) => `module ${placed[name].classes}`;
 ---
 
 <Base title={site.title} current="home">
-  <section class="home-banner">
-    <div class="container">
-      <h1>{site.title}</h1>
-      <p class="lead">{site.home.text}</p>
-      <img class="home-banner-art" src={href(root, 'home-banner.svg')} alt="" width="1200" height="420" />
+  <div class="container">
+    <div class="home-head">
+      <img class="themed-light" src={href(root, 'part-light.svg')} alt="" width="48" height="48" />
+      <img class="themed-dark" src={href(root, 'part-dark.svg')} alt="" width="48" height="48" />
+      <div>
+        <h1>{site.title}</h1>
+        <p class="lead">{site.home.text}</p>
+      </div>
     </div>
-  </section>
-  <section class="section">
-    <div class="container">
-    <div class="item-grid home-cards">
-      <article class="card">
-        <h2 class="card-title">Software</h2>
+    <div class="home-grid">
+      <article class={cls('attention')} data-module="attention" data-place={placed.attention.place}>
+        <h2>What needs attention?</h2>
+        <p class="module-state"><Fragment set:html={home.badges[home.attention.state]} /><span>{home.attention.word}</span></p>
+        {home.attention.items.length > 0 && (
+          <ul class="module-items">
+            {home.attention.items.map((item: { title: string; href?: string; word: string; state: string; date?: string }) => (
+              <li data-state={item.state}><Fragment set:html={home.badges[item.state]} /><LinkOrText root={root} item={item} /><span class="muted">{item.word}{item.date ? ` · ${item.date}` : ''}</span></li>
+            ))}
+          </ul>
+        )}
+        {home.attention.more > 0 && <p class="muted">{home.attention.more} more</p>}
+        <ul class="module-links">
+          <li><a href={href(root, 'reports/')}>Reports</a></li>
+        </ul>
+      </article>
+      {home.map && (
+        <article class={cls('map')} data-module="map" data-place={placed.map.place}>
+          <h2>What does it look like?</h2>
+          <Themed light={map.light} dark={map.dark} class="module-map" />
+          <ul class="module-links">
+            <li><a href={href(root, 'map/')}>Map</a></li>
+          </ul>
+        </article>
+      )}
+      {home.cost && (
+        <article class={cls('cost')} data-module="cost" data-place={placed.cost.place}>
+          <h2>What does it cost?</h2>
+          <p class="module-state"><Fragment set:html={home.badges[home.cost.state]} /><span>{home.cost.word}</span></p>
+          {home.cost.rows.length === 0 ? (
+            <p>No recurring cost.</p>
+          ) : (
+            <table>
+              <thead>
+                <tr><th scope="col">Currency</th><th scope="col" class="amount">Per month</th><th scope="col" class="amount">Per year</th></tr>
+              </thead>
+              <tbody>
+                {home.cost.rows.map((row: { currency: string; monthly: string; yearly: string }) => (
+                  <tr><td>{row.currency}</td><td class="amount">{row.monthly}</td><td class="amount">{row.yearly}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <ul class="module-links">
+            <li><a href={href(root, 'reports/')}>Reports</a></li>
+          </ul>
+        </article>
+      )}
+      {home.renewals && (
+        <article class={cls('renewals')} data-module="renewals" data-place={placed.renewals.place}>
+          <h2>What renews next?</h2>
+          <p class="module-state"><Fragment set:html={home.badges[home.renewals.state]} /><span>{home.renewals.word}</span></p>
+          {home.renewals.items.length > 0 && (
+            <ul class="module-items">
+              {home.renewals.items.map((item: { title: string; href?: string; date: string; overdue: boolean }) => (
+                <li><LinkOrText root={root} item={item} /><span class="muted">{item.date}{item.overdue ? ' · Overdue' : ''}</span></li>
+              ))}
+            </ul>
+          )}
+          {home.renewals.more > 0 && <p class="muted">{home.renewals.more} more</p>}
+          <ul class="module-links">
+            <li><a href={href(root, home.renewals.calendar)} download="renewals.ics">Calendar (renewals.ics)</a></li>
+          </ul>
+        </article>
+      )}
+      <article class={cls('software')} data-module="software" data-place={placed.software.place}>
+        <h2>What software is there?</h2>
         <p>
-          {plural(site.components.length, 'component')}, {plural(site.licences.length, 'licence')} and{' '}
-          {plural(site.journeys.length, 'journey')}.
+          {plural(home.software.components, 'component')}, {plural(home.software.licences, 'licence')} and{' '}
+          {plural(home.software.journeys, 'journey')}.
         </p>
-        <ul class="home-links">
+        <ul class="module-links">
           <li><a href={href(root, 'map/')}>Map</a></li>
           <li><a href={href(root, 'software/')}>List</a></li>
           <li><a href={href(root, 'journeys/')}>Journeys</a></li>
           <li><a href={href(root, 'reports/')}>Reports</a></li>
         </ul>
       </article>
-      {
-        skills && (
-          <article class="card">
-            <h2 class="card-title">Skills</h2>
-            <p>
-              {plural(skills.counts.skills, 'skill')}, {plural(skills.counts.playbooks, 'playbook')}, {plural(skills.counts.agents, 'agent')} and{' '}
-              {plural(skills.counts.rules, 'rule')}.
-            </p>
-            <ul class="home-links">
-              <li><a href={href(root, 'skills/')}>List</a></li>
-              <li><a href={href(root, 'skill-map/')}>Map</a></li>
-              <li><a href={href(root, 'rules/')}>Rules</a></li>
-            </ul>
-          </article>
-        )
-      }
-    </div>
-    {
-      site.home.links.length > 0 && (
-        <>
-          <h2>Links</h2>
+      {home.skills && (
+        <article class={cls('skills')} data-module="skills" data-place={placed.skills.place}>
+          <h2>What skills are there?</h2>
+          <p>
+            {plural(home.skills.skills, 'skill')}, {plural(home.skills.playbooks, 'playbook')}, {plural(home.skills.agents, 'agent')} and{' '}
+            {plural(home.skills.rules, 'rule')}; {plural(home.skills.journeys, 'journey')} and {plural(home.skills.marketplaces, 'marketplace')}.
+          </p>
+          <ul class="module-links">
+            {home.skills.map && <li><a href={href(root, 'skill-map/')}>Map</a></li>}
+            <li><a href={href(root, 'skills/')}>List</a></li>
+            <li><a href={href(root, 'rules/')}>Rules</a></li>
+          </ul>
+        </article>
+      )}
+      {home.links && (
+        <article class={cls('links')} data-module="links" data-place={placed.links.place}>
+          <h2>Where else?</h2>
           {iconLinks.length > 0 && (
             <ul class="home-icon-links" role="list">
               {iconLinks.map(link => (
@@ -83,9 +152,8 @@ const textLinks = links.filter(link => !link.icon);
               ))}
             </ul>
           )}
-        </>
-      )
-    }
+        </article>
+      )}
     </div>
-  </section>
+  </div>
 </Base>

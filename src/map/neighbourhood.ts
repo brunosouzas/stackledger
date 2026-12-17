@@ -9,7 +9,7 @@
  * edge, the middle and the right edge of a 1200-unit drawing that the page scales to its width, and
  * the item, short columns and the "Nothing" placeholders are centred vertically. Linked boxes are
  * ink-style stickers (outline, and a hard shadow only while map.shadow is above 0, src/map/ink.ts); the
- * centre item uses the accent fill.
+ * centre item is filled as nodeBlock draws it.
  *
  * Safety: every element goes through tag() and every catalogue text through escapeXml (src/map/xml.ts);
  * only boxes with a page carry data-ref, which the page script turns into a link. A text list on the

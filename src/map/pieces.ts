@@ -4,7 +4,7 @@
  * other node: a piece node outside those rules throws instead of reaching a page.
  *
  * The pieces name the design system's `font.sans` on every text. The writer leaves that `font-family`
- * out: the root svg names the same quoted stack (`'Source Sans 3', …`, each `'` written `&apos;`), so
+ * out: the root svg names the same quoted stack (`'IBM Plex Sans', …`, each `'` written `&apos;`), so
  * nothing renders differently and only the root carries a font. Call writePiece(stationMarker({ … })).
  * Pure, no I/O.
  */

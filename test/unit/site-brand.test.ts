@@ -1,4 +1,4 @@
-/** The site's static art is the design system's pieces (catalogue-site: Family mark, Home banner art, Home links,
+/** The site's static art is the design system's pieces (catalogue-site: Family mark, Home links,
  * Parent brand endorsement; catalogue: Home settings). Files are written by scripts/site-art.mjs. Run npm test. */
 import { test, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -17,7 +17,6 @@ const shapes = (svg: string) => elements(svg)
   .map(element => [element.tagName, Object.fromEntries(Array.from(element.attributes).map(attr => [attr.name, attr.value])), (element as any).childElementCount ? '' : element.textContent]);
 const body = (drawn: { body: readonly any[] }) => `<svg xmlns="http://www.w3.org/2000/svg">${drawn.body.map(node => toSvg(node)).join('')}</svg>`;
 const size = (svg: string) => { const root = parseSvg(svg).documentElement!; return [root.getAttribute('viewBox'), root.getAttribute('width'), root.getAttribute('height')]; };
-const banner = () => JSON.parse(read('scripts/home-banner.json'));
 
 test('Favicon is the family mark', () => {
   const spec = JSON.parse(read('scripts/favicon.json'));
@@ -28,39 +27,24 @@ test('Favicon is the family mark', () => {
   expect(shapes(favicon)).toEqual(shapes(toSvg(coverTree(spec))));
 });
 
-test('Favicon is the cream tile with the blue s and the parent moon, the same in both themes', () => {
+test('Favicon is the cream tile with the blue s and the orange moon', () => {
+  // The scenario keeps its name; since signwright 0.24.0 the Signature's moon is the stackledger accent.
   const favicon = read('site/public/favicon.svg');
   const tile = elements(favicon).find(element => element.tagName === 'rect')!;
   expect(tile.getAttribute('fill')).toBe('#F6F3EC');
-  expect(elements(favicon).find(element => element.tagName === 'path')!.getAttribute('stroke')).toBe('#3B5BDB');
-  expect(elements(favicon).find(element => element.tagName === 'circle')!.getAttribute('fill')).toBe('#E04E17');
+  expect(elements(favicon).find(element => element.tagName === 'circle')!.getAttribute('fill')).toBe('#0019A8');
   expect(favicon).not.toMatch(/prefers-color-scheme|<style/);
 });
 
-test('The ledger page stays in the banner only', () => {
+test('The ledger page stays in the banner', () => {
   expect(existsSync(join(repo, 'site/public/brand-mark-dark.svg'))).toBe(false);
-});
-
-test("Banner file is the design system's banner", () => {
-  const spec = banner();
-  expect(validateCoverSpec(spec)).toEqual([]);
-  expect(spec.format).toBe('banner');
-  expect(spec.background).toBe('neutral');
-  const of = (name: string) => spec.pieces.filter((piece: { piece: string }) => piece.piece === name);
-  expect(of('ledgerMark').map((piece: { size: number }) => piece.size)).toEqual([180]);
-  expect(of('pipe').map((piece: { fill: string }) => piece.fill)).toEqual(['illustration.accent', 'brand.light.stackledgerAccent', 'color.ink']);
-  expect(of('stationMarker').length).toBeGreaterThan(0);
-  expect(of('sinal')).toHaveLength(1);
-  const kinds = new Set(spec.pieces.map((piece: { piece: string }) => piece.piece));
-  expect([...kinds].sort()).toEqual(['ledgerMark', 'pipe', 'sinal', 'stationMarker']);
-  const file = read('site/public/home-banner.svg');
-  expect(size(file)).toEqual(['0 0 1200 420', '1200', '420']);
-  expect(shapes(file)).toEqual(shapes(toSvg(coverTree(spec))));
-});
-
-test('Banner has no words and no motion', () => {
-  const names = elements(read('site/public/home-banner.svg')).map(element => element.tagName);
-  for (const name of ['text', 'tspan', 'animate', 'animateTransform', 'animateMotion', 'set']) expect(names, name).not.toContain(name);
+  expect(existsSync(join(repo, 'site/public/home-banner.svg'))).toBe(false);
+  expect(existsSync(join(repo, 'scripts/home-banner.json'))).toBe(false);
+  for (const form of ['signature', 'part'] as const) for (const surface of ['light', 'dark'] as const) {
+    const file = read(`site/public/${form}-${surface}.svg`);
+    expect(size(file), `${form}-${surface}`).toEqual(['0 0 32 32', '32', '32']);
+    expect(shapes(file), `${form}-${surface}`).toEqual(shapes(body(symbol({ x: 0, y: 0, brand: 'stackledger', form, surface }))));
+  }
 });
 
 // catalogue-site "Parent brand endorsement": the footer's symbol files, and the README's copies.
@@ -96,7 +80,8 @@ test('Site art is inert: the check itself', () => {
 });
 
 test('Site art is inert', () => {
-  const files = ['site/public/home-banner.svg', 'site/public/favicon.svg', 'site/public/symbol-light.svg', 'site/public/symbol-dark.svg',
+  const files = ['site/public/favicon.svg', 'site/public/symbol-light.svg', 'site/public/symbol-dark.svg',
+    ...['signature', 'part'].flatMap(form => ['light', 'dark'].map(surface => `site/public/${form}-${surface}.svg`)),
     ...readdirSync(join(repo, 'site/public/link-icons')).map((name: string) => `site/public/link-icons/${name}`)];
   for (const path of files) expect(activeParts(read(path)), path).toEqual([]);
 });

@@ -1,6 +1,6 @@
 ---
-// Skills list (skills-site, Skills list): counts and one table of every skill, playbook and agent,
-// sorted by name then kind. The route is a rest parameter so it gives /skills/ only when the build
+// Skills list (skills-site, Skills list): counts and one table of every skill, playbook and agent, with
+// its plugin and marketplace title, sorted by name then kind; a marketplace filter when one is named. The route is a rest parameter so it gives /skills/ only when the build
 // has a skill set; search and the kind filter reuse the software list's script on this table.
 import Base from '../../layouts/Base.astro';
 import { href, rootFor, site } from '../../lib/site';
@@ -12,6 +12,7 @@ export function getStaticPaths() {
 const { skills } = Astro.props;
 const root = rootFor(Astro.url.pathname);
 const plural = (count: number, word: string) => `${count} ${count === 1 ? word : `${word}s`}`;
+const marketplaces = [...new Set<string>(skills.rows.map((row: { marketplace: string }) => row.marketplace).filter(Boolean))].sort();
 ---
 
 <Base title="Skills" current="skills">
@@ -40,25 +41,38 @@ const plural = (count: number, word: string) => `${count} ${count === 1 ? word :
                 <option value="agent">agent</option>
               </select>
             </label>
+            {marketplaces.length > 0 && (
+              <label class="field">
+                Marketplace
+                <select data-filter="marketplace">
+                  <option value="">All</option>
+                  {marketplaces.map((name) => <option value={name}>{name}</option>)}
+                </select>
+              </label>
+            )}
           </div>
           <p class="muted" data-count aria-live="polite" />
           <div class="table-wrap">
-            <table data-software>
+            <table role="table" class="list-table" data-software>
               <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Kind</th>
-                  <th scope="col">Description</th>
-                  <th scope="col">Rules</th>
+                <tr role="row">
+                  <th role="columnheader" scope="col">Name</th>
+                  <th role="columnheader" scope="col">Kind</th>
+                  <th role="columnheader" scope="col">Plugin</th>
+                  <th role="columnheader" scope="col">Marketplace</th>
+                  <th role="columnheader" scope="col">Description</th>
+                  <th role="columnheader" scope="col">Rules</th>
                 </tr>
               </thead>
               <tbody>
-                {skills.rows.map((row: { href: string; name: string; kind: string; description: string; rules: number }) => (
-                  <tr>
-                    <td data-column="name"><a href={href(root, row.href)}>{row.name}</a></td>
-                    <td data-column="kind">{row.kind}</td>
-                    <td data-column="description">{row.description}</td>
-                    <td data-column="rules">{row.rules}</td>
+                {skills.rows.map((row: { href: string; name: string; kind: string; plugin: string; marketplace: string; description: string; rules: number }) => (
+                  <tr role="row">
+                    <td role="cell" data-label="Name" data-column="name"><a href={href(root, row.href)}>{row.name}</a></td>
+                    <td role="cell" data-label="Kind" data-column="kind">{row.kind}</td>
+                    <td role="cell" data-label="Plugin" data-column="plugin">{row.plugin}</td>
+                    <td role="cell" data-label="Marketplace" data-column="marketplace">{row.marketplace}</td>
+                    <td role="cell" data-label="Description" data-column="description">{row.description}</td>
+                    <td role="cell" data-label="Rules" data-column="rules">{row.rules}</td>
                   </tr>
                 ))}
               </tbody>

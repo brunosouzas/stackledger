@@ -231,6 +231,99 @@ test.describe('Software list', () => {
   });
 });
 
+// catalogue-site "Lists on a phone": the table's rows become labelled blocks below 640 px.
+/** Whether any element of the page is wider than the window or past its right edge. */
+const overflowing = (page: Page) => page.evaluate(() => {
+  const width = document.documentElement.clientWidth;
+  // The header row of a list table stays for screen readers, clipped to nothing (site.css), so it is not shown.
+  return [...document.querySelectorAll('body *')].filter(element => !element.closest('.list-table thead')).filter(element => {
+    const box = element.getBoundingClientRect();
+    return box.width > 0 && (box.right > width + 0.5 || box.width > width + 0.5);
+  }).map(element => `${element.tagName.toLowerCase()}.${element.className}`).slice(0, 5)
+    .concat(document.documentElement.scrollWidth > width ? ['page scrolls sideways'] : []);
+});
+/** Each shown row's cells as `label: value`, the label read from the cell's ::before. */
+const blocks = (page: Page, table = '[data-software]') => page.locator(`${table} tbody tr:visible`).evaluateAll(rows => rows.map(row => [...row.querySelectorAll('td')]
+  .filter(cell => getComputedStyle(cell).display !== 'none')
+  .map(cell => `${getComputedStyle(cell, '::before').content.replace(/^"|"$/g, '')}: ${cell.textContent!.trim()}`)));
+
+test.describe('Lists on a phone', () => {
+  test('Software list at 375 px', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/software/');
+    expect(await overflowing(page)).toEqual([]);
+    const rows = await blocks(page);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.some(cell => cell.startsWith('Owner: ')), row.join(' | ')).toBe(true);
+      expect(row.some(cell => cell.startsWith('Zone: ')), row.join(' | ')).toBe(true);
+    }
+    // Each row is a block: its cells stack, one under another.
+    const tops = await page.locator('[data-software] tbody tr').first().locator('td').evaluateAll(cells => cells.map(cell => cell.getBoundingClientRect().top));
+    for (let at = 1; at < tops.length; at++) expect(tops[at]!).toBeGreaterThan(tops[at - 1]!);
+  });
+
+  test('Search on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/software/');
+    await page.locator('[data-search]').fill('north');
+    const shown = await page.locator('[data-software] tbody tr:visible').allTextContents();
+    expect(shown.length).toBeGreaterThan(0);
+    for (const text of shown) expect(text.toLowerCase()).toContain('north');
+  });
+
+  test('Roles kept on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto('/software/');
+    const headers = await page.getByRole('table').getByRole('columnheader').allTextContents();
+    const count = await page.locator('[data-software] tbody tr').count();
+    await page.setViewportSize({ width: 375, height: 800 });
+    const table = page.getByRole('table');
+    await expect(table).toHaveCount(1);
+    expect((await table.getByRole('columnheader').allTextContents()).map(text => text.trim())).toEqual(headers.map(text => text.trim()));
+    // One header row plus one row per item.
+    await expect(table.getByRole('row')).toHaveCount(count + 1);
+  });
+
+  test('Table at 1024 px', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await page.goto('/software/');
+    const display = await page.locator('[data-software] tbody tr').first().evaluate(row => getComputedStyle(row).display);
+    expect(display).toBe('table-row');
+    await expect(page.locator('[data-software] thead tr')).toHaveCount(1);
+  });
+});
+
+// catalogue-site "Page spacing from tokens": the h1 starts at the grid's side padding.
+for (const [width, inset] of [[375, 16], [1024, 24]] as const) {
+  test(`Side padding on a ${width === 375 ? 'phone' : 'laptop'}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ['/map/', '/software/slack/', '/reports/']) {
+      await page.goto(path);
+      expect(await page.locator('h1').first().evaluate(element => element.getBoundingClientRect().left), path).toBeCloseTo(inset, 0);
+    }
+  });
+}
+
+// catalogue-site "Tab bar": Tab bar on a phone, with /extra/'s 60-character title and its skill set.
+test('Tab bar on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/extra/map/');
+  const header = page.locator('header');
+  const outside = await header.evaluate(element => {
+    const width = document.documentElement.clientWidth;
+    return [...element.querySelectorAll('*')].filter(child => { const box = child.getBoundingClientRect(); return box.width > 0 && (box.right > width + 0.5 || box.width > width + 0.5); })
+      .map(child => `${child.tagName.toLowerCase()}.${child.className}`);
+  });
+  expect(outside).toEqual([]);
+  const targets = header.locator('a.tab, [data-theme-switch]');
+  await expect(targets).toHaveCount(4);
+  for (const box of await targets.evaluateAll(elements => elements.map(element => { const { width, height } = element.getBoundingClientRect(); return { width, height}; }))) {
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+});
+
 test('Theme remembered', async ({ page }) => {
   await page.goto('/map/');
   await expect(page.locator('.map-canvas.themed-light')).toBeVisible();
@@ -249,19 +342,85 @@ const frameOf = (page: Page, selector: string) => page.locator(selector).first()
   return { width: style.borderTopWidth, style: style.borderTopStyle, color: style.borderTopColor, shadow: style.boxShadow };
 });
 
-// catalogue-site "Home banner art", "Home links" and "Family mark": images that follow the width and the theme.
-test('Banner keeps its ratio', async ({ page }) => {
-  for (const width of [375, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
+// catalogue-site "Home page content", Part at the head; "Family mark": the Part follows the theme, 48 px wide.
+test('Part at the head', async ({ page }) => {
+  for (const scheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/');
-    const sizes = await page.locator('.home-banner-art').evaluate(image => {
-      const box = image.getBoundingClientRect(), container = image.parentElement!;
-      const style = getComputedStyle(container);
-      return { width: box.width, height: box.height, content: container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) };
-    });
-    expect(sizes.width, `${width}`).toBeCloseTo(sizes.content, 0);
-    expect(sizes.height / sizes.width, `${width}`).toBeCloseTo(420 / 1200, 2);
+    const head = page.locator('.home-head');
+    const shown = await head.locator('img').evaluateAll(images => images.filter(image => getComputedStyle(image).display !== 'none')
+      .map(image => ({ src: image.getAttribute('src')!.split('/').pop(), width: image.getBoundingClientRect().width, alt: image.getAttribute('alt') })));
+    expect(shown, scheme).toEqual([{ src: `part-${scheme}.svg`, width: 48, alt: '' }]);
+    // The Part comes before the h1.
+    expect(await head.evaluate(element => element.querySelector('img')!.compareDocumentPosition(element.querySelector('h1')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   }
+});
+
+// catalogue-site "Workbench module": Module parts; "Ink frame" on a home module.
+test('Module parts', async ({ page }) => {
+  await page.goto('/');
+  const cost = page.locator('article.module[data-module="cost"]');
+  await expect(cost.locator('h2')).toHaveText('What does it cost?');
+  const parts = await cost.evaluate(element => {
+    const style = getComputedStyle(element);
+    const badge = element.querySelector('.module-state svg')!;
+    const links = [...element.querySelectorAll('a')];
+    return { border: style.borderTopWidth, shadow: style.boxShadow, hidden: badge.getAttribute('aria-hidden'), word: badge.nextElementSibling?.textContent?.trim() ?? '',
+      last: links.at(-1)!.getAttribute('href') };
+  });
+  expect(parts.border).toBe('3px');
+  expect(parts.shadow).toBe('none');
+  expect(parts.hidden).toBe('true');
+  expect(parts.word).toMatch(/^(?:Complete|\d+ incomplete)$/);
+  expect(parts.last).toBe('reports/');
+});
+
+/** Each module's grid row and column as the browser lays them out: `row,column,width,height` (1-based, spans),
+ * read against the grid's resolved tracks (getComputedStyle gives them in pixels). */
+const laidOut = (page: Page) => page.locator('.home-grid').evaluate(grid => {
+  const style = getComputedStyle(grid);
+  const starts = (tracks: string, gap: number) => {
+    const sizes = tracks.split(' ').map(parseFloat);
+    const at: number[] = [];
+    sizes.reduce((offset, size) => { at.push(offset); return offset + size + gap; }, 0);
+    return { at, ends: at.map((start, index) => start + sizes[index]!) };
+  };
+  const columns = starts(style.gridTemplateColumns, parseFloat(style.columnGap));
+  const rows = starts(style.gridTemplateRows, parseFloat(style.rowGap));
+  const origin = grid.getBoundingClientRect();
+  const index = (list: number[], value: number) => list.findIndex(edge => Math.abs(edge - value) <= 1) + 1;
+  return { columns: columns.at.length, modules: ([...grid.children] as HTMLElement[]).map(cell => {
+    const box = cell.getBoundingClientRect();
+    const column = index(columns.at, box.left - origin.left), row = index(rows.at, box.top - origin.top);
+    const lastColumn = index(columns.ends, box.right - origin.left), lastRow = index(rows.ends, box.bottom - origin.top);
+    return { name: cell.dataset.module!, place: cell.dataset.place!, laid: `${row},${column},${lastColumn - column + 1},${lastRow - row + 1}` };
+  }) };
+});
+
+// catalogue-site "Home grid": Placement drawn as computed, and Map two by two.
+test('Placement drawn as computed', async ({ page }) => {
+  // The example (map, licences, skill set) and /extra/ (map, a licence, skill set and links).
+  for (const [home, width] of ['/', '/extra/'].flatMap(path => [1280, 800, 375].map(size => [path, size] as const))) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(home);
+    const { columns, modules } = await laidOut(page);
+    expect(columns, `${home} ${width}`).toBe(width >= 1024 ? 4 : width >= 640 ? 2 : 1);
+    for (const module of modules) {
+      const computed = new Map(module.place.split(' ').map(entry => entry.split(':') as [string, string]));
+      expect(module.laid, `${home} ${width} ${module.name}`).toBe(computed.get(String(columns)));
+    }
+  }
+});
+
+test('Map two by two', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/');
+  const box = (name: string) => page.locator(`article.module[data-module="${name}"]`).evaluate(element => { const { width, height, top } = element.getBoundingClientRect(); return { width, height, top }; });
+  const gap = await page.locator('.home-grid').evaluate(grid => parseFloat(getComputedStyle(grid).columnGap));
+  const map = await box('map'), cost = await box('cost');
+  expect(map.width).toBeCloseTo(cost.width * 2 + gap, 0);
+  const { modules } = await laidOut(page);
+  expect(modules.find(module => module.name === 'map')!.laid.split(',').slice(2)).toEqual(['2', '2']);
 });
 
 /** Which of the light and dark images of `selector` are shown, and whether each shown one is inline. */
@@ -278,9 +437,9 @@ const FRAME = {
   light: { width: '3px', style: 'solid', color: 'rgb(18, 18, 18)', shadow: 'none' },
   dark: { width: '3px', style: 'solid', color: 'rgb(173, 167, 157)', shadow: 'none' },
 } as const;
-// The body colour of each theme (#F6F3EC, #121110) and stackledger's accent (#3B5BDB, #7D8CFF).
+// The body colour of each theme (#F6F3EC, #121110) and stackledger's accent (#0019A8, #5B7BFF).
 const BODY = { light: 'rgb(246, 243, 236)', dark: 'rgb(18, 17, 16)' } as const;
-const ACCENT = { light: 'rgb(59, 91, 219)', dark: 'rgb(125, 140, 255)' } as const;
+const ACCENT = { light: 'rgb(0, 25, 168)', dark: 'rgb(91, 123, 255)' } as const;
 
 for (const [how, set] of [
   ['system preference', async (page: Page, scheme: 'light' | 'dark') => { await page.emulateMedia({ colorScheme: scheme }); }],
@@ -295,8 +454,8 @@ for (const [how, set] of [
     for (const scheme of ['light', 'dark'] as const) {
       await page.goto('/map/');
       await set(page, scheme);
-      // The brand link is a flex box, so its shown mark is a flex item (computed display block).
-      expect((await shownImages(page, '.navbar-brand img')).map(([src]) => src), scheme).toEqual(['favicon.svg']);
+      // The wordmark is a flex box, so its shown Signature is a flex item (computed display block), before the title.
+      expect((await shownImages(page, '.wordmark img')).map(([src]) => src), scheme).toEqual([`signature-${scheme}.svg`]);
       // The map canvas and a legend symbol are still blocks after display: revert.
       expect(await page.locator(`.map-canvas.themed-${scheme}`).evaluate(element => getComputedStyle(element).display), scheme).toBe('block');
       expect(await page.locator(`.symbol.themed-${scheme}`).first().evaluate(element => getComputedStyle(element).display), scheme).toBe('block');
@@ -308,8 +467,8 @@ for (const [how, set] of [
     for (const scheme of ['light', 'dark'] as const) {
       await page.goto('/software/');
       await set(page, scheme);
-      expect(await shownImages(page, '.footer-bottom img'), scheme).toEqual([[`symbol-${scheme}.svg`, 'inline']]);
-      const after = await page.locator(`.footer-bottom img.themed-${scheme}`).evaluate(image => {
+      expect(await shownImages(page, '.footer img'), scheme).toEqual([[`symbol-${scheme}.svg`, 'inline']]);
+      const after = await page.locator(`.footer img.themed-${scheme}`).evaluate(image => {
         let text = '';
         for (let node = image.nextSibling; node; node = node.nextSibling) text += node.textContent;
         return text;
@@ -333,7 +492,7 @@ for (const [how, set] of [
     test(`Card frame in ${scheme} (${how})`, async ({ page }) => {
       await page.goto('/');
       await set(page, scheme);
-      expect(await frameOf(page, '.card')).toEqual(FRAME[scheme]);
+      expect(await frameOf(page, 'article.module')).toEqual(FRAME[scheme]);
       expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(BODY[scheme]);
     });
   }
@@ -673,7 +832,7 @@ test('The reader keeps their place', async ({ context, page }) => {
 // catalogue-site, Internal links in the same tab.
 test('Internal link in the same tab', async ({ context, page }) => {
   await page.goto('/');
-  const card = page.locator('.home-cards .card').filter({ has: page.getByRole('heading', { name: 'Software' }) });
+  const card = page.locator('article.module[data-module="software"]');
   await card.getByRole('link', { name: 'Map', exact: true }).click();
   await expect(page).toHaveURL(/\/map\/$/);
   expect(context.pages()).toEqual([page]);
@@ -761,13 +920,13 @@ test.describe('Map backdrop', () => {
 // catalogue-site "Font delivery" and "Font variables": the faces the Fonts API generates, loaded under the policy.
 /** The first family of a computed font-family, unquoted. */
 const firstFamily = (value: string) => value.split(',')[0]!.trim().replace(/^["']|["']$/g, '');
-/** The faces of the generated Source families the page has loaded, as `family-without-hash weight style`. */
+/** The faces of the generated IBM Plex families the page has loaded, as `family-without-hash weight style`. */
 async function loadedFaces(page: Page): Promise<string[]> {
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
   const faces = await page.evaluate(() => [...document.fonts].filter(face => face.status === 'loaded').map(face => [face.family, face.weight, face.style]));
   return faces.map(([family, weight, style]) => [family!.replace(/^["']|["']$/g, ''), weight, style] as const)
-    .filter(([family]) => /^Source (?:Sans 3|Serif 4|Code Pro)-[0-9a-f]{16}$/.test(family))
+    .filter(([family]) => /^IBM Plex (?:Sans|Serif|Mono)-[0-9a-f]{16}$/.test(family))
     .map(([family, weight, style]) => `${family.replace(/-[0-9a-f]{16}$/, '')} ${weight} ${style}`);
 }
 const computedFamily = (page: Page, selector: string) => page.locator(selector).first().evaluate(element => getComputedStyle(element).fontFamily);
@@ -780,8 +939,8 @@ test('Fonts load under the policy', async ({ page }) => {
     for (const face of await loadedFaces(page)) loaded.add(face);
     expect(await violations(page), path).toEqual([]);
   }
-  for (const face of ['Source Sans 3 400 normal', 'Source Sans 3 600 normal', 'Source Sans 3 700 normal', 'Source Sans 3 900 normal',
-    'Source Serif 4 700 normal', 'Source Serif 4 700 italic', 'Source Code Pro 400 normal']) expect([...loaded], face).toContain(face);
+  for (const face of ['IBM Plex Sans 400 normal', 'IBM Plex Sans 600 normal', 'IBM Plex Sans 700 normal',
+    'IBM Plex Serif 700 normal', 'IBM Plex Serif 700 italic', 'IBM Plex Mono 400 normal']) expect([...loaded], face).toContain(face);
   expect(watched.problems).toEqual([]);
 });
 
@@ -790,7 +949,7 @@ test('Map drawn in the shipped face', async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto('/map/');
     const map = await computedFamily(page, `.map-canvas.themed-${scheme} svg`);
-    expect(firstFamily(map), scheme).toMatch(/^Source Sans 3-/);
+    expect(firstFamily(map), scheme).toMatch(/^IBM Plex Sans-/);
     const label = await computedFamily(page, `.map-canvas.themed-${scheme} svg text[data-line]`);
     expect(firstFamily(label), scheme).toBe(firstFamily(map));
     await page.goto('/software/slack/');
@@ -801,17 +960,17 @@ test('Map drawn in the shipped face', async ({ page }) => {
 
 test('Body and code faces', async ({ page }) => {
   await page.goto('/');
-  expect(firstFamily(await computedFamily(page, 'body'))).toMatch(/^Source Sans 3-/);
-  expect(firstFamily(await computedFamily(page, 'h1'))).toMatch(/^Source Serif 4-/);
+  expect(firstFamily(await computedFamily(page, 'body'))).toMatch(/^IBM Plex Sans-/);
+  expect(firstFamily(await computedFamily(page, 'h1'))).toMatch(/^IBM Plex Serif-/);
   await page.goto('/software/slack/');
   const code = firstFamily(await computedFamily(page, 'main code'));
-  expect(code).toMatch(/^Source Code Pro-/);
-  expect(await loadedFaces(page)).toContain('Source Code Pro 400 normal');
+  expect(code).toMatch(/^IBM Plex Mono-/);
+  expect(await loadedFaces(page)).toContain('IBM Plex Mono 400 normal');
 });
 
-// catalogue-site "Wordmark": the header's site title in the shipped Source Serif 4, italic, 700.
+// catalogue-site "Wordmark": the header's site title in the shipped IBM Plex Serif, italic, 700.
 async function wordmark(page: Page) {
-  const style = await page.locator('.header .navbar-brand').evaluate(element => {
+  const style = await page.locator('.wordmark').evaluate(element => {
     const computed = getComputedStyle(element);
     return { family: computed.fontFamily, style: computed.fontStyle, weight: computed.fontWeight, text: element.textContent };
   });
@@ -824,9 +983,9 @@ test('Wordmark face', async ({ page }) => {
     for (const path of ['/', '/map/']) {
       await page.goto(path);
       const mark = await wordmark(page);
-      expect(mark.family, `${scheme} ${path}`).toMatch(/^Source Serif 4-[0-9a-f]{16}$/);
+      expect(mark.family, `${scheme} ${path}`).toMatch(/^IBM Plex Serif-[0-9a-f]{16}$/);
       expect([mark.style, mark.weight], `${scheme} ${path}`).toEqual(['italic', '700']);
-      expect(mark.loaded, `${scheme} ${path}`).toContain('Source Serif 4 700 italic');
+      expect(mark.loaded, `${scheme} ${path}`).toContain('IBM Plex Serif 700 italic');
     }
   }
 });
@@ -838,5 +997,5 @@ test('Wordmark with the longest title', async ({ page }) => {
   const longest = await wordmark(page);
   expect(longest.text).toHaveLength(60);
   expect([longest.family, longest.style, longest.weight]).toEqual([standard.family, standard.style, standard.weight]);
-  expect(longest.loaded).toContain('Source Serif 4 700 italic');
+  expect(longest.loaded).toContain('IBM Plex Serif 700 italic');
 });
