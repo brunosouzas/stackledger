@@ -28,7 +28,7 @@ Every catalogue text in a page SHALL be HTML-escaped by the template engine. Onl
 
 #### Scenario: Hostile link title
 - **WHEN** a component's link has the title `"><script>alert(1)</script>`, once with `icon: github` and once without
-- **THEN** its page shows the title only as text and in an escaped `aria-label`, and holds no `script` element from it
+- **THEN** its page shows the title only as text, followed by the visually hidden ` (opens in a new tab)`, with no `aria-label`, and holds no `script` element from it
 
 ### Requirement: Map credit link
 When the software map has a city backdrop (catalogue-site, Map backdrop), an `href` of an `a` element in the site's `map/index.html` whose decoded value equals `https://www.openstreetmap.org/copyright` SHALL be exempt from "No external requests" and "Relative URLs". Anywhere else, in any other attribute, or in a site whose map has no city backdrop, that URL SHALL fail the build like any other absolute URL.

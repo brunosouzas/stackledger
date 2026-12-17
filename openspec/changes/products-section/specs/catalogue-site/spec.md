@@ -229,7 +229,7 @@ With a valid system the site SHALL have `/products/`, `/products/<name>/` per va
 - **THEN** the site has no `/products/` and no `/families/` page
 
 ### Requirement: Product names and order
-A product's or family's shown name SHALL be its `metadata.title`, else its `metadata.name`. Products, families and parts SHALL be ordered by shown name, ignoring case, then by name; channels and SPDX expressions by number of products, then alphabetically. A missing family, channel, SPDX expression or description SHALL leave its line out.
+A product's or family's shown name SHALL be its `metadata.title`, else its `metadata.name`. Products, families and parts SHALL be ordered by shown name, ignoring case, then by name; channels and SPDX expressions by number of products, most first, then alphabetically. A missing family, channel, SPDX expression or description SHALL leave its line out.
 
 #### Scenario: Name without a title
 - **WHEN** the system `loomwork-cli` has no `metadata.title` and no annotations
@@ -241,7 +241,7 @@ A product's or family's shown name SHALL be its `metadata.title`, else its `meta
 
 
 ### Requirement: Products module
-With a valid system, the home SHALL draw the products module, titled `What do we build?`: the numbers of products and families, and up to 5 products by title, each linking its page, then `See all products` linking `/products/`.
+With a valid system, the home SHALL draw the products module, titled `What do we build?`: the numbers of products and families, and the first 5 products in the order of "Product names and order", each linking its page, then `See all products` linking `/products/`.
 
 #### Scenario: Products on the home
 - **WHEN** the catalogue has 3 systems in 1 domain
@@ -253,7 +253,7 @@ With a valid system, the home SHALL draw the products module, titled `What do we
 
 #### Scenario: Seven products
 - **WHEN** the catalogue has 7 systems
-- **THEN** the module lists the first 5 by title and still shows `7 products`
+- **THEN** the module lists the first 5 by shown name and still shows `7 products`
 
 ### Requirement: Products page
 `/products/` SHALL be a grid of Workbench modules, one column each with the column counts of "Home grid", the last one spanning the rest of its row: Families (each domain's title, linking `/families/<name>/`, with its number of products), Products (each system's title linking its page, its family and its channels), Channels (each channel with its number of products) and Published under (each SPDX expression with its number of products). A module with nothing to show SHALL NOT be drawn.
@@ -261,6 +261,10 @@ With a valid system, the home SHALL draw the products module, titled `What do we
 #### Scenario: Products of a family
 - **WHEN** the catalogue has the domain `loomwork` with 3 systems, two with `stackledger/channel: maven-central` and one with `npm`
 - **THEN** `/products/` shows `Loomwork` with 3 products, the 3 products, `maven-central` with 2 and `npm` with 1
+
+#### Scenario: Last module fills its row
+- **WHEN** `/products/` has 3 modules and is shown 1280 px wide
+- **THEN** the third module spans the last 2 of the 4 columns
 
 #### Scenario: No domain and no annotation
 - **WHEN** the catalogue has 2 systems without `spec.domain` and without annotations

@@ -90,7 +90,7 @@ A `Domain` and a `System` SHALL have `spec.owner` as a non-empty string, and MAY
 - **THEN** it gets an error on `spec.owner`
 
 ### Requirement: Product and family references
-`spec.domain` of a system and `spec.system` of a component SHALL be references written `<name>`, `<kind>:<name>` or `<kind>:default/<name>`, the kind `domain` or `system` in any case. Each SHALL match only a valid domain or system, ignoring case. One that matches none, names another kind or another namespace SHALL get a warning on the field, and the item belongs to no family or product.
+`spec.domain` of a system and `spec.system` of a component SHALL be references written `<name>`, `<kind>:<name>` or `<kind>:default/<name>`, the kind `domain` or `system` respectively, in any case. Each SHALL match only a valid domain or system, ignoring case. One that matches none, names another kind or another namespace SHALL get a warning on the field, and the item belongs to no family or product.
 
 #### Scenario: Part of a product
 - **WHEN** a component has `spec.system: System:default/Loomwork-CLI` and the valid system `loomwork-cli` exists
@@ -113,7 +113,7 @@ A `Domain` and a `System` SHALL have `spec.owner` as a non-empty string, and MAY
 - **THEN** each gets a warning on `spec.domain`
 
 ### Requirement: Channel and published licence
-On a `System`, `stackledger/channel` SHALL be a comma list of one to 10 identifiers of lowercase letters, digits and hyphens, a repeated one read once. `stackledger/spdx` SHALL be at most 100 characters of IDs (letters, digits, `.`, `-`, `+` and `:`, so `LicenseRef-` and `DocumentRef-` fit) joined by `AND`, `OR` or `WITH` in upper case, with balanced parentheses, an ID first and last. A malformed value SHALL be an error on the annotation.
+On a `System`, `stackledger/channel` SHALL be a comma list of one to 10 distinct identifiers of lowercase letters, digits and hyphens, a repeated one read once. `stackledger/spdx` SHALL be at most 100 characters of IDs (letters, digits, `.`, `-`, `+` and `:`, so `LicenseRef-` and `DocumentRef-` fit) joined by `AND`, `OR` or `WITH` in upper case, with balanced parentheses, an ID first and last. A malformed value SHALL be an error on the annotation.
 
 #### Scenario: Valid product annotations
 - **WHEN** a system has `stackledger/channel: npm, maven-central, npm` and `stackledger/spdx: (Apache-2.0 OR MIT) AND LicenseRef-Loom`

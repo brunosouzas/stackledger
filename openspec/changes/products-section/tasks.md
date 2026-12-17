@@ -17,7 +17,7 @@
 
 - [ ] 3.1 Products tab and layout: "Tab bar" (all nine), "Layout" (all nine). Tests: `test/integration/site-home.test.ts`, `test/integration/site.test.ts` (integration), `test/browser/site.spec.ts` (e2e, Tab bar on a phone, Four tabs on a phone, Theme remembered, Title opens the home).
 - [ ] 3.2 Home: "Home page content" (all five), "Home grid" (all four), "Workbench module" (all four), "Home module links" (both), "Products module" (all three). Tests: `test/unit/site-home.test.ts` (unit), `test/integration/site-home.test.ts` (integration), `test/browser/site.spec.ts` (e2e, Map two by two, Module parts, Placement drawn as computed).
-- [ ] 3.3 Product pages: "Products division pages" (both), "Product names and order" (both), "Products page" (both), "Product page content" (all three), "Plugins of a product" (all three). Test: new `test/integration/site-products.test.ts` (integration).
+- [ ] 3.3 Product pages: "Products division pages" (both), "Product names and order" (both), "Products page" (all three; Last module fills its row also in `test/browser/site.spec.ts`, e2e), "Product page content" (all three), "Plugins of a product" (all three). Test: new `test/integration/site-products.test.ts` (integration).
 - [ ] 3.4 Family page with the named map: "Family page content" (all three). Test: `test/integration/site-products.test.ts` (integration).
 - [ ] 3.5 Component and list joins: "Product of a component on the site" (both), "Software list" (all five). Tests: `test/integration/site-products.test.ts`, `test/integration/site.test.ts` (integration), `test/browser/site.spec.ts` (e2e, Search, Nothing matches, Without JavaScript).
 - [ ] 3.6 Links on item pages: "Links on item pages" (both), "External links in a new tab" (all six), "Internal links in the same tab" (all three). Tests: `test/integration/site-products.test.ts`, `test/integration/site.test.ts` (integration), `test/browser/site.spec.ts` (e2e, accessible names, The reader keeps their place, Internal link in the same tab).
@@ -28,4 +28,5 @@
 - [ ] 4.1 `examples/demo`: the domain `loomwork` with `stackledger/map: family`, the systems `loomwork-cli`, `loomwork-connectors` and `loomwork-skills`, `spec.system` on the parts, links on some items. Test: `test/integration/demo.test.ts` (0 errors, 0 warnings; the products pages exist).
 - [ ] 4.2 skills-validate-command "Rule IDs in the output" (Rule in both outputs, Problem without a rule in JSON) from the archive commit. Test: `test/integration/skills-validate.test.ts` (integration).
 - [ ] 4.3 Documentation named in the proposal; screenshots retaken with `node scripts/screenshots.mjs`. Check: `test/integration/docs.test.ts`.
-- [ ] 4.4 Checks: `npm test`, `npm run test:browser`, `npx tsc --noEmit`, `openspec validate --all --strict`.
+- [ ] 4.4 Upgrade note in `docs/catalogue-format.md` (a System or Domain without `spec.owner` or with a secret-like key now fails `validate`), and a `BREAKING CHANGE:` footer in the squash message if Bruno chooses it at G1.
+- [ ] 4.5 Checks: `npm test`, `npm run test:browser`, `npx tsc --noEmit`, `openspec validate --all --strict`.
