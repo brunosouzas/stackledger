@@ -10,6 +10,7 @@
  * headers of `_headers`, and answers 404 for anything else.
  * The temporary folder is removed when the process ends.
  */
+import { cpSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -33,7 +34,7 @@ write(join(extra, 'catalogue', 'catalog-info.yaml'), [
   doc('Component', 'wiki', owned, team), doc('Component', 'chat', owned, team), doc('Component', 'ledger', owned),
   // A licence, so this site has a map, licences, a skill set and links (catalogue-site, Placement drawn as computed).
   doc('Resource', 'licence-chat', '  type: licence\n  owner: team-a\n  licence:\n    vendor: Northwind Chat (fictitious)\n    status: active\n    cycle: monthly\n    cost: 8\n    currency: EUR\n    renewsOn: "2027-06-20"\n'),
-  // A system, so this site has the Products tab too (catalogue-site, Four tabs on a phone).
+  // A system, so this site has the Products tab too (catalogue-site, Four tabs on a phone); /extra-plain/ lacks it.
   doc('System', 'notes-suite', '  owner: team-a\n'),
   doc('Line', 'work', '  color: "#0072CE"\n  stops: ["component:wiki", "component:chat", "component:ledger"]\n'),
   doc('MapLayout', 'layout', '  stations:\n    "component:wiki": [0, 0]\n    "component:chat": [2, 0]\n    "component:ledger": [4, 0]\n  zones:\n    - { name: Team tools, title: Team tools, color: "#F5A623" }\n'),
@@ -59,6 +60,13 @@ for (const plugin of ['writing', 'review']) {
   write(join(extra, 'market', 'plugins', plugin, 'agents', 'reviewer.md'), `---\nname: reviewer\ndescription: Reviews Northwind work for the ${plugin} plugin.\n---\n`);
 }
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(extra, 'catalogue'), '--out', join(extra, 'out'), '--date', '2027-06-01',
+  '--skills', join(extra, 'kit'), '--skills', join(extra, 'market')], { stdio: 'inherit' });
+
+// The same small site without its system (catalogue-site, Tab bar on a phone: three tabs), served under /extra-plain/.
+cpSync(join(extra, 'catalogue'), join(extra, 'plain'), { recursive: true });
+const plainFile = join(extra, 'plain', 'catalog-info.yaml');
+writeFileSync(plainFile, readFileSync(plainFile, 'utf8').split('---\n').filter(part => !part.includes('kind: System')).join('---\n'));
+execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(extra, 'plain'), '--out', join(extra, 'plain-out'), '--date', '2027-06-01',
   '--skills', join(extra, 'kit'), '--skills', join(extra, 'market')], { stdio: 'inherit' });
 
 // The journeys example (skills-site, Skills map page): three marketplaces and a loose skill as zones, the map file named by the Settings; its site is served under /skills-journeys/.
@@ -92,8 +100,8 @@ const server = createServer((request, response) => {
   // The example is also served under /catalogue/, to prove that nothing depends on the site's own path prefix.
   const path = decodeURIComponent(url.pathname).replace(/^\/catalogue(?=\/)/, '');
   // /extra/ is the small catalogue's site and /skills-journeys/ the journeys example's; everything else is the example's, at the root.
-  const prefix = /^\/(extra|skills-journeys|family-site|demo-site)(\/|$)/.exec(path)?.[1];
-  const top = prefix === 'extra' ? join(extra, 'out') : prefix === 'family-site' ? join(base, 'family') : prefix === 'demo-site' ? join(base, 'demo') : prefix ? join(base, 'journeys') : out;
+  const prefix = /^\/(extra-plain|extra|skills-journeys|family-site|demo-site)(\/|$)/.exec(path)?.[1];
+  const top = prefix === 'extra' ? join(extra, 'out') : prefix === 'extra-plain' ? join(extra, 'plain-out') : prefix === 'family-site' ? join(base, 'family') : prefix === 'demo-site' ? join(base, 'demo') : prefix ? join(base, 'journeys') : out;
   const file = normalize(join(top, prefix ? path.slice(prefix.length + 1) : path));
   if (!file.startsWith(top) || file.includes(`${sep}.`)) {
     response.writeHead(404).end('Not found');

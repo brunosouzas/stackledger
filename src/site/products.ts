@@ -61,7 +61,7 @@ export function shownLinks(metadata: unknown): ShownLink[] {
   return readLinks(value).links.map(link => {
     let host = link.url;
     try { host = new URL(link.url).hostname; } catch { /* the URL passed the link rule, so this does not happen */ }
-    return { url: link.url, text: cleanText(link.title ?? '') || host, ...(link.icon ? { icon: link.icon } : {}) };
+    return { url: link.url, text: cleanText(link.title ?? '').trim() || host, ...(link.icon ? { icon: link.icon } : {}) };
   });
 }
 

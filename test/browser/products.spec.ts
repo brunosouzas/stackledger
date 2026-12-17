@@ -41,7 +41,7 @@ test('Products tab', async ({ page }) => {
   await expect(page.locator('.sub-nav')).toHaveCount(0);
 });
 
-test('Tab bar on a phone with a Products tab', async ({ page }) => {
+test('Products page on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto(SITE + 'products/');
   const outside = await page.locator('header').evaluate(element => {

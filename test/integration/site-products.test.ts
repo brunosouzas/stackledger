@@ -45,7 +45,7 @@ const LINK = 'https://github.example.com/northwind/editor';
 const HOSTILE = '"><script>alert(1)</script>';
 
 let stderrs: { full: string; noKit: string } = { full: '', noKit: '' };
-let base = '', full = '', threeOut = '', noKit = '', noSystem = '', bare = '', seven = '', ordered = '';
+let quiet = '', quietOut = '', base = '', full = '', threeOut = '', noKit = '', noSystem = '', bare = '', seven = '', ordered = '';
 beforeAll(async () => {
   base = realpathSync(mkdtempSync(join(tmpdir(), 'stackledger-site-products-')));
   const kit = join(base, 'kit');
@@ -68,11 +68,12 @@ beforeAll(async () => {
     set(set(titled(system('broken'), 'Broken'), 'spec.owner', undefined), 'spec.type', 'x'),
     set(set(set(component('loomwork-cli'), 'spec.system', 'System:default/Loomwork-CLI'), 'metadata.links', links), 'metadata.title', 'Loomwork CLI tool'),
     set(component('editor'), 'spec.system', 'broken'), set(licence('licence-editor'), 'metadata.links', [{ url: 'https://vendor.example.com/account' }]),
-    // A family no system names, and one whose named map draws no line (Family without products, Family map without lines).
-    domain('lonely'), note(domain('quiet'), { 'stackledger/map': 'quiet' }), set(set(line('ghosty'), 'spec.stops', ['component:loomwork-cli', 'component:ghost']), 'spec.color', '#E4002B'),
-    // The line's second stop does not exist, so the named map draws no line.
-    { ...layout('quiet'), spec: { stations: {}, lines: ['ghosty'] } },
+    // A family no system names (Family without products).
+    domain('lonely'),
     ship(), family(), settings('settings')) });
+  // A family whose named map draws no line (Family map without lines): its one line has only skill items and the build has no skill set.
+  quiet = writeFolder(join(base, 'quiet'), { 'catalog-info.yaml': yaml(note(domain('quiet'), { 'stackledger/map': 'quiet' }), set(system('quiet-suite'), 'spec.domain', 'quiet'),
+    set(set(line('skills-only'), 'spec.stops', ['skill:one', 'skill:two']), 'spec.color', '#E4002B'), { ...layout('quiet'), spec: { stations: {}, lines: ['skills-only'] } }) });
   // Exactly three modules on /products/ (Last module fills its row): families, products and channels, no licence.
   const three = writeFolder(join(base, 'three'), { 'catalog-info.yaml': yaml(domain('loomwork'),
     ...['a', 'b'].map(name => set(set(system(name), 'spec.domain', 'loomwork'), 'metadata.annotations', { 'stackledger/channel': 'npm' })), component('editor')) });
@@ -82,16 +83,16 @@ beforeAll(async () => {
   bare = writeFolder(join(base, 'bare'), { 'catalog-info.yaml': yaml(system('loomwork-cli'), set(system('hostile'), 'metadata.description', '<script>alert(1)</script>'), component('editor')) });
   const order = writeFolder(join(base, 'order'), { 'catalog-info.yaml': yaml(titled(system('s1'), 'beta'), titled(system('s2'), 'Alpha'), titled(system('s3'), 'gamma')) });
   const many = writeFolder(join(base, 'many'), { 'catalog-info.yaml': yaml(...Array.from({ length: 7 }, (_, i) => titled(system(`p${i}`), `Product ${'gfedcba'[i]}`))) });
-  const outs = { three: join(base, 'three-out'), full: join(base, 'full'), noKit: join(base, 'no-kit'), noSystem: join(base, 'no-system-out'), bare: join(base, 'bare-out'), seven: join(base, 'seven'), ordered: join(base, 'ordered') };
+  const outs = { quiet: join(base, 'quiet-out'), three: join(base, 'three-out'), full: join(base, 'full'), noKit: join(base, 'no-kit'), noSystem: join(base, 'no-system-out'), bare: join(base, 'bare-out'), seven: join(base, 'seven'), ordered: join(base, 'ordered') };
   const results = await Promise.all([
     run([catalogue, '--out', outs.full, '--date', DATE, '--skills', kit]), run([catalogue, '--out', outs.noKit, '--date', DATE]),
     run([noSystem, '--out', outs.noSystem, '--date', DATE]), run([bare, '--out', outs.bare, '--date', DATE]),
-    run([three, '--out', outs.three, '--date', DATE]),
+    run([three, '--out', outs.three, '--date', DATE]), run([quiet, '--out', outs.quiet, '--date', DATE]),
     run([many, '--out', outs.seven, '--date', DATE]), run([order, '--out', outs.ordered, '--date', DATE]),
   ]);
   for (const result of results) expect(result.status, result.stderr).toBe(0);
   stderrs = { full: results[0]!.stderr, noKit: results[1]!.stderr };
-  threeOut = outs.three;
+  threeOut = outs.three; quietOut = outs.quiet;
   ({ full, noKit, noSystem, bare, seven, ordered } = { full: outs.full, noKit: outs.noKit, noSystem: outs.noSystem, bare: outs.bare, seven: outs.seven, ordered: outs.ordered });
 }, 300_000);
 afterAll(() => { if (base) rmSync(base, { recursive: true, force: true }); });
@@ -137,7 +138,7 @@ test('Order', () => {
 test('Products on the home', () => {
   const block = /<article class="module[^"]*" data-module="products"[\s\S]*?<\/article>/.exec(page(full, ''))![0];
   expect(block).toContain('<h2>What do we build?</h2>');
-  expect(block).toContain('4 products and 3 families.');
+  expect(block).toContain('4 products and 2 families.');
   expect(block).toContain('href="products/loomwork-cli/">Loomwork CLI</a>');
   expect(block).toContain('<a href="products/">See all products</a>');
   expect(block).not.toContain('module-state');
@@ -227,7 +228,7 @@ test('Family without products', () => {
   expect(html).toContain('This family has no products.');
 });
 test('Family map without lines', () => {
-  const html = main(page(full, 'families/quiet'));
+  const html = main(page(quietOut, 'families/quiet'));
   expect(html).toContain('draws no journey');
   expect(html).not.toContain('data-map-tools');
   expect(html).toContain('href="../../maps/quiet/"');
