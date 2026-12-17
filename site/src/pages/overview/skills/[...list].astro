@@ -1,0 +1,106 @@
+---
+// Skills overview (skills-site, Skills overview page, Marketplaces module, Software the skills need, Skill
+// journeys module, Skills in processes module): a grid of Workbench modules laid out as /products/ is. A module
+// with nothing to show is not drawn; with none drawn the page says `Nothing to show yet`. No module holds a
+// state badge. The route is a rest parameter so it gives /overview/skills/ only when the build has a skill set.
+import Base from '../../../layouts/Base.astro';
+import { href, rootFor, site } from '../../../lib/site';
+
+export function getStaticPaths() {
+  return site.skills ? [{ params: { list: undefined }, props: {} }] : [];
+}
+
+const root = rootFor(Astro.url.pathname);
+const data = site.overview.skills;
+const plural = (count: number, word: string) => `${count} ${count === 1 ? word : `${word}s`}`;
+const placed = Object.fromEntries(data.placed.map((module: { module: string; classes: string; boxes: Record<string, { row: number; column: number; width: number; height: number }> }) => [module.module, {
+  classes: module.classes,
+  place: Object.entries(module.boxes).map(([columns, box]) => `${columns}:${box.row},${box.column},${box.width},${box.height}`).join(' '),
+}]));
+const cls = (name: string) => `module ${placed[name].classes}`;
+---
+
+<Base title="Skills overview" current="skills-overview">
+  <section class="container section">
+    <h1>Skills overview</h1>
+    {
+      data.placed.length === 0 ? (
+        <>
+          <p class="lead">Nothing to show yet.</p>
+          <ul class="module-links"><li><a href={href(root, 'skills/')}>List</a></li></ul>
+        </>
+      ) : (
+        <div class="home-grid">
+          {data.marketplaces && (
+            <article class={cls('marketplaces')} data-module="marketplaces" data-place={placed.marketplaces.place}>
+              <h2>Where do the skills come from?</h2>
+              <ul class="module-items">
+                {data.marketplaces.items.map((market: { title: string; plugins: number; items: number; shippedBy: { title: string; href: string }[] }) => (
+                  <li>
+                    <span>{market.title}</span>{' '}
+                    <span class="muted">{plural(market.plugins, 'plugin')}, {plural(market.items, 'item')}</span>
+                    {market.shippedBy.length > 0 && <span>{' '}shipped by {market.shippedBy.map((product, i) => <>{i > 0 && ', '}<a href={href(root, product.href)}>{product.title}</a></>)}</span>}
+                  </li>
+                ))}
+                {data.marketplaces.loose > 0 && (
+                  <li><span>Loose</span>{' '}<span class="muted">{plural(data.marketplaces.loose, 'item')}</span></li>
+                )}
+              </ul>
+              <ul class="module-links">
+                <li><a href={href(root, 'skills/')}>List</a></li>
+              </ul>
+            </article>
+          )}
+          {data.software && (
+            <article class={cls('software')} data-module="software" data-place={placed.software.place}>
+              <h2>What software do the skills need?</h2>
+              <ul class="module-items">
+                {data.software.items.map((item: { title: string; href: string; items: number }) => (
+                  <li><a href={href(root, item.href)}>{item.title}</a>{' '}<span class="muted">{plural(item.items, 'item')}</span></li>
+                ))}
+              </ul>
+              {data.software.more > 0 && <p class="muted">{data.software.more} more</p>}
+              <ul class="module-links">
+                <li><a href={href(root, 'software/')}>List</a></li>
+              </ul>
+            </article>
+          )}
+          {data.journeys && (
+            <article class={cls('journeys')} data-module="journeys" data-place={placed.journeys.place}>
+              <h2>Which skill journeys are there?</h2>
+              <ul class="module-items">
+                {data.journeys.items.map((line: { title: string; href: string; stops: number; components: number }) => (
+                  <li>
+                    <a href={href(root, line.href)}>{line.title}</a>{' '}
+                    <span class="muted">{plural(line.stops, 'stop')}{line.components > 0 ? `, ${plural(line.components, 'component')}` : ''}</span>
+                  </li>
+                ))}
+              </ul>
+              {data.journeys.more > 0 && <p class="muted">{data.journeys.more} more</p>}
+              <ul class="module-links">
+                <li><a href={href(root, 'skill-map/')}>Map</a></li>
+              </ul>
+            </article>
+          )}
+          {data.processes && (
+            <article class={cls('processes')} data-module="processes" data-place={placed.processes.place}>
+              <h2>Which skills do the processes use?</h2>
+              <ul class="module-items">
+                {data.processes.items.map((item: { name: string; href: string; steps: { step: string; process: { title: string; href: string } }[] }) => (
+                  <li>
+                    <a href={href(root, item.href)}>{item.name}</a>{' '}
+                    <span class="muted">{item.steps.map((use, i) => <>{i > 0 && ', '}{use.step} of <a href={href(root, use.process.href)}>{use.process.title}</a></>)}</span>
+                  </li>
+                ))}
+              </ul>
+              {data.processes.more > 0 && <p class="muted">{data.processes.more} more</p>}
+              <ul class="module-links">
+                <li><a href={href(root, 'processes/')}>Processes</a></li>
+              </ul>
+            </article>
+          )}
+        </div>
+      )
+    }
+  </section>
+</Base>

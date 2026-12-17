@@ -75,11 +75,12 @@ After step 3, `<out>` holds the previous build byte for byte; the build tests fo
 
 ## Pages
 
-The site has these pages, every field of the catalogue shown, with the Reports page and the calendar file always there. The header is a tab bar ([ADR 14](adr/0014-the-site-is-a-workbench.md)): stackledger's Signature and the site title (`spec.site.title`, default `stackledger`), which open the home page, then one tab per division that has data: **Overview** (the home), **Software** (the pages below, opening `/map/`) and, with a skill set, **Skills** ([its pages](skills.md#what-the-site-shows), opening `/skill-map/` when the skills map draws a line, else `/skills/`) and, when the catalogue has a valid `System`, **Products** ([its pages](#products)) and, when it has a valid `Process`, **Processes** ([its pages](#processes)), then the theme switch. The tab of the page's division is marked. Each division has its own menu under the bar: Map, Maps (only with a named map), List, Journeys and Reports for Software; Map (only when the skills map draws a line), List and Rules for Skills; Products and Processes have pages of their own and no menu.
+The site has these pages, every field of the catalogue shown, with the Reports page and the calendar file always there. The header is a tab bar ([ADR 14](adr/0014-the-site-is-a-workbench.md)): stackledger's Signature and the site title (`spec.site.title`, default `stackledger`), which open the home page, then one tab per division that has data: **Overview** (the home), **Software** (the pages below, opening [`/overview/software/`](#the-overview-pages)) and, with a skill set, **Skills** ([its pages](skills.md#what-the-site-shows), opening `/overview/skills/`) and, when the catalogue has a valid `System`, **Products** ([its pages](#products)) and, when it has a valid `Process`, **Processes** ([its pages](#processes)), then the theme switch. The tab of the page's division is marked. Each division has its own menu under the bar: Overview, Map, Maps (only with a named map), List, Journeys and Reports for Software; Overview, Map (only when the skills map draws a line), List and Rules for Skills; Products and Processes have pages of their own and no menu.
 
 | Page | Path | Shows |
 | --- | --- | --- |
 | Home | `/` | The workbench: a head with stackledger's Part, the site title and `spec.site.home.text` (default "Your software and skills, mapped."), then a grid of modules, each answering one question (see [The home](#the-home) below). The home has no sub-menu. Up to 0.3.0 the map was at `/`. |
+| Software overview | `/overview/software/` | A grid of modules laid out as `/products/` is: who owns the cost, what would hurt most to remove, what is missing from the licences, and which journeys and maps there are (see [The overview pages](#the-overview-pages)). It is the Software tab's target and the first entry of the Software menu. |
 | Map | `/map/` | The metro map in the page's theme, over the catalogue's `spec.map.backdrop` ([backdrop](map.md#backdrop); the skills map stays flat; over a city, the line "Map data © OpenStreetMap contributors" right under the frame, linking to the OpenStreetMap copyright page in a new tab, in the backdrop credit colour and at least 12 pixels high), never larger than drawn (one map unit per pixel; smaller when the page is narrower), in a frame as wide as the map and centred, with zoom in, zoom out, reset and drag to pan; a zone filter; the lines as buttons under the map (choose one to dim the others, choose it again to restore); the map symbols. Each station opens its item page by click, or by focus and Enter. |
 | Maps | `/maps/` | Only with a [named map](catalogue-format.md#named-maps): the maps by title, with their number of lines and stations. Maps follows Map in the Software menu. |
 | Named map | `/maps/<name>/` | One map of software and skills, in the page's theme, with the Map page's zoom, pan, line buttons and zone filter (zones may share a station), the symbols, and under **Journeys** each line with its stops as links, by title (a stop that is not a station is listed where it was written: a licence linking its page, another resource or an unknown name as text; a skill stop missing from the set is left out and named in the build report): a component opens `/software/<name>/`, a skill item its Skills page. No backdrop. A skill stop is drawn only when a skill set is read. |
@@ -123,6 +124,28 @@ The Products division reads the Backstage kinds `System` (a product) and `Domain
 The joins: a component page names its product; the software list gains a Product column when some component has one; a skill, playbook or agent page of a marketplace that a product ships says `Shipped by` with the product's title. The home gets a module, "What do we build?", with the numbers of products and families, the first five products and a link to `/products/`.
 
 **Links on item pages.** `metadata.links` of a component, licence, product or family is shown under `Links` on its own page, each link with its title (or its URL's host) and, when its `icon` is one of the home link icons, that icon. Every link opens in a new tab with `rel="noopener noreferrer"`; its accessible name ends with " (opens in a new tab)". See the security rules below for what the build allows.
+
+### The overview pages
+
+The Software and Skills tabs open a grid of Workbench modules, laid out as `/products/` is (the home's column counts, one cell each, the last module closing its row), and each division's menu gains Overview as its first entry. The pages are under `/overview/` and not `/software/overview/`, so a component or skill named `overview` keeps its own page; `/overview/` itself has no page. Every earlier URL stays. A module with nothing to show is not drawn; with none drawn the page says `Nothing to show yet` and links the list. A list shows at most 5 entries, then `<n> more`; the cost groups, the missing fields and the marketplaces are not capped. Nothing is recomputed: the modules read the report, the removal impact, the journeys, the named maps, the skills data and the processes the build already has (`src/site/overview.ts`).
+
+`/overview/software/`:
+
+| Module | Shows | Links |
+| --- | --- | --- |
+| Who owns the cost? | The report's groups by owner and by zone, in the report's order, each with its recurring monthly amount per currency (never added across currencies), or `—`, and its number of incomplete licences when not zero. | `/reports/` |
+| What would hurt most to remove? | The 5 components with the most dependants (direct and transitive, as their pages count them; `<n>+` when the list was cut), then `<n> more`. Not drawn when no component has a dependant. | `/software/` |
+| What is missing from the licences? | Every incomplete licence of the report, uncapped, each with its unknown fields, the `blocked` badge and `<n> incomplete`. The home's attention module caps them at 8 and names no field. This is the one overview module with a state badge. | `/reports/` |
+| Which journeys and maps are there? | The journeys in the order of `/journeys/` with their stops, then the named maps by title with their lines. | `/journeys/` and, with a named map, `/maps/` |
+
+`/overview/skills/`, only with a skill set (even one with no item):
+
+| Module | Shows | Links |
+| --- | --- | --- |
+| Where do the skills come from? | Each marketplace by the title the Skills list shows, with its plugins that hold an item, its items and the products that ship it; then `Loose` with its items. | `/skills/` |
+| What software do the skills need? | The 5 catalogue components named in `stackledger-software` of skills and playbooks, by number of items, then `<n> more`. A name that matches no component is not counted. | `/software/` |
+| Which skill journeys are there? | The journeys the skills map draws, each linking `/skill-map/#journey-<name>` with its stops and the components that follow it; 5, then `<n> more`. Not drawn when the map draws no line. | `/skill-map/` |
+| Which skills do the processes use? | The 5 items used in valid process steps, by name, each with its steps as `<step> of <process>`. Not drawn without a process. | `/processes/` |
 
 ### Processes
 

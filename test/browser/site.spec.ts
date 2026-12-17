@@ -333,7 +333,7 @@ for (const [width, inset] of [[375, 16], [1024, 24]] as const) {
 // catalogue-site "Tab bar": Four tabs on a phone, with /extra/'s 60-character title, its skill set and a system.
 test('Four tabs on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto('/extra/map/');
+  await page.goto('/extra/overview/software/');
   const header = page.locator('header');
   const outside = await header.evaluate(element => {
     const width = document.documentElement.clientWidth;
@@ -353,7 +353,7 @@ test('Four tabs on a phone', async ({ page }) => {
 // catalogue-site "Tab bar": Five tabs on a phone, with /extra-processes/'s 60-character title, its skill set, a system and a process (test/browser/processes.spec.ts holds the other process scenarios).
 test('Five tabs on a phone (site)', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto('/extra-processes/map/');
+  await page.goto('/extra-processes/overview/software/');
   const header = page.locator('header');
   const outside = await header.evaluate(element => {
     const width = document.documentElement.clientWidth;
@@ -371,7 +371,7 @@ test('Five tabs on a phone (site)', async ({ page }) => {
 // catalogue-site "Tab bar": Tab bar on a phone, with /extra-plain/'s 60-character title and its skill set, no system.
 test('Tab bar on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.goto('/extra-plain/map/');
+  await page.goto('/extra-plain/overview/software/');
   const header = page.locator('header');
   const outside = await header.evaluate(element => {
     const width = document.documentElement.clientWidth;

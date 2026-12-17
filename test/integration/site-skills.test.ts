@@ -82,7 +82,7 @@ test('Skills link', () => {
   {
     for (const page of ['', 'software/editor', 'skills', 'skills/writer']) {
       const header = /<header[\s\S]*?<\/header>/.exec(html(out, page))![0];
-      expect(header, page).toMatch(/href="(?:\.\.\/)*skill-map\/"[^>]*>\s*Skills\s*</);
+      expect(header, page).toMatch(/href="(?:\.\.\/)*overview\/skills\/"[^>]*>\s*Skills\s*</);
     }
     expect(html(plain, '')).not.toMatch(/skills\//);
     expect(tabs(html(plain, 'map')).map(tab => tab.split(' ')[0])).toEqual(['Overview', 'Software']);
@@ -90,8 +90,8 @@ test('Skills link', () => {
 });
 // catalogue-site "Tab bar".
 test('Tabs with a skill set', () => {
-  expect(tabs(html(out, 'software/editor'))).toEqual(['Overview ../../', 'Software ../../map/ *', 'Skills ../../skill-map/']);
-  expect(tabs(html(out, 'rules'))).toEqual(['Overview ../', 'Software ../map/', 'Skills ../skill-map/ *']);
+  expect(tabs(html(out, 'software/editor'))).toEqual(['Overview ../../', 'Software ../../overview/software/ *', 'Skills ../../overview/skills/']);
+  expect(tabs(html(out, 'rules'))).toEqual(['Overview ../', 'Software ../overview/software/', 'Skills ../overview/skills/ *']);
   for (const page of ['', 'map', 'skills', 'rules']) for (const tab of tabs(html(out, page))) expect(tab, page).not.toMatch(/^(?:Products|Processes) /);
 });
 // catalogue-site, Layout and Home page, with a skill set.
@@ -168,7 +168,7 @@ test('No skill set', () => {
 });
 test('Rules page', () => {
   const nav = /<nav class="sub-nav[^"]*" aria-label="Skills">[\s\S]*?<\/nav>/.exec(html(out, 'rules'))![0];
-  expect([...nav.matchAll(/<a class="sub-link" href="([^"]*)"[^>]*>\s*([^<]+?)\s*</g)].map(match => `${match[2]} ${match[1]}`)).toEqual(['Map ../skill-map/', 'List ../skills/', 'Rules ../rules/']);
+  expect([...nav.matchAll(/<a class="sub-link" href="([^"]*)"[^>]*>\s*([^<]+?)\s*</g)].map(match => `${match[2]} ${match[1]}`)).toEqual(['Overview ../overview/skills/', 'Map ../skill-map/', 'List ../skills/', 'Rules ../rules/']);
   expect([...nav.matchAll(/aria-current="page"[^>]*>\s*([^<]+?)\s*</g)].map(match => match[1])).toEqual(['Rules']);
 });
 test.concurrent('Relative skills folder', async () => {
@@ -255,9 +255,9 @@ test.concurrent('No rules and no skill lines', async () => {
   for (const absent of ['data-map-tools', 'map-symbols', 'data-zone-filter', 'line-chips', 'data-zoom']) expect(map, absent).not.toContain(absent);
   expect(map).toContain('spec.skills.map');
   // catalogue-site "Tab bar", Skills tab without skill lines; skills-site "Skills sub-navigation", No Map without lines.
-  expect(tabs(html(target, 'skills'))).toContain('Skills ../skills/ *');
+  expect(tabs(html(target, 'skills'))).toContain('Skills ../overview/skills/ *');
   const nav = /<nav class="sub-nav[^"]*" aria-label="Skills">[\s\S]*?<\/nav>/.exec(html(target, 'skills'))![0];
-  expect([...nav.matchAll(/<a class="sub-link" href="([^"]*)"/g)].map(match => match[1])).toEqual(['../skills/', '../rules/']);
+  expect([...nav.matchAll(/<a class="sub-link" href="([^"]*)"/g)].map(match => match[1])).toEqual(['../overview/skills/', '../skills/', '../rules/']);
   // catalogue-site "Home module links", Skills module without lines.
   const module = /<article class="module[^"]*" data-module="skills"[\s\S]*?<\/article>/.exec(html(target, ''))![0];
   expect(module).not.toContain('skill-map/'); expect(module).toContain('href="skills/"'); expect(module).toContain('href="rules/"');
@@ -271,7 +271,7 @@ test.concurrent('Every item rejected', async () => {
   expect(html(target, 'skills')).toContain('No skills');
   expect(html(target, 'skill-map')).toContain('No skill lines yet'); expect(html(target, 'rules')).toContain('No rules');
   // catalogue-site "Tab bar", Skill set with no item.
-  expect(tabs(html(target, 'map'))).toEqual(['Overview ../', 'Software ../map/ *', 'Skills ../skills/']);
+  expect(tabs(html(target, 'map'))).toEqual(['Overview ../', 'Software ../overview/software/ *', 'Skills ../overview/skills/']);
 }, 180_000);
 
 // catalogue-site "Interface icons": the skills map page's zoom buttons carry the same icons as the map page.

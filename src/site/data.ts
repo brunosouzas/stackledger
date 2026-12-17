@@ -38,6 +38,7 @@ import type { ItemLink, SkillsData } from './skills-data.js';
 import type { HomeModules } from './home.js';
 import { shownLinks, type ProductRef, type ProductsData, type ShownLink } from './products.js';
 import type { NamedLine, NamedMapPage } from './named-maps.js';
+import type { OverviewData } from './overview.js';
 import type { ProcessesData, ProcessRef, UsedIn } from './processes.js';
 import { buildReport, type Group, type LicenceLink, type OneOffRow, type RenewalEntry, type Report, type TotalRow } from '../reports.js';
 
@@ -115,6 +116,8 @@ interface SiteBase {
   processes?: ProcessesData;
   /** The Workbench home's modules (src/site/home.ts), joined by the build once the skill set is known. */
   workbench?: HomeModules;
+  /** The overview pages' modules (src/site/overview.ts), joined by the build; the skills one only with a skill set. */
+  overview?: OverviewData;
 }
 export interface StaffSiteData extends SiteBase { view: 'staff' }
 export interface FullSiteData extends SiteBase {

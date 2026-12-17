@@ -39,6 +39,7 @@ import { HEADERS, MARKER, MARKER_NAME, POLICY, REDIRECTS, ROBOTS } from './polic
 import { ENTRIES_NAME, ROOT_NAME, SITE_NAME } from './staging.js';
 import { listFiles, moveFontCss, relativise, scan } from './relative.js';
 import { withLoopbackServers } from './loopback.js';
+import { buildOverview } from './overview.js';
 import { buildSkillsData } from './skills-data.js';
 import { buildHome } from './home.js';
 import { skillsReport } from './skills-build.js';
@@ -290,7 +291,9 @@ export async function prepareBuild(folder: string | Loaded, stagingPath: string,
     software: { components: joinedData.components.length, licences: joinedData.licences.length, journeys: joinedData.journeys.length },
     licences: joinedData.licences.length, ...(joinedData.skills ? { skills: joinedData.skills } : {}), ...(productsFollowing ? { products: productsFollowing } : {}), ...(processes ? { processes } : {}), links: joinedData.home.links,
   });
-  const data: SiteData = { ...joinedData, workbench };
+  // The overview pages read what every join added (catalogue-site, Software overview page; skills-site, Skills overview page).
+  const overview = buildOverview(joinedData);
+  const data: SiteData = { ...joinedData, workbench, overview };
   const site = await buildSite(staging, data, hooks, siteData.calendar!);
   writeFileSync(join(staging, ENTRIES_NAME), readdirSync(site.dir).sort().join('\n') + '\n');
   const root = join(staging, ROOT_NAME);

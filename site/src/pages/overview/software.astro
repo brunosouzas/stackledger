@@ -1,0 +1,117 @@
+---
+// Software overview (catalogue-site, Software overview page, Cost by owner and zone, Most depended on, Missing
+// fields, Journeys and maps): a grid of Workbench modules laid out as /products/ is, one column each, the last
+// one spanning the rest of its row. A module with nothing to show is not drawn; with none drawn the page says
+// `Nothing to show yet`. Only the missing-fields module holds a state badge, drawn from the home's badges.
+import Base from '../../layouts/Base.astro';
+import LinkOrText from '../../components/LinkOrText.astro';
+import { href, rootFor, site } from '../../lib/site';
+
+const root = rootFor(Astro.url.pathname);
+const data = site.overview.software;
+const badges = site.workbench.badges;
+const plural = (count: number, word: string) => `${count} ${count === 1 ? word : `${word}s`}`;
+const placed = Object.fromEntries(data.placed.map((module: { module: string; classes: string; boxes: Record<string, { row: number; column: number; width: number; height: number }> }) => [module.module, {
+  classes: module.classes,
+  place: Object.entries(module.boxes).map(([columns, box]) => `${columns}:${box.row},${box.column},${box.width},${box.height}`).join(' '),
+}]));
+const cls = (name: string) => `module ${placed[name].classes}`;
+---
+
+<Base title="Software overview" current="software-overview">
+  <section class="container section">
+    <h1>Software overview</h1>
+    {
+      data.placed.length === 0 ? (
+        <>
+          <p class="lead">Nothing to show yet.</p>
+          <ul class="module-links"><li><a href={href(root, 'software/')}>List</a></li></ul>
+        </>
+      ) : (
+        <div class="home-grid">
+          {data.cost && (
+            <article class={cls('cost')} data-module="cost" data-place={placed.cost.place}>
+              <h2>Who owns the cost?</h2>
+              {data.cost.groupings.map((grouping: { key: string; title: string; groups: { label: string; synthetic: boolean; amounts: string[]; incomplete: number }[] }) => (
+                <>
+                  <h3>{grouping.title}</h3>
+                  <ul class="module-items" data-grouping={grouping.key}>
+                    {grouping.groups.map((group) => (
+                      <li>
+                        {group.synthetic ? <em>{group.label}</em> : <span>{group.label}</span>}{' '}
+                        <span class="muted">{group.amounts[0] === '—' ? '—' : `${group.amounts.join(', ')} per month`}</span>
+                        {group.incomplete > 0 && <>{' '}<span class="muted">{group.incomplete} incomplete</span></>}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ))}
+              <ul class="module-links">
+                <li><a href={href(root, 'reports/')}>Reports</a></li>
+              </ul>
+            </article>
+          )}
+          {data.depended && (
+            <article class={cls('depended')} data-module="depended" data-place={placed.depended.place}>
+              <h2>What would hurt most to remove?</h2>
+              <ul class="module-items">
+                {data.depended.items.map((item: { title: string; href: string; word: string }) => (
+                  <li><a href={href(root, item.href)}>{item.title}</a>{' '}<span class="muted">{item.word}</span></li>
+                ))}
+              </ul>
+              {data.depended.more > 0 && <p class="muted">{data.depended.more} more</p>}
+              <ul class="module-links">
+                <li><a href={href(root, 'software/')}>List</a></li>
+              </ul>
+            </article>
+          )}
+          {data.missing && (
+            <article class={cls('missing')} data-module="missing" data-place={placed.missing.place}>
+              <h2>What is missing from the licences?</h2>
+              <p class="module-state"><Fragment set:html={badges.blocked} /><span>{data.missing.count} incomplete</span></p>
+              <ul class="module-items">
+                {data.missing.items.map((item: { title: string; href?: string; unknown: string }) => (
+                  <li><LinkOrText root={root} item={item} />{' '}<span class="muted">{item.unknown}</span></li>
+                ))}
+              </ul>
+              <ul class="module-links">
+                <li><a href={href(root, 'reports/')}>Reports</a></li>
+              </ul>
+            </article>
+          )}
+          {data.journeys && (
+            <article class={cls('journeys')} data-module="journeys" data-place={placed.journeys.place}>
+              <h2>Which journeys and maps are there?</h2>
+              {data.journeys.journeys.length > 0 && (
+                <>
+                  <h3>Journeys</h3>
+                  <ul class="module-items">
+                    {data.journeys.journeys.map((line: { title: string; href: string; stops: number }) => (
+                      <li><a href={href(root, line.href)}>{line.title}</a>{' '}<span class="muted">{plural(line.stops, 'stop')}</span></li>
+                    ))}
+                  </ul>
+                  {data.journeys.journeysMore > 0 && <p class="muted">{data.journeys.journeysMore} more</p>}
+                </>
+              )}
+              {data.journeys.maps.length > 0 && (
+                <>
+                  <h3>Maps</h3>
+                  <ul class="module-items">
+                    {data.journeys.maps.map((map: { title: string; href: string; lines: number }) => (
+                      <li><a href={href(root, map.href)}>{map.title}</a>{' '}<span class="muted">{plural(map.lines, 'line')}</span></li>
+                    ))}
+                  </ul>
+                  {data.journeys.mapsMore > 0 && <p class="muted">{data.journeys.mapsMore} more</p>}
+                </>
+              )}
+              <ul class="module-links">
+                <li><a href={href(root, 'journeys/')}>Journeys</a></li>
+                {data.journeys.hasMaps && <li><a href={href(root, 'maps/')}>Maps</a></li>}
+              </ul>
+            </article>
+          )}
+        </div>
+      )
+    }
+  </section>
+</Base>
