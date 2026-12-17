@@ -71,7 +71,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
               <p class="module-state"><Fragment set:html={badges.blocked} /><span>{data.missing.count} incomplete</span></p>
               <ul class="module-items">
                 {data.missing.items.map((item: { title: string; href?: string; unknown: string }) => (
-                  <li data-state="blocked"><Fragment set:html={badges.blocked} /><LinkOrText root={root} item={item} /><span class="muted">{item.unknown}</span></li>
+                  <li><LinkOrText root={root} item={item} />{' '}<span class="muted">{item.unknown}</span></li>
                 ))}
               </ul>
               <ul class="module-links">

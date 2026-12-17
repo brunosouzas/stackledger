@@ -168,7 +168,7 @@ test('Missing-fields module holds the blocked badge and its word', () => {
 test('State badge is inert', () => {
   const html = module(page(full, 'overview/software'), 'missing');
   const badges = [...html.matchAll(/<svg[\s\S]*?<\/svg>/g)].map(match => match[0]);
-  expect(badges.length).toBeGreaterThan(0);
+  expect(badges.length).toBe(1);
   for (const badge of badges) {
     expect(badge).toContain('aria-hidden="true"');
     expect(badge).not.toMatch(/<script|<foreignObject|<style|\sstyle=|\son[a-z]+=|href=|url\(/i);
