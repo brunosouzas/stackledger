@@ -59,6 +59,15 @@ test('Site pages of the same-named agents', () => {
     expect(existsSync(file)).toBe(true);
     expect(readFileSync(file, 'utf8')).toContain('data-plugin');
   }
+  // skills-site "Plugin on skills pages", Marketplace without a zone title: the manifest name, as the set has no map file.
+  expect(readFileSync(join(out, 'agents', 'writing--reviewer', 'index.html'), 'utf8')).toContain('Marketplace <strong>northwind-skills</strong>');
+  // skills-site "Skills list": the plugin and marketplace columns, and the marketplace filter.
+  const list = readFileSync(join(out, 'skills', 'index.html'), 'utf8');
+  expect(list).toMatch(/<select data-filter="marketplace">\s*<option value="">All<\/option><option value="northwind-skills">northwind-skills<\/option>/);
+  expect(list).toContain('<td role="cell" data-label="Plugin" data-column="plugin">writing</td>');
+  expect(list).toContain('<td role="cell" data-label="Marketplace" data-column="marketplace">northwind-skills</td>');
+  // catalogue-site "Home page content": the skills module counts the marketplace.
+  expect(readFileSync(join(out, 'index.html'), 'utf8')).toMatch(/; \d+ journeys? and 1 marketplace\./);
 }, 240_000);
 
 test('A linked agent file does not block an output folder', () => {

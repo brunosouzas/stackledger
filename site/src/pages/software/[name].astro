@@ -17,8 +17,13 @@ const near = page.neighbourhood;
 // The per-project view of the skills (project-journeys): present only when the component declares journeys and skills are read.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const skillJourneys = (page as any).skillJourneys as
-  | { journeys: { ref: string; title: string; badgeSvg: string }[]; skills: { ref: string; name: string; kind: string; href: string }[]; marketplaces: string[]; unknown: string[] }
+  | { journeys: { ref: string; slug: string; title: string; badgeSvg: string }[]; skills: { ref: string; name: string; kind: string; href: string }[]; marketplaces: string[]; unknown: string[] }
   | undefined;
+// Lines of named maps that stop here (catalogue-site, Named map lines on item pages): each links its map.
+const namedLines = ((page as any).namedLines ?? []) as { ref: string; title: string; map: string; href: string }[];
+// A line a named map draws is listed there, never as not drawn.
+const namedRefs = new Set(namedLines.map(line => line.ref.toLowerCase()));
+const journeys = page.journeys.filter((line) => line.href || !namedRefs.has(line.ref.toLowerCase()));
 ---
 
 <Base title={page.title} current="software" exact={false}>
@@ -54,23 +59,24 @@ const skillJourneys = (page as any).skillJourneys as
           </dd>
         </dl>
       </section>
-      <section class="card" aria-labelledby="journeys">
-        <h2 id="journeys" class="card-title">Journeys</h2>
-        {
-          page.journeys.length === 0 ? (
-            <p>No journey stops here.</p>
-          ) : (
+      {
+        (journeys.length > 0 || namedLines.length > 0) && (
+          <section class="card" aria-labelledby="journeys" data-journeys-section>
+            <h2 id="journeys" class="card-title">Journeys</h2>
             <ul class="plain-list">
-              {page.journeys.map((line) => (
+              {journeys.map((line) => (
                 <li>
                   <LinkOrText root={root} item={line} />
                   {!line.href && <span class="muted"> (not drawn)</span>}
                 </li>
               ))}
+              {namedLines.map((line) => (
+                <li data-named-line><a href={href(root, line.href)}>{line.title}</a> <span class="muted">({line.map})</span></li>
+              ))}
             </ul>
-          )
-        }
-      </section>
+          </section>
+        )
+      }
     </div>
 
     {
@@ -80,7 +86,7 @@ const skillJourneys = (page as any).skillJourneys as
           <p class="muted">The kinds of work this project follows, and the skills and marketplaces they pass through.</p>
           <ul class="line-chips" data-journeys>
             {skillJourneys.journeys.map((line) => (
-              <li><a class="btn" href={href(root, 'skill-map/')}><span class="badge" set:html={line.badgeSvg} />{line.title}</a></li>
+              <li><a class="btn" href={href(root, `skill-map/#journey-${line.slug}`)}><span class="badge" set:html={line.badgeSvg} />{line.title}</a></li>
             ))}
             {skillJourneys.unknown.map((name) => (
               <li><span class="muted"><code>{name}</code> (not drawn)</span></li>

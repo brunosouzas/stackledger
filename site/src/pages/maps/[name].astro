@@ -84,13 +84,13 @@ const { lines, zones, symbols } = map;
     {
       lines.length > 0 && (
         <section aria-labelledby="stops">
-          <h2 id="stops">Lines and their stops</h2>
-          {lines.map((line: { title: string; stops: { href: string; name: string; kind: string }[] }) => (
+          <h2 id="stops">Journeys</h2>
+          {lines.map((line: { title: string; stops: { href?: string; name: string; title: string; kind: string }[] }) => (
             <>
               <h3>{line.title}</h3>
               <ol class="plain-list">
                 {line.stops.map((stop) => (
-                  <li><a href={href(root, stop.href)}>{stop.name}</a> <span class="muted">({stop.kind})</span></li>
+                  <li>{stop.href ? <a href={href(root, stop.href)}>{stop.title}</a> : <span>{stop.title}</span>} <span class="muted">({stop.kind})</span></li>
                 ))}
               </ol>
             </>

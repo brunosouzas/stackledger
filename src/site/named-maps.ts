@@ -22,7 +22,10 @@ import { applyView, resolveHidden } from '../views.js';
 import { itemHref, type LineChip } from './skills-data.js';
 
 export interface Themed { light: string; dark: string }
-export interface NamedMapStop { ref: string; name: string; kind: 'component' | 'skill' | 'playbook' | 'agent'; href: string }
+/** A stop of a named map's line; `title` is what the map's label shows (catalogue-site, Named map page words). */
+export interface NamedMapStop { ref: string; name: string; title: string; kind: 'component' | 'skill' | 'playbook' | 'agent'; href: string }
+/** A named map's line as an item page lists it (catalogue-site, Named map lines on item pages). */
+export interface NamedLine { ref: string; title: string; badgeSvg: string; map: string; href: string }
 export interface NamedMapPage {
   name: string; slug: string; title: string; href: string;
   light: string; dark: string; empty: boolean;
@@ -49,7 +52,7 @@ export function buildNamedMaps(catalogue: Catalogue, date: string, set?: Pick<Sk
     const stations = new Map(model.stations.map(station => [station.ref, station]));
     const stop = (ref: string): NamedMapStop => {
       const station = stations.get(ref)!, kind = ref.slice(0, ref.indexOf(':')) as NamedMapStop['kind'];
-      return { ref, name: cleanText(station.name), kind, href: kind === 'component' ? `software/${station.name.toLowerCase()}/` : itemHref(kind, station.name) };
+      return { ref, name: cleanText(station.name), title: cleanText(station.title) || cleanText(station.name), kind, href: kind === 'component' ? `software/${station.name.toLowerCase()}/` : itemHref(kind, station.name) };
     };
     for (const entry of missing) notes.push(`Map ${withoutControls(name)}: ${withoutControls(entry.written)} is not drawn: ${entry.reason}`);
     const names = new Map(geometry.stations.map(station => [station.ref, station.name]));
@@ -74,4 +77,13 @@ export function buildNamedMaps(catalogue: Catalogue, date: string, set?: Pick<Sk
   }
   pages.sort((one, two) => (one.slug < two.slug ? -1 : one.slug > two.slug ? 1 : 0));
   return { pages, notes };
+}
+
+/** Each stop's lines on the named maps, by its lower-cased station reference, in map then line order. */
+export function namedLinesByRef(pages: readonly NamedMapPage[]): Map<string, NamedLine[]> {
+  const found = new Map<string, NamedLine[]>();
+  for (const page of pages) for (const line of page.lines) for (const ref of new Set(line.stops.map(stop => stop.ref.toLowerCase()))) {
+    found.set(ref, [...(found.get(ref) ?? []), { ref: line.ref, title: line.title, badgeSvg: line.badgeSvg, map: page.title, href: page.href }]);
+  }
+  return found;
 }

@@ -44,7 +44,7 @@ import { buildHome } from './home.js';
 import { skillsReport } from './skills-build.js';
 import { withProjectJourneys } from './project-journeys.js';
 import { withSoftwareLinks } from './software-links.js';
-import { buildNamedMaps } from './named-maps.js';
+import { buildNamedMaps, namedLinesByRef } from './named-maps.js';
 import type { SkillSet } from '../skills/source.js';
 import { itemsOf } from '../skills/refs.js';
 
@@ -268,7 +268,12 @@ export async function prepareBuild(folder: string | Loaded, stagingPath: string,
   const linked = withSoftwareLinks(joined.site, joined.skills);
   // Named maps need both too: a station may be a component or a skill item.
   const named = buildNamedMaps(catalogue, date, skillSet);
-  const joinedData = { ...linked.site, ...(linked.skills ? { skills: linked.skills } : {}), ...(named.pages.length ? { maps: named.pages } : {}) } as SiteData & { view: 'full' };
+  // Item pages list the named-map lines that stop at them (catalogue-site, Named map lines on item pages).
+  const namedLines = namedLinesByRef(named.pages);
+  const withLines = <T extends { ref: string }>(page: T): T => { const lines = namedLines.get(page.ref.toLowerCase()); return lines ? { ...page, namedLines: lines } : page; };
+  const lined = { ...linked.site, components: linked.site.components.map(withLines) };
+  const skillsWithLines = linked.skills ? { ...linked.skills, items: linked.skills.items.map(withLines) } : undefined;
+  const joinedData = { ...lined, ...(skillsWithLines ? { skills: skillsWithLines } : {}), ...(named.pages.length ? { maps: named.pages } : {}) } as SiteData & { view: 'full' };
   // The home's modules need the report, the map and the skill set (catalogue-site, Home page content).
   const workbench = buildHome({
     report: joinedData.report, deprecated: joinedData.deprecatedUsed, map: joinedData.journeys.length > 0,

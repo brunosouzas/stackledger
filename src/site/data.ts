@@ -36,7 +36,7 @@ import type { ProjectJourneys } from './project-journeys.js';
 import type { AffectedSkill } from './software-links.js';
 import type { ItemLink, SkillsData } from './skills-data.js';
 import type { HomeModules } from './home.js';
-import type { NamedMapPage } from './named-maps.js';
+import type { NamedLine, NamedMapPage } from './named-maps.js';
 import { buildReport, type Group, type LicenceLink, type OneOffRow, type RenewalEntry, type Report, type TotalRow } from '../reports.js';
 
 export const DEFAULT_TITLE = 'stackledger';
@@ -61,6 +61,8 @@ export interface SoftwareRow { ref: string; href: string; title: string; kind: '
 export interface ComponentPage {
   ref: string; slug: string; name: string; title: string; description?: string; type: string; lifecycle: string; owner: string; zone?: string; tags: string[];
   licences: (Link & { fields: Field[] })[]; journeys: Link[]; unresolved: string[]; impact: Impact;
+  /** The lines of named maps that stop here (src/site/named-maps.ts), joined by the build. */
+  namedLines?: NamedLine[];
   /** The skill journeys the component follows, computed in prepareBuild (project-journeys spec); absent when it declares none or no skills are read. */
   skillJourneys?: ProjectJourneys;
   /** The skills and playbooks that declare the component (src/site/software-links.ts). */

@@ -36,6 +36,8 @@ export interface SkillItemPage extends ItemLink {
   diagram?: Themed; relationCount: number;
   broughtInBy: RelationLink[]; bringsIn: RelationLink[]; reachedThrough: ItemLink[];
   lines: LineChip[]; rules: RuleRow[]; files: string[];
+  /** The lines of named maps that stop here, joined by the build (catalogue-site, Named map lines on item pages). */
+  namedLines?: { ref: string; title: string; badgeSvg: string; map: string; href: string }[];
   /** The component names the item declares (`stackledger-software`); `software` is their links, joined with the catalogue by src/site/software-links.ts. */
   declaredSoftware?: string[]; software?: SoftwareLink[];
 }

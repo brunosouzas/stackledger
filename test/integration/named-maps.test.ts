@@ -136,3 +136,76 @@ describe('build with named maps', () => {
     expect(read(site.out, 'maps', 'family', 'index.html')).not.toMatch(/https?:\/\/(?!www\.w3\.org)/);
   });
 });
+
+// catalogue-site "Named map lines on item pages" and "Named map page words" (workbench-layout task 4.1).
+describe('named map lines on item pages', () => {
+  const extra = `---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: forge
+spec:
+  type: tool
+  lifecycle: active
+  owner: user:alex
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: editor
+spec:
+  type: tool
+  lifecycle: active
+  owner: user:alex
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: orders-db
+spec:
+  type: database
+  owner: user:alex
+`;
+  let out = '';
+  beforeAll(() => {
+    const catalogue = variant(path => {
+      writeFileSync(join(path, 'catalog-info.yaml'), read(path, 'catalog-info.yaml').trimEnd() + '\n' + extra);
+      writeFileSync(join(path, 'lines.yaml'), read(path, 'lines.yaml').replace('agent:connector-reviewer]', 'agent:connector-reviewer, component:forge, resource:orders-db]'));
+    });
+    const result = build(catalogue);
+    expect(result.status, result.stderr).toBe(0);
+    out = result.out;
+  }, 240_000);
+  const page = (path: string) => read(out, path, 'index.html');
+
+  test('Line drawn on a named map', () => {
+    const html = page('software/loomwork-queue-connector');
+    expect(html).toMatch(/<li data-named-line><a href="\.\.\/\.\.\/maps\/family\/">Connectors<\/a> <span class="muted">\(Loomwork family\)<\/span><\/li>/);
+    expect(html).not.toContain('not drawn');
+  });
+  test('Skill on a named map', () => {
+    const html = page('skills/loom--build-connector');
+    const named = [...html.matchAll(/<li data-named-line><a class="btn" href="\.\.\/\.\.\/maps\/family\/">[\s\S]*?<\/li>/g)];
+    expect(named).toHaveLength(2);
+    expect(html).not.toContain('No journey stops here.');
+  });
+  test('Agent on a named map', () => {
+    expect(page('agents/loom--connector-reviewer')).toMatch(/<li data-named-line><a class="btn" href="\.\.\/\.\.\/maps\/family\/">/);
+  });
+  test('Item on no named map', () => {
+    const html = page('software/editor');
+    expect(html).not.toContain('maps/family/');
+    expect(html).not.toContain('data-journeys-section');
+  });
+  test('Stops by title', () => {
+    const stops = /<section aria-labelledby="stops">([\s\S]*?)<\/section>/.exec(page('maps/family'))![1]!;
+    expect(stops).toContain('<h2 id="stops">Journeys</h2>');
+    expect(stops).toContain('<a href="../../software/loomwork-http-connector/">Loomwork HTTP connector</a>');
+  });
+  test('Stop without a title or page', () => {
+    const stops = /<section aria-labelledby="stops">([\s\S]*?)<\/section>/.exec(page('maps/family'))![1]!;
+    expect(stops).toContain('<a href="../../software/forge/">forge</a>');
+    // A resource is never a station of a named line, so orders-db is not linked.
+    expect(stops).not.toMatch(/<a [^>]*>orders-db</);
+  });
+});

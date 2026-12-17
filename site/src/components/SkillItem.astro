@@ -2,7 +2,8 @@
 // One skill, playbook or agent page (skills-site, Skill and playbook pages, Agent pages): kind,
 // description, the relation diagram (or the number of relations over the budget), the declared
 // relations as links (the diagram's text alternative), "Reached through", the software it declares
-// (skills-software-links), the skill lines that stop at it, its rules and its source files (paths below the skills folder, never links).
+// (skills-software-links), the skill lines that stop at it (each to its journey on the skills map) and the
+// lines of named maps that do (each to its map), its rules and its source files (paths below the skills folder, never links).
 import Base from '../layouts/Base.astro';
 import Themed from './Themed.astro';
 import { href, rootFor } from '../lib/site';
@@ -98,12 +99,15 @@ const kinds: Record<string, string> = { skill: 'Skill', playbook: 'Playbook', ag
     <section aria-labelledby="lines">
       <h2 id="lines">Journeys</h2>
       {
-        page.lines.length === 0 ? (
+        page.lines.length === 0 && !page.namedLines ? (
           <p>No journey stops here.</p>
         ) : (
           <ul class="line-chips" data-lines>
-            {page.lines.map((line: { badgeSvg: string; title: string }) => (
-              <li><a class="btn" href={href(root, 'skill-map/')}><span class="badge" set:html={line.badgeSvg} />{line.title}</a></li>
+            {page.lines.map((line: { badgeSvg: string; title: string; slug: string }) => (
+              <li><a class="btn" href={href(root, `skill-map/#journey-${line.slug}`)}><span class="badge" set:html={line.badgeSvg} />{line.title}</a></li>
+            ))}
+            {(page.namedLines ?? []).map((line: { badgeSvg: string; title: string; map: string; href: string }) => (
+              <li data-named-line><a class="btn" href={href(root, line.href)}><span class="badge" set:html={line.badgeSvg} />{line.title} <span class="muted">({line.map})</span></a></li>
             ))}
           </ul>
         )

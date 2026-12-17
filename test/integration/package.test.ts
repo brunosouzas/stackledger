@@ -39,9 +39,9 @@ describe('package contents from a clean checkout', () => {
     // prepack prints the build's output before the JSON array.
     const [listed] = JSON.parse(result.stdout.slice(result.stdout.indexOf('[\n'))) as [{ files: { path: string }[] }];
     const paths = listed.files.map(file => file.path);
-    // The site's art ships; its sources (scripts/home-banner.json, scripts/site-art.mjs) do not (catalogue-site, Home banner art).
+    // The site's art ships; its sources (scripts/favicon.json, scripts/site-art.mjs) do not (catalogue-site, Family mark).
     for (const path of ['dist/cli.js', 'skills/stackledger/SKILL.md', 'README.md', 'LICENSE', 'package.json', 'npm-shrinkwrap.json',
-      'site/public/home-banner.svg',
+      ...['signature', 'part'].flatMap(form => [`site/public/${form}-light.svg`, `site/public/${form}-dark.svg`]),
       ...['github', 'website', 'linkedin', 'email', 'stackledger', 'brunosouzas'].flatMap(icon => [`site/public/link-icons/${icon}-light.svg`, `site/public/link-icons/${icon}-dark.svg`])]) {
       expect(paths).toContain(path);
     }
