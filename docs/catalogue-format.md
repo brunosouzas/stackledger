@@ -43,13 +43,17 @@ Every checked document has `apiVersion`, `kind`, and `metadata.name`. A name is 
 | --- | --- | --- |
 | `Component` | `backstage.io/v1alpha1` | Software item |
 | `Resource` | `backstage.io/v1alpha1` | Licence when `spec.type` is exactly `licence` |
+| `System` | `backstage.io/v1alpha1` | A product ([Products and families](#products-and-families)) |
+| `Domain` | `backstage.io/v1alpha1` | A family of products |
 | `Line` | `stackledger/v1alpha1` | Ordered journey through components |
 | `MapLayout` | `stackledger/v1alpha1` | Station positions and zones |
 | `Settings` | `stackledger/v1alpha1` | The site's title, home page, colours and map backdrop, and the skills folders (the hidden-field list of the deprecated staff view too) |
 
-Any other pair is an error, except `System`, `API`, `Group`, `User`, `Domain`, `Location` and `Template`: these are counted as ignored regardless of apiVersion, without checking names, fields or secrets. The one use of them is the [site](site.md#pages): it shows an owner such as `group:northwind` by the title of the `Group` or `User` document of that name, when that document has apiVersion `backstage.io/v1alpha1`, a valid name and nothing the secret scan rejects.
+Any other pair is an error, except `API`, `Group`, `User`, `Location` and `Template`: these are counted as ignored regardless of apiVersion, without checking names, fields or secrets. The one use of them is the [site](site.md#pages): it shows an owner such as `group:northwind` by the title of the `Group` or `User` document of that name, when that document has apiVersion `backstage.io/v1alpha1`, a valid name and nothing the secret scan rejects.
 
 A Resource requires a non-empty string `spec.type`. Other types such as `database` are ignored after identity, but remain reference targets. `license` and non-exact case variants of `licence` also warn that they are not read as licences.
+
+`System` and `Domain` were ignored kinds before the Products section. They are read now, so a `System` or `Domain` that lacks the `spec.owner` Backstage itself requires, or holds a secret-like key, makes `stackledger validate` fail where it used to count as ignored. Add the owner (or remove the secret) before you upgrade a pipeline that runs `validate`; see [Upgrading](#upgrading-from-ignored-systems-and-domains).
 
 `metadata.namespace` is optional. Any value other than exactly `default` warns and is treated as `default`.
 
@@ -68,9 +72,11 @@ For each document, checks run in order: kind present; ignored kind (stop); suppo
 | `metadata.tags` | Optional list of strings |
 | `spec.type`, `spec.lifecycle`, `spec.owner` | Required non-empty strings; free text, e.g. `tool`, `active`, `user:alex` |
 | `spec.dependsOn` | Optional list of entity references |
+| `spec.system` | Optional reference to the product the component is a part of (`<name>`, `System:<name>` or `System:default/<name>`); one that matches no valid `System` warns and the component belongs to no product |
+| `metadata.links` | Optional list of links ([Entity links](#entity-links)) |
 | `metadata.labels["stackledger/zone"]` | Optional zone membership; must match a declared zone ignoring case |
 
-Unlisted Component fields are accepted and ignored (for example `metadata.links`, `spec.system`, `spec.providesApis` and other Backstage relations). They still participate in the secret scan.
+Unlisted Component fields are accepted and ignored (for example `spec.providesApis` and other Backstage relations). They still participate in the secret scan.
 
 A reference is `kind:name` or `kind:namespace/name`. Kinds and target names match ignoring case. Omitting the kind is an error. In `dependsOn`, component/resource targets must exist and have passed identity, including ignored non-licence resources. Other kinds and non-default namespaces warn that the reference is not checked. Only `default` is supported in stops and station keys; other namespaces there are errors.
 
@@ -242,6 +248,47 @@ At most one Settings document is allowed; the earliest is used. A later one with
 
 In `staff`, components and licences are rebuilt from the fields this reference lists, so a field written in the wrong place (for example `spec.cost` next to `spec.licence`, or a `spec.licence` block on a component) never reaches staff. Free text is not filtered: **keep prices, renewal terms and payment details in licence fields**, not in `metadata.description`, annotations, tags or titles, which staff can read.
 
+## Products and families
+
+A `System` is a product and a `Domain` a family of products, with the meaning Backstage gives them. Where a component is software the team *uses*, a system is software the team *builds*: its parts are the components that name it in `spec.system`. Both are read as is; stackledger adds four annotations for what Backstage has no field for.
+
+| Field | Rule |
+| --- | --- |
+| `metadata.name`, `metadata.title`, `metadata.description`, `metadata.labels`, `metadata.annotations`, `metadata.tags` | As for a component |
+| `spec.owner` | Required non-empty string, as Backstage requires; not resolved to a `Group` or `User` |
+| `spec.domain` (a `System`) | Optional reference to the family (`<name>`, `Domain:<name>` or `Domain:default/<name>`); one that matches no valid `Domain` warns and the product belongs to no family |
+| `metadata.links` | Optional list of links ([Entity links](#entity-links)) |
+
+Every other Backstage field (`spec.type`, `spec.providesApis`…) is accepted and ignored, and still goes through the secret scan. A reference to another document matches only a valid one, ignoring case; a `System` or `Domain` with an error is not a target.
+
+| Annotation | On | Value |
+| --- | --- | --- |
+| `stackledger/channel` | `System` | Where the product ships: one to 10 distinct identifiers of lowercase letters, digits and hyphens, separated by commas (`npm, maven-central`); a repeated one counts once |
+| `stackledger/spdx` | `System` | The licence it is published under, an SPDX expression of at most 100 characters: IDs of letters, digits, `.`, `-`, `+` and `:` (so `LicenseRef-Loom` fits), joined by upper-case `AND`, `OR` or `WITH`, with balanced parentheses. The IDs are not looked up in the SPDX list |
+| `stackledger/marketplace` | `System` | The name of the Claude Code plugin marketplace it ships, in the form of a marketplace name (lowercase letters and digits with single hyphens; upper case accepted). It joins the product to the [skill set](skills.md): the product page lists the plugins and the skill pages say `Shipped by` |
+| `stackledger/map` | `Domain` | The family's [named map](#named-maps), ignoring case. It must exist and have `spec.lines` |
+
+A malformed value is an **error** on the annotation, and so is a `stackledger/map` that names no named map. Any other `stackledger/` key on these kinds is a warning on the key, naming the keys its kind allows. When `validate` reads a skill set (`--skills` or `spec.skills.folders`), a `stackledger/marketplace` that names no marketplace of the set is one **warning**; without a skill set it is not checked. `stackledger build` with a skill set counts that warning too.
+
+## Entity links
+
+`metadata.links` on a component, a licence, a `System` and a `Domain` is Backstage's list of links: a mapping per link with `url`, an optional `title` (1 to 60 characters) and an optional `icon` (any other key, such as `type`, is accepted and ignored). The URL follows the same rule as a [home link](#settings-and-views): `http://` or `https://`, a host, no user name or password, no space or control character, none of `<`, `>`, quotes or backticks, at most 2,048 characters.
+
+An entry that breaks the rule, and a `metadata.links` that is not a list, is a **warning** and the link is not shown. The first 20 valid links of an item are shown; more get one warning on `metadata.links`. The site shows the links under `Links` on the item's page, each with its title (or its URL's host), with the icon when `icon` is one of the home link icons (`github`, `website`, `linkedin`, `email`, `stackledger`, `brunosouzas`), and opens them in a new tab. The `staff` view drops every `metadata.links`, `spec.system`, `System` and `Domain`.
+
+Use addresses you are happy to show to everyone who can open the site; a link is not a place for a secret.
+
+## Upgrading from ignored systems and domains
+
+Before this change `System` and `Domain` documents were counted as ignored and never checked. Now:
+
+- A `System` or `Domain` without `spec.owner`, with a secret-like key (`password`, `secret`, `token`, `apikey`, `privatekey`) or with a malformed `stackledger/` annotation fails `stackledger validate` with an error, as a component does.
+- `documents` counts them and `ignored` no longer does.
+- `spec.system` on a component and `spec.domain` on a system were accepted and ignored; one that matches no valid item is now a warning.
+- A catalogue that has a valid `System` also gets the Products tab on the site.
+
+Add `spec.owner` (Backstage requires it anyway) to the documents `validate` names, then upgrade.
+
 ## Secret and personal-data guard
 
 After kind-field checks pass, every key/value in checked documents is scanned, including accepted Backstage extensions. These are **errors** (messages never include the detected value):
@@ -250,7 +297,7 @@ After kind-field checks pass, every key/value in checked documents is scanned, i
 - Text containing `-----BEGIN` and then `PRIVATE KEY-----` on the same line.
 - A run of 13–19 digits that passes Luhn, allowing single spaces/hyphens between digits but no adjacent digit, quoted or not. Invalid field types still fail their field check before the scan.
 
-An e-mail address in a value is a **warning**, not an error: a vendor support address may be legitimate. The domain must end in a label of two or more letters, so a versioned Homebrew name such as `python@3.12` is not taken for an address. The address is not repeated in the message. Ignored documents are not scanned.
+An e-mail address in a value is a **warning**, not an error: a vendor support address may be legitimate. The domain must end in a label of two or more letters, so a versioned Homebrew name such as `python@3.12` is not taken for an address. The address is not repeated in the message. Ignored documents are not scanned; `System` and `Domain` documents are.
 
 This guard is not a guarantee. Also run a secret scanner such as **gitleaks in the catalogue repository**. Never commit real credentials or payment-card data; reference a password-manager item instead.
 

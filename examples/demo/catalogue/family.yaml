@@ -1,6 +1,9 @@
 # The product family map, from examples/northwind-family: the fictitious Loomwork family (a command line
 # tool, two connectors, and the skills and agent that go with them) drawn as one named map, next to the
 # software map. A station of a family line is software (component:) or a skill item (skill:, agent:).
+# The Domain is the family and each System a product (the Products division): the components are the parts of a
+# product (spec.system), and a product may name where it ships, the licence it is published under and the Claude
+# Code marketplace it ships. All fictitious, and the links use example.com hosts only.
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
@@ -16,10 +19,15 @@ metadata:
   name: loomwork-cli
   title: Loomwork CLI
   description: The fictitious command line tool of the Loomwork product family.
+  links:
+    - url: https://git.example.com/loomwork/loomwork-cli
+      title: Source
+      icon: github
 spec:
   type: tool
   lifecycle: active
   owner: group:loomwork
+  system: loomwork-cli
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -31,6 +39,7 @@ spec:
   type: connector
   lifecycle: active
   owner: group:loomwork
+  system: loomwork-connectors
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -42,6 +51,75 @@ spec:
   type: connector
   lifecycle: active
   owner: group:loomwork
+  system: loomwork-connectors
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: loomwork
+  title: Loomwork
+  description: The fictitious product family, made of a command line tool, two connectors and the skills that go with them.
+  annotations:
+    stackledger/map: family
+  links:
+    - url: https://www.example.com/loomwork
+      title: Loomwork website
+      icon: website
+spec:
+  owner: group:loomwork
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: loomwork-cli
+  title: Loomwork CLI
+  description: The command line tool of the Loomwork family, published on npm.
+  annotations:
+    stackledger/channel: npm
+    stackledger/spdx: Apache-2.0
+  links:
+    - url: https://git.example.com/loomwork/loomwork-cli
+      title: Source
+      icon: github
+    - url: https://docs.example.com/loomwork/cli
+      title: Documentation
+spec:
+  owner: group:loomwork
+  domain: loomwork
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: loomwork-connectors
+  title: Loomwork connectors
+  description: The connectors of the Loomwork family, published to a Maven repository.
+  annotations:
+    stackledger/channel: maven-central
+    stackledger/spdx: Apache-2.0
+  links:
+    - url: https://git.example.com/loomwork/loomwork-connectors
+      title: Source
+      icon: github
+spec:
+  owner: group:loomwork
+  domain: loomwork
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: loomwork-skills
+  title: Loomwork skills
+  description: The Claude Code plugin of the Loomwork family, with skills for the tool and the connectors.
+  annotations:
+    stackledger/channel: claude-marketplace
+    stackledger/spdx: MIT
+    stackledger/marketplace: loomwork-skills
+  links:
+    - url: https://docs.example.com/loomwork/skills
+      title: Skills guide
+spec:
+  owner: group:loomwork
+  domain: loomwork
 ---
 apiVersion: stackledger/v1alpha1
 kind: Line
