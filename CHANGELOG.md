@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.20.0](https://github.com/brunosouzas/stackledger/compare/v0.19.0...v0.20.0) (2026-12-17)
+
+
+### Features
+
+* a 404 page for unknown paths, and the template on wrangler 4.175.0 (SW-445) ([#101](https://github.com/brunosouzas/stackledger/issues/101)) ([beb18f1](https://github.com/brunosouzas/stackledger/commit/beb18f1f73c0f7e8bd264215c6fba44d3303266d))
+* products section from Backstage Domain and System (SW-445) ([#102](https://github.com/brunosouzas/stackledger/issues/102)) ([f4466f7](https://github.com/brunosouzas/stackledger/commit/f4466f703d15f9d850248d5fd89de16b3ad065d8))
+
 ## [0.19.0](https://github.com/brunosouzas/stackledger/compare/v0.18.1...v0.19.0) (2026-12-17)
 
 
