@@ -41,5 +41,5 @@
   - Test: `test/integration/demo.test.ts` (0 errors, 0 warnings; the processes pages exist).
 - [ ] 3.2 Documentation named in the proposal. Screenshots retaken with `node scripts/screenshots.mjs`, with one process page added.
   - Check: `test/integration/docs.test.ts`.
-- [ ] 3.3 ADR 15 set to Accepted in the file and `docs/adr/README.md`, citing the G1 comment.
+- [x] 3.3 ADR 15 set to Accepted in the file and `docs/adr/README.md`, citing the G1 comment.
 - [ ] 3.4 Checks: `npm test`, `npm run test:browser`, `npx tsc --noEmit`, `openspec validate --all --strict`.
