@@ -165,7 +165,7 @@ A `System` annotation whose key starts with `stackledger/` SHALL be `stackledger
 Systems and domains SHALL be checked documents for "No secret keys", "No secret values" and "E-mail addresses", as components are.
 
 #### Scenario: Token key on a system
-- **WHEN** a system has the annotation `api-token: abc123`
+- **WHEN** a system has the annotation `deploy/token: abc123`
 - **THEN** it gets an error on that key whose message does not repeat `abc123`
 
 #### Scenario: E-mail on a domain

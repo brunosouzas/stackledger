@@ -16,11 +16,9 @@ test('Backstage fields on a system', () => { expect(check(set(set(system(), 'spe
 test('Metadata types of a system', () => { expect(errors(set(system(), 'metadata.labels', 42))).toMatchObject([{ field: 'metadata.labels' }]); });
 
 // Products are scanned
-// The scenario as written uses `api-token`, which the existing "No secret keys" rule does not read as a secret key
-// (`apitoken` is not in its list); this test uses `deploy/Token`, the form that rule reads. Reported, not rewritten in the spec.
 test('Token key on a system', () => {
-  const problems = errors(note(system(), 'deploy/Token', 'abc123'));
-  expect(problems).toMatchObject([{ field: 'metadata.annotations["deploy/Token"]' }]);
+  const problems = errors(note(system(), 'deploy/token', 'abc123'));
+  expect(problems).toMatchObject([{ field: 'metadata.annotations["deploy/token"]' }]);
   expect(problems[0]!.message).not.toContain('abc123');
 });
 test('E-mail on a domain', () => {

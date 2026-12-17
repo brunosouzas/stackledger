@@ -1,6 +1,6 @@
 ## 1. Catalogue
 
-- [ ] 1.1 Read `System` and `Domain` (schemas, pairs, `Served`): "Supported kinds" (all four), "Ignored Backstage kinds" (both), "Order of document checks" (all five), "Fields outside the format" (all five), "Domain and System fields" (both), "Products are scanned" (both). Tests: `test/unit/identity.test.ts`, new `test/unit/products.test.ts` (unit).
+- [x] 1.1 Read `System` and `Domain` (schemas, pairs, `Served`): "Supported kinds" (all four), "Ignored Backstage kinds" (both), "Order of document checks" (all five), "Fields outside the format" (all five), "Domain and System fields" (both), "Products are scanned" (both). Tests: `test/unit/identity.test.ts`, new `test/unit/products.test.ts` (unit).
 - [x] 1.2 References in `crossCheck`: "Product and family references" (all five). Test: `test/unit/products.test.ts` (unit).
 - [x] 1.3 Annotations: "Channel and published licence" (all four), "Marketplace and family map" (all four), "Annotations of products" (both). Test: `test/unit/products.test.ts` (unit).
 - [x] 1.4 `metadata.links` with the home link URL validator: "Entity links" (all seven). Test: `test/unit/products.test.ts` (unit).
