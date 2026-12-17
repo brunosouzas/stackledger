@@ -21,5 +21,5 @@ export function href(root: string, path: string): string {
   return root + path || './';
 }
 
-/** A page's entry in its division's sub-navigation (components/SubNav.astro). */
-export type Page = 'home' | 'map' | 'maps' | 'software' | 'journeys' | 'reports' | 'skills' | 'skill-map' | 'rules';
+/** A page's entry in its division's sub-navigation (components/SubNav.astro); 'not-found' has none. */
+export type Page = 'not-found' | 'home' | 'map' | 'maps' | 'software' | 'journeys' | 'reports' | 'skills' | 'skill-map' | 'rules';

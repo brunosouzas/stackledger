@@ -21,7 +21,7 @@
  * reference rules (`&#47;`, `&#x2f;`, `&sol;`, `&Tab;`…), ASCII tab, line feed and carriage return
  * are dropped as the URL parser drops them, and the result is resolved with WHATWG URL against a
  * made-up origin. A URL with a scheme, a leading `/` or `\`, another origin or a path outside the
- * site folder is refused. Named references outside a small table of the ones that can form URL
+ * site folder is refused, except the root-absolute URLs of the not-found page (NOT_FOUND_PAGE). Named references outside a small table of the ones that can form URL
  * syntax are refused too, so an unknown name can never hide a separator. CSS escapes are not
  * decoded: a CSS URL holding a backslash is refused instead.
  */
@@ -36,6 +36,11 @@ const TAG = /<([A-Za-z][A-Za-z0-9:-]*)((?:\s(?:"[^"]*"|'[^']*'|[^<>"'])*?)?)(\/?
 const ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 const SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*:/;
 const ASTRO_ASSET = /^\/_astro\//;
+
+/** The not-found page. The host serves it at any unknown path (`/a/b/`), so a URL relative to the file
+ * would resolve under that path: its URLs stay root-absolute (`/_astro/...`, `/map/`) and must stay
+ * inside the site (site-security, Not-found page URLs). It works only for a site at the host's root. */
+export const NOT_FOUND_PAGE = '404.html';
 
 /** Named character references that can spell URL syntax, or that Astro writes. Any other name in a
  * URL is refused rather than decoded (see decodeAttribute). */
@@ -109,13 +114,29 @@ const URL_TRIMMED = /^[\u0000-\u0020]+|[\u0000-\u0020]+$/g;
 
 /** Why `url` (already decoded from HTML) is not a local URL of `file`, or undefined when it is.
  * `file` is a path from the site root; the URL is resolved as a browser would resolve it there. */
-function urlProblem(file: string, url: string): 'leaves the site' | 'leaves the site folder' | undefined {
+function urlProblem(file: string, url: string): 'leaves the site' | 'leaves the site folder' | 'is not root-absolute' | undefined {
   const cleaned = url.replace(URL_IGNORED, '').replace(URL_TRIMMED, '');
+  if (file === NOT_FOUND_PAGE) return notFoundUrlProblem(cleaned);
   // Root-absolute, protocol-relative (a backslash counts as a slash) or with a scheme.
   if (/^[\\/]/.test(cleaned) || SCHEME.test(cleaned)) return 'leaves the site';
+  return resolvedProblem(cleaned, `${SITE_ORIGIN}${SITE_FOLDER}${file}`);
+}
+
+/** A URL of the not-found page: one `/` then a path that resolves inside the site folder, or a fragment
+ * of the page itself (`#main`). A relative path, a scheme or a protocol-relative URL (a backslash counts
+ * as a slash) is refused. */
+function notFoundUrlProblem(cleaned: string): 'leaves the site' | 'leaves the site folder' | 'is not root-absolute' | undefined {
+  if (cleaned.startsWith('#')) return undefined;
+  if (SCHEME.test(cleaned) || /^[\\/][\\/]/.test(cleaned) || cleaned.startsWith('\\')) return 'leaves the site';
+  if (!cleaned.startsWith('/')) return 'is not root-absolute';
+  return resolvedProblem(cleaned.slice(1), `${SITE_ORIGIN}${SITE_FOLDER}`);
+}
+
+/** Why `cleaned`, resolved against `base` as a browser would, is outside the site folder, if it is. */
+function resolvedProblem(cleaned: string, base: string): 'leaves the site' | 'leaves the site folder' | undefined {
   let resolved: URL;
   try {
-    resolved = new URL(cleaned, `${SITE_ORIGIN}${SITE_FOLDER}${file}`);
+    resolved = new URL(cleaned, base);
   } catch {
     return 'leaves the site';
   }
@@ -276,7 +297,8 @@ export function movePageFonts(file: string, html: string): { html: string; css: 
     if ('problem' in checked) return { problem: `${file}: ${checked.problem}` };
     parts.push(checked.css);
   }
-  const link = `<link rel="stylesheet" href="${posix.relative(posix.dirname(file), FONT_CSS_FILE)}">`;
+  const target = file === NOT_FOUND_PAGE ? `/${FONT_CSS_FILE}` : posix.relative(posix.dirname(file), FONT_CSS_FILE);
+  const link = `<link rel="stylesheet" href="${target}">`;
   let first = true;
   const rewritten = html.replace(STYLE_ELEMENT, () => (first ? ((first = false), link) : ''));
   return { html: rewritten, css: parts.join('') };
@@ -310,6 +332,7 @@ export function moveFontCss(siteDir: string): string[] {
 /** Rewrite every root-absolute Astro asset URL in the site's HTML and CSS files, in place. */
 export function relativise(siteDir: string): void {
   for (const file of listFiles(siteDir)) {
+    if (file === NOT_FOUND_PAGE) continue;
     const path = join(siteDir, file);
     if (file.endsWith('.html')) writeFileSync(path, relativiseHtml(file, readFileSync(path, 'utf8')));
     else if (file.endsWith('.css')) writeFileSync(path, relativiseCss(file, readFileSync(path, 'utf8')));

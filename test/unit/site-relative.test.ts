@@ -257,3 +257,45 @@ test('Font CSS differs between pages', () => {
   expect(moveFontCss(refused)).toEqual(['index.html: no font CSS', 'software/index.html: font CSS differs from map/index.html\'s']);
   expect(() => readFileSync(join(refused, '_astro/fonts.css'))).toThrow();
 });
+
+// site-security, Not-found page URLs: the host serves 404.html at any unknown path, so its URLs stay
+// root-absolute (relativise skips it) and the scan refuses a relative path, a scheme or a
+// protocol-relative URL there, and a root-absolute path that climbs out of the site.
+test('The not-found page keeps root-absolute URLs inside the site', () => {
+  const site = folder({
+    '404.html': page('<link rel="stylesheet" href="/_astro/site.css"><a href="#main">skip</a><a href="/">Home</a><a href="/map/">Map</a><img src="/signature-light.svg" alt="">'),
+  });
+  relativise(site);
+  expect(readFileSync(join(site, '404.html'), 'utf8')).toContain('href="/_astro/site.css"');
+  expect(scan(site)).toEqual([]);
+});
+
+test('Relative URL in the not-found page', () => {
+  const site = folder({
+    '404.html': page('<link rel="stylesheet" href="_astro/site.css"><link rel="stylesheet" href="//example.org/x.css"><link rel="stylesheet" href="/../other/x.css"><link rel="stylesheet" href="/\\example.org/x.css"><link rel="stylesheet" href="/&#47;example.org/x.css"><link rel="stylesheet" href="/&Tab;/example.org/x.css"><a href="https://example.org/">x</a><a href="\\\\evil.example/">y</a><img srcset="/_astro/a.png 1x, b.png 2x" alt="">'),
+  });
+  expect(scan(site)).toEqual([
+    '404.html: href="_astro/site.css" is not root-absolute',
+    '404.html: href="//example.org/x.css"',
+    '404.html: href="/../other/x.css" leaves the site folder',
+    '404.html: href="/\\example.org/x.css"',
+    '404.html: href="//example.org/x.css"',
+    '404.html: href="/\t/example.org/x.css"',
+    '404.html: href="https://example.org/"',
+    '404.html: href="\\\\evil.example/"',
+    '404.html: srcset part "b.png 2x" is not root-absolute',
+  ]);
+});
+
+test('Root-absolute URL in another page', () => {
+  const site = folder({ 'software/index.html': page('<a href="/map/">Map</a>'), 'index.html': page('<a href="map/">Map</a>') });
+  expect(scan(site)).toEqual(['software/index.html: href="/map/"']);
+});
+
+test('The not-found page links the font CSS from the site root', () => {
+  const fonts = '<style>@font-face{font-family:"IBM Plex Sans";src:url("/_astro/fonts/a.woff2") format("woff2")}</style>';
+  const site = folder({ '404.html': page('<p>x</p>', csp + fonts), 'software/index.html': page('<p>x</p>', csp + fonts) });
+  expect(moveFontCss(site)).toEqual([]);
+  expect(readFileSync(join(site, '404.html'), 'utf8')).toContain('<link rel="stylesheet" href="/_astro/fonts.css">');
+  expect(readFileSync(join(site, 'software/index.html'), 'utf8')).toContain('<link rel="stylesheet" href="../_astro/fonts.css">');
+});

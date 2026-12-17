@@ -84,6 +84,31 @@ for (const prefix of ['/', '/catalogue/']) test(`Pages work under the policy and
   expect(watched.problems).toEqual([]);
 });
 
+// catalogue-site "Not-found page", Unknown path on a host: the test host answers an unknown path with 404.html
+// and 404, as Cloudflare Pages does; the page loads its stylesheet, fonts and images from the site root.
+test('Unknown path on a host', async ({ page }) => {
+  const watched = await watch(page, '/');
+  for (const path of ['/staff/', '/no-such/page/']) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('h1'), path).toHaveText('Page not found');
+    expect(await violations(page), path).toEqual([]);
+    await expect(page.locator('[data-theme-switch]'), path).toBeVisible();
+    // The site's stylesheet applied: the tab bar is laid out as a flex row.
+    expect(await page.locator('.tab-bar-inner').evaluate(element => getComputedStyle(element).display), path).toBe('flex');
+    expect(await page.locator('.wordmark img.themed-light').evaluate(image => (image as HTMLImageElement).naturalWidth), path).toBeGreaterThan(0);
+  }
+  await page.getByRole('link', { name: 'Go to the home page' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(new URL(page.url()).pathname).toBe('/');
+  // The only error answers are the two pages themselves (each also logged by Chromium as a failed load).
+  const pageAnswers = watched.problems.filter(problem => /^HTTP 404 .*\/(staff|no-such\/page)\/$/.test(problem));
+  const pageLogs = watched.problems.filter(problem => problem === 'console: Failed to load resource: the server responded with a status of 404 (Not Found)');
+  expect([pageAnswers.length, pageLogs.length]).toEqual([2, 2]);
+  expect(watched.problems.length).toBe(4);
+});
+
 test('The violation detector works (positive control)', async ({ page }) => {
   await watch(page, '/');
   await page.goto('/');

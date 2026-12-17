@@ -172,7 +172,7 @@ test('Site title', () => {
       const html = read(site, page);
       // The home's title is the site title alone (catalogue-site, Home page chrome).
       expect(html, page).toMatch(page === 'index.html' ? /<title>Northwind software<\/title>/ : /<title>[^<]* \| Northwind software<\/title>/);
-      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\.\.\/)*signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\.\.\/)*signature-dark\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
+      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\/|(?:\.\.\/)*)signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\/|(?:\.\.\/)*)signature-dark\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
     }
   }
 });
@@ -191,7 +191,8 @@ test('Footer endorsement', () => {
   for (const site of [main.site]) {
     for (const page of pages(site)) {
       const footer = /<footer[\s\S]*<\/footer>/.exec(read(site, page))![0];
-      const depth = '(?:\\.\\.\\/)*';
+      // The not-found page's URLs start at the site root (site-security, Not-found page URLs).
+      const depth = '(?:\\/|(?:\\.\\.\\/)*)';
       expect(footer, page).toMatch(new RegExp(`<p class="container">stackledger \\d+\\.\\d+\\.\\d+ · <span class="endorsement">`
         + `<img class="symbol-mark themed-light" src="${depth}symbol-light\\.svg" alt="" width="16" height="16">`
         + `<img class="symbol-mark themed-dark" src="${depth}symbol-dark\\.svg" alt="" width="16" height="16"> by Bruno Souza</span>`));
@@ -211,7 +212,7 @@ test('No SVG of the sites holds a style', () => {
 
 // catalogue-site "Family mark": the templates write img elements only for these files.
 test('No other images', () => {
-  const allowed = /^(?:\.\.\/)*(?:signature-(?:light|dark)\.svg|part-(?:light|dark)\.svg|symbol-light\.svg|symbol-dark\.svg|link-icons\/[a-z]+-(?:light|dark)\.svg)$/;
+  const allowed = /^(?:\/|(?:\.\.\/)*)(?:signature-(?:light|dark)\.svg|part-(?:light|dark)\.svg|symbol-light\.svg|symbol-dark\.svg|link-icons\/[a-z]+-(?:light|dark)\.svg)$/;
   for (const site of [iconed.site]) {
     let icons = 0;
     for (const page of pages(site)) {
@@ -315,7 +316,7 @@ test('Header mark with a custom title', () => {
   for (const site of [main.site]) {
     for (const page of ['index.html', 'map/index.html', 'software/editor/index.html']) {
       const html = read(site, page);
-      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\.\.\/)*signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\.\.\/)*signature-dark\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
+      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\/|(?:\.\.\/)*)signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\/|(?:\.\.\/)*)signature-dark\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
       // The two header Signatures and the two footer symbols; the home adds its two Parts (Home page content).
       expect([...html.matchAll(/<img\b/g)], page).toHaveLength(page === 'index.html' ? 6 : 4);
     }
@@ -426,12 +427,32 @@ test('Reports at the root', () => {
   }
 });
 
+// catalogue-site "Not-found page": 404.html at the root in the shared layout, with no tab marked and no sub-navigation.
+test('Page written', () => {
+  for (const site of [example.site, main.site]) expect(pages(site)).toContain('404.html');
+  const html = read(example.site, '404.html');
+  expect(html).toContain('<title>Page not found | stackledger</title>');
+  expect(homeMain(html)).toMatch(/<h1>Page not found<\/h1>/);
+  expect(homeMain(html)).toContain('<a href="/">Go to the home page</a>');
+  expect(html).not.toContain('aria-current');
+  expect(html).not.toContain('class="sub-nav');
+  expect(read(main.site, '404.html')).toContain('<title>Page not found | Northwind software</title>');
+});
+
+// site-security "Not-found page URLs": every URL attribute of 404.html starts with one / or with #.
+test('Root-absolute in the not-found page', () => {
+  const urls = tagsOf(read(example.site, '404.html')).flatMap(tag => attrsOf(tag.attrs)).filter(attr => ['href', 'src', 'srcset', 'action', 'formaction', 'poster', 'data', 'xlink:href'].includes(attr.name));
+  expect(urls.length).toBeGreaterThan(5);
+  for (const url of urls) expect(decode(url.value), url.name).toMatch(/^(?:\/(?![\/\\])|#)/);
+});
+
 const REPORTS_LINK = /<a class="sub-link" href="(?:\.\.\/)*reports\/"[^>]*>\s*Reports\s*<\/a>/;
 const subNav = (html: string) => /<nav class="sub-nav[^"]*" aria-label="Software">[\s\S]*?<\/nav>/.exec(html)?.[0] ?? '';
 
 test('Reports link', () => {
   // The home has no sub-navigation (Home page chrome); its Software card links Reports in full only.
-  for (const page of pages(main.site).filter(page => page !== 'index.html')) expect(subNav(read(main.site, page)), page).toMatch(REPORTS_LINK);
+  // The not-found page belongs to no division (Not-found page): no sub-navigation either.
+  for (const page of pages(main.site).filter(page => !['index.html', '404.html'].includes(page))) expect(subNav(read(main.site, page)), page).toMatch(REPORTS_LINK);
   // Relative from a nested page too.
   expect(subNav(read(main.site, 'software/editor/index.html'))).toMatch(/href="\.\.\/\.\.\/reports\/"/);
 });
@@ -458,7 +479,7 @@ test('Default title', () => {
     for (const page of pages(site)) {
       const html = read(site, page);
       expect(html, page).toMatch(page === 'index.html' ? /<title>stackledger<\/title>/ : /<title>[^<]* \| stackledger<\/title>/);
-      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\.\.\/)*signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\.\.\/)*signature-dark\.svg" alt="" width="28" height="28">stackledger<\/a>/);
+      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\/|(?:\.\.\/)*)signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\/|(?:\.\.\/)*)signature-dark\.svg" alt="" width="28" height="28">stackledger<\/a>/);
     }
   }
 });
@@ -954,7 +975,7 @@ test('Source fonts shipped locally', () => {
       'IBM Plex Serif 700 italic', 'IBM Plex Serif 700 normal']);
     const files = tree(site);
     for (const face of real) expect(files.has(`_astro/${face.url}`), face.url).toBe(true);
-    const preloadFiles = (html: string) => [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map(match => match[1]!.replace(/^(?:\.\.\/)*/, ''));
+    const preloadFiles = (html: string) => [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map(match => match[1]!.replace(/^(?:\/|(?:\.\.\/)*)/, ''));
     const wanted = real.filter(face => (face.family.startsWith('"IBM Plex Sans-') && face.weight === '400') || (face.family.startsWith('"IBM Plex Serif-') && face.weight === '700' && face.style === 'normal'))
       .map(face => `_astro/${face.url}`).sort();
     expect(wanted).toHaveLength(2);
@@ -983,7 +1004,7 @@ test('Font CSS moved to a file', () => {
       expect(html, page).not.toMatch(/<style\b/i);
       const depth = page.split('/').length - 1;
       const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]*fonts\.css)">/g)].map(match => match[1]);
-      expect(links, page).toEqual([`${'../'.repeat(depth)}_astro/fonts.css`]);
+      expect(links, page).toEqual([page === '404.html' ? '/_astro/fonts.css' : `${'../'.repeat(depth)}_astro/fonts.css`]);
       const csp = html.indexOf('http-equiv="Content-Security-Policy"');
       expect(csp, page).toBeGreaterThan(0);
       expect(html.indexOf('_astro/fonts.css'), page).toBeGreaterThan(csp);
@@ -1012,7 +1033,7 @@ test('Hostile title', () => {
       const html = read(site, page);
       for (const tag of tagsOf(html)) {
         if (tag.name === 'img') expect(tag.attrs, page).not.toMatch(/onerror/i);
-        if (tag.name === 'script') expect(tag.attrs, page).toMatch(/^ type="module" src="(?:\.\.\/)*_astro\/[^"]+\.js"$/);
+        if (tag.name === 'script') expect(tag.attrs, page).toMatch(/^ type="module" src="(?:\/|(?:\.\.\/)*)_astro\/[^"]+\.js"$/);
       }
       expect(html).not.toContain(hostileComponent);
       expect(html).not.toContain(hostileLine);
