@@ -1,0 +1,58 @@
+# The delivery map: how a Northwind change and an integration change reach production, drawn as one
+# named map whose stations mix software (component:) and skill items
+# (skill:, agent:). Both lines end at the same release skill, an interchange; the build runner's page shows its licence.
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: deliver-change
+  title: Deliver a change
+spec:
+  color: "#0072CE"
+  code: D
+  stops:
+    - component:linear
+    - skill:engineering:spec
+    - skill:engineering:build
+    - component:github
+    - agent:engineering:reviewer
+    - component:actions
+    - skill:release:ship
+    - component:vercel
+---
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: deliver-integration
+  title: Deliver an integration
+spec:
+  color: "#E4002B"
+  code: I
+  stops:
+    - skill:mule:contract
+    - component:northwind-gateway
+    - component:northwind-orders
+    - skill:mule:munit
+    - component:northwind-build-runner
+    - skill:release:ship
+---
+apiVersion: stackledger/v1alpha1
+kind: MapLayout
+metadata:
+  name: delivery
+  title: Delivery
+spec:
+  lines: [deliver-change, deliver-integration]
+  stations:
+    "component:linear": [0, 0]
+    "skill:engineering:spec": [2, 0]
+    "skill:engineering:build": [4, 0]
+    "component:github": [6, 0]
+    "agent:engineering:reviewer": [8, 0]
+    "component:actions": [10, 0]
+    "skill:release:ship": [12, 2]
+    "component:vercel": [14, 2]
+    "skill:mule:contract": [0, 4]
+    "component:northwind-gateway": [2, 4]
+    "component:northwind-orders": [4, 4]
+    "skill:mule:munit": [6, 4]
+    "component:northwind-build-runner": [8, 4]
