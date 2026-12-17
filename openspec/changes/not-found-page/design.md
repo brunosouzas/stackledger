@@ -1,6 +1,6 @@
 ## Context
 
-Cloudflare Pages serves the top-level `404.html` with status 404 for any path without a file, at that path. Every other page of the site uses URLs relative to its own file (site-security, URLs relative to the site), so the site works under any prefix.
+Cloudflare Pages serves the nearest `404.html` with status 404 for any path without a file, at that path, and with no top-level `404.html` treats the project as a single-page app ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/); the demo shows the second: `/staff/` answers the home page with 200). Every other page of the site uses URLs relative to its own file (site-security, URLs relative to the site), so the site works under any prefix.
 
 ## Decision
 
@@ -13,4 +13,4 @@ Alternatives rejected:
 - A `404.html` in every folder: Pages uses the nearest one, but an unknown path can be any depth.
 - Inline styles: the policy has `style-src 'self'`.
 
-The cost: under a path prefix the page's links point at the host's root. ADR 13 puts the site at the root, and the docs say so.
+The cost: under a path prefix the page's stylesheet, scripts, images and links resolve at the host's root, where another application of the same origin may answer. ADR 13 puts the site at the root, and `docs/hosting.md` says not to use the page as the error page under a prefix.

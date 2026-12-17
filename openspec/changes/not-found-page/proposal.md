@@ -4,9 +4,9 @@ SW-445 phase 4 follow-up. The built site has no top-level `404.html`. Cloudflare
 
 ## What Changes
 
-- `stackledger build` writes `404.html` at the root of the site, in the Workbench layout: the tab bar with no tab marked, no sub-navigation, the heading `Page not found`, one line and a link to the home page, the footer. Cloudflare Pages (and Netlify) answer an unknown path with that file and status 404.
+- `stackledger build` writes `404.html` at the root of the site, in the Workbench layout: the tab bar with no tab marked, no sub-navigation, the heading `Page not found`, one line and a link to the home page, the footer. Cloudflare Pages answers an unknown path with that file and status 404 ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/)).
 - The host serves `404.html` at the unknown path itself (`/a/b/`), so a URL relative to the file would resolve under that path and the page would load no stylesheet. Its URLs are root-absolute (`/_astro/...`, `/map/`) instead, and the build's output scan accepts in `404.html` only root-absolute paths inside the site and fragments; it still refuses a root-absolute URL in every other page.
-- `docs/hosting.md` and `docs/site.md` say what the page does and that it assumes a site at the root of its host.
+- `docs/hosting.md` and `docs/site.md` say what the page does and that it assumes a site at the root of its host: not to be used as the error page under a path prefix.
 
 ## Capabilities
 
@@ -32,9 +32,9 @@ None.
 - **Limits:** n/a: one fixed page with no catalogue data but the site title.
 - **Repetition and idempotency:** n/a: the page depends only on the site title and the version, already covered by "Deterministic build".
 - **Concurrency:** n/a: nothing shared at run time.
-- **Security:** requirement. The page carries the same CSP meta and no inline code (site-security, No inline code); `_headers` for `/*` already covers `/404.html`; it requests nothing outside the site. Behind Access the sign-in answers before the host's 404.
+- **Security:** requirement. The page carries the same CSP meta and no inline code (site-security, No inline code); `_headers` for `/*` matches any unknown path, so the 404 answer carries the same headers (`frame-ancestors 'none'` included), checked on the demo after the release; it requests nothing outside the site. The scan reads its URLs as a browser does, so a `/\host` or `/&#47;host` form cannot leave the site. Behind Access the sign-in answers before the host's 404.
 - **Logs and observability:** n/a: the build report's page count includes the page; nothing else changes.
 
 ## Documentation
 
-- `docs/hosting.md` (unknown addresses on Pages and Caddy), `docs/site.md` (the output's files), `docs/architecture.md` if its module text names the relative-URL rule. No ADR: ADR 13 (one site at the root) is what makes root-absolute URLs safe here.
+- `docs/hosting.md` (unknown addresses on Pages and Caddy, the prefix warning), `docs/site.md` (the output's files), `docs/architecture.md` if its module text names the relative-URL rule, `AGENTS.md` (implemented list). No ADR: ADR 13 (one site at the root) is what makes root-absolute URLs safe here.
