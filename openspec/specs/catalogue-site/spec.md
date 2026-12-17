@@ -6,7 +6,7 @@ Defines the pages of the static catalogue site, what each shows from its view, h
 ## Requirements
 
 ### Requirement: Layout
-Every page SHALL share one layout: the tab bar ("Tab bar") with the site title (from `spec.site.title`, default `stackledger`) linking the home page `/`; under it the division's sub-navigation, for Software: Map (`/map/`), Maps when there is a named map, List (`/software/`), Journeys and Reports, and none for Products; a footer with the stackledger version and no view name; and a theme switch following `prefers-color-scheme` until the reader picks one, then remembering it.
+Every page SHALL share one layout: the tab bar ("Tab bar") with the site title (from `spec.site.title`, default `stackledger`) linking the home page `/`; under it the division's sub-navigation, for Software: Map (`/map/`), Maps when there is a named map, List (`/software/`), Journeys and Reports, and none for Products or Processes; a footer with the stackledger version and no view name; and a theme switch following `prefers-color-scheme` until the reader picks one, then remembering it.
 
 #### Scenario: Theme remembered
 - **WHEN** the reader chooses dark on one page and opens another page
@@ -43,6 +43,10 @@ Every page SHALL share one layout: the tab bar ("Tab bar") with the site title (
 #### Scenario: Products without sub-navigation
 - **WHEN** `/products/` or a product page is opened
 - **THEN** the header marks Products and there is no sub-navigation
+
+#### Scenario: Processes without sub-navigation
+- **WHEN** `/processes/` or a process page is opened
+- **THEN** the header marks Processes and there is no sub-navigation
 
 ### Requirement: Look and theme
 The default look SHALL follow the design system's `site` tokens: its colour tokens for light and dark, its type scale, and its fonts, delivered as "Font delivery" says: IBM Plex Sans for text, labels, the map and the diagrams, IBM Plex Serif for headings and the wordmark, IBM Plex Mono for code. `spec.site.colors` SHALL override the matching light-theme tokens only. When the `Settings` in use has an error, the site uses the default title and colours.
@@ -586,7 +590,7 @@ The site SHALL have a home page at `/`, a map page at `/map/`, a software list a
 - **THEN** `/map/` holds the map, `/` holds the home page with the map only inside its map module, without controls, and every link labelled `Map` to the software map, in the sub-navigation and the footer, targets `/map/`
 
 ### Requirement: Home page content
-The home SHALL open with a head holding the Part ("Family mark"), the site title as its `h1` and `spec.site.home.text` or `Your software and skills, mapped.`; then the grid ("Home grid") of the attention, map, cost, renewals, software, skills, products and links modules, in that order, each with the counts and closing links "Home module links" gives.
+The home SHALL open with a head holding the Part ("Family mark"), the site title as its `h1` and `spec.site.home.text` or `Your software and skills, mapped.`; then the grid ("Home grid") of the attention, map, cost, renewals, software, skills, products, processes and links modules, in that order, each with the counts and closing links "Home module links" gives.
 
 #### Scenario: Home counts and links
 - **WHEN** the site is built from a catalogue with 3 components, 2 licences and 1 drawn journey, and a skill set of 2 skills, 1 playbook, 1 agent and 4 rules in one marketplace, whose map draws 2 journeys
@@ -616,7 +620,7 @@ A licence page SHALL show its title, name, owner and all the `spec.licence` fiel
 - **THEN** the page shows vendor, status, cost, currency, cycle, renewal date, payer, seats, vault item and note
 
 ### Requirement: Tab bar
-The header SHALL be a tab bar: the Signature mark and the site title linking `/`, then the tabs Overview `/`, Software `/map/`, Skills when the build has a skill set (even one with no item), and Products `/products/` when the catalogue has a valid system, then the theme switch. The tab of the page's division SHALL have `aria-current="page"`; on the home, Overview. The Skills tab SHALL open `/skill-map/` when the skills map draws a line, otherwise `/skills/`. No tab names Processes.
+The header SHALL be a tab bar: the Signature mark and the site title linking `/`, then the tabs Overview `/`, Software `/map/`, Skills when the build has a skill set (even one with no item), Products `/products/` with a valid system, Processes `/processes/` with a valid process, then the theme switch. The tab of the page's division SHALL have `aria-current="page"`; on the home, Overview. The Skills tab SHALL open `/skill-map/` when the skills map draws a line, otherwise `/skills/`.
 
 #### Scenario: Tabs with a skill set
 - **WHEN** the site is built with a skill set whose map draws a line and no system, and `/software/editor/` is opened
@@ -651,8 +655,16 @@ The header SHALL be a tab bar: the Signature mark and the site title linking `/`
 - **THEN** no element of the header is wider than the window or past its right edge, and the four tabs and the theme switch are each at least 24 × 24 px
 
 #### Scenario: No future divisions
-- **WHEN** any page of any build is opened
-- **THEN** no tab of the header is named `Processes`
+- **WHEN** a site is built from a catalogue with no valid process
+- **THEN** no tab of the header is named `Processes` and no `/processes/` page exists
+
+#### Scenario: Processes tab
+- **WHEN** the site is built with a skill set, a system and a process, and `/processes/deliver-change/` is opened
+- **THEN** the tabs are Overview, Software, Skills, Products and Processes in that order, and Processes targets `/processes/` and has `aria-current="page"`
+
+#### Scenario: Five tabs on a phone
+- **WHEN** `spec.site.title` holds 60 characters, the build has a skill set, a system and a process, and a page is shown 375 px wide
+- **THEN** no element of the header is wider than the window or past its right edge, and the five tabs and the theme switch are each at least 24 × 24 px
 
 ### Requirement: Workbench module
 A home module SHALL be an `article` with the site's ink frame and no shadow, whose `h2` is the question it answers, optionally followed by one state badge (a disc of `color.state.<state>` beside a `stateSign`, `aria-hidden="true"`) and its visible word, then its content and its closing links ("Home page content"). Outside the map drawing it SHALL NOT use a colour without a state, a decorative drawing, or a board or dotted ground.
@@ -663,7 +675,7 @@ A home module SHALL be an `article` with the site's ink frame and no shadow, who
 
 #### Scenario: Sign never alone
 - **WHEN** any module of the home shows a state
-- **THEN** a visible word follows its badge: on the attention module `Nothing needs attention` or the word of its first item; on the cost module `Complete` or `<n> incomplete`; on the renewals module `Overdue`, `Renews` or `Nothing renews`
+- **THEN** a visible word follows its badge: on the attention module `Nothing needs attention` or the word of its first item; on the cost module `Complete` or `<n> incomplete`; on the renewals module `Overdue`, `Renews` or `Nothing renews`; on the processes module `All declared`, `1 gap` or `<n> gaps`
 
 #### Scenario: Module without a state
 - **WHEN** the software, skills, products, map or links module is shown, or a module of `/products/`
@@ -681,16 +693,16 @@ The home's modules SHALL be one grid: 4 columns from 1024 CSS px, 2 from 640 px,
 - **THEN** the map module is twice as wide as the cost module plus one gutter, and spans the height of two rows
 
 #### Scenario: No empty cell
-- **WHEN** the modules are placed for every combination of map, licences, skill set, products and links present or absent, at 4, 2 and 1 columns
+- **WHEN** the modules are placed for every combination of map, licences, skill set, products, processes and links present or absent, at 4, 2 and 1 columns
 - **THEN** every cell of every row is covered by exactly one module, and the map spans 2 × 2 wherever there are 2 or more columns
 
 #### Scenario: Placement drawn as computed
-- **WHEN** the home of the example with a map, licences, a skill set, products and links is shown 1280, 800 and 375 px wide
+- **WHEN** the home of the example with a map, licences, a skill set, products, processes and links is shown 1280, 800 and 375 px wide
 - **THEN** each module's grid row and column, as the browser lays them out, are those the placement gave it for that column count
 
 #### Scenario: Module without data
-- **WHEN** the catalogue has no licence, no drawn line and no system, and the build has no skill set and no links
-- **THEN** the home has the attention and software modules only, and no cost, renewals, map, skills, products or links module
+- **WHEN** the catalogue has no licence, no drawn line, no system and no process, and the build has no skill set and no links
+- **THEN** the home has the attention and software modules only, and no cost, renewals, map, skills, products, processes or links module
 
 ### Requirement: Map module
 With a drawn line, the home SHALL have a map module asking `What does it look like?` that holds the software map, the same drawing as `/map/` in the page theme, without its city backdrop and with no zoom, line chips, zone filter or legend, scaled to the module's width, and links `/map/`. Its stations are not links on the home.
@@ -821,7 +833,7 @@ The site SHALL ship no Astroplate file, rule or derived code: no `LICENSE-astrop
 - **THEN** the build writes the override into `override.css`, and it is the last stylesheet a page loads before the fonts
 
 ### Requirement: Home module links
-Each module SHALL close with its links: attention and cost `/reports/`; renewals `renewals.ics`; map `/map/`; software Map, List, Journeys and Reports; skills Map (only when the skills map draws a line), List and Rules; products `See all products`; links none of its own. The software module SHALL count components, licences and drawn journeys; the skills module skills, playbooks, agents, rules, journeys and marketplaces; the products module products and families.
+Each module SHALL close with its links: attention and cost `/reports/`; renewals `renewals.ics`; map `/map/`; software Map, List, Journeys and Reports; skills Map (only when the skills map draws a line), List and Rules; products `See all products`; processes `See all processes`; links none of its own. The software module SHALL count components, licences and drawn journeys; the skills module skills, playbooks, agents, rules, journeys and marketplaces; the products module products and families.
 
 #### Scenario: Skills module without lines
 - **WHEN** the skill set's map draws no line
@@ -830,6 +842,10 @@ Each module SHALL close with its links: attention and cost `/reports/`; renewals
 #### Scenario: Products module link
 - **WHEN** the catalogue has a valid system
 - **THEN** the products module's last link is `See all products`, targeting `/products/`
+
+#### Scenario: Processes module link
+- **WHEN** the catalogue has a valid process
+- **THEN** the processes module's last link is `See all processes`, targeting `/processes/`
 
 ### Requirement: Named map lines on item pages
 A component page and a skill, playbook or agent page SHALL list, with the journeys of the software or skills map, each line of a named map that stops at the item, with its map's title, linking `/maps/<map>/`. A line that a named map draws SHALL NOT be called not drawn.
@@ -1024,3 +1040,115 @@ The build SHALL write `404.html` at the root of the site in the shared layout, o
 #### Scenario: Unknown path on a host
 - **WHEN** the built site is served by a host that answers unknown paths with `404.html`, status 404 and the headers `_headers` gives `/*`, and `/staff/` and `/no-such/page/` are opened in a headless browser
 - **THEN** each answers 404 with the not-found page, its stylesheet, fonts and images load with no failed request and no CSP violation, and its home link opens `/`
+
+### Requirement: Processes division pages
+With a valid process the site SHALL have `/processes/` and `/processes/<name>/` per valid process, `<name>` the `metadata.name` in lower case. Without one it SHALL have neither.
+
+#### Scenario: Process pages
+- **WHEN** the catalogue has the valid process `Deliver-Change`
+- **THEN** the site has `/processes/` and `/processes/deliver-change/`
+
+#### Scenario: Process with an error
+- **WHEN** the only process has no `spec.owner`
+- **THEN** the site has no `/processes/` page
+
+### Requirement: Processes module
+With a valid process, the home SHALL draw the processes module, titled `How do we work?`: the numbers of processes and gates, the coverage state (`All declared` with no gap, else `1 gap` or `<n> gaps` with the transitional state), and up to 5 processes by shown name, each linking its page.
+
+#### Scenario: Processes on the home
+- **WHEN** the catalogue has 2 processes with 3 gates in all and no coverage gap
+- **THEN** the module shows `2 processes`, `3 gates`, `All declared` with the healthy badge and both titles
+
+#### Scenario: Gaps on the home
+- **WHEN** one product follows no process
+- **THEN** the module shows `1 gap` beside the transitional badge
+
+#### Scenario: Seven processes
+- **WHEN** the catalogue has 7 processes
+- **THEN** the module lists the first 5 by shown name and still shows `7 processes`
+
+### Requirement: Processes page
+`/processes/` SHALL be a grid of Workbench modules laid out as "Products page" is: Processes (each shown name linking its page, its lifecycle, its number of steps and of followers), Gates (each gate's process, step, role and decision) and Coverage ("Process coverage"). A module with nothing to show SHALL NOT be drawn, except Coverage, always drawn.
+
+#### Scenario: Two processes
+- **WHEN** the catalogue has `deliver-change`, with 2 gates and 3 followers, and `release`, deprecated with 1 gate
+- **THEN** `/processes/` lists both with their lifecycles and counts, and the Gates module lists 3 gates
+
+#### Scenario: No gate
+- **WHEN** no step of any process has a gate
+- **THEN** `/processes/` draws no Gates module
+
+### Requirement: Process coverage
+Coverage SHALL list, as declared in the catalogue: valid products whose own `stackledger/processes` names no valid process (parts neither cover nor inherit), active processes nobody follows, and each pair of an item and a deprecated process it follows. Its heading SHALL say `Declared in the catalogue`, and it SHALL never say compliant. With no entry it SHALL say `Every product declares a process`.
+
+#### Scenario: Gaps
+- **WHEN** the system `loomwork-skills` follows no process, the process `audit` has no follower, and the component `forge` follows the deprecated `release`
+- **THEN** the Coverage module lists those three, each linking its page, and the count of gaps is 3
+
+#### Scenario: No gap
+- **WHEN** every product follows a valid process, every active process has a follower, and nothing follows a deprecated one
+- **THEN** `/processes/` draws Coverage with `Every product declares a process` and the home module shows `All declared`
+
+#### Scenario: Parts do not cover a product
+- **WHEN** the system `loomwork-cli` has no `stackledger/processes` and its part, the component `loomwork-cli`, follows `deliver-change`
+- **THEN** Coverage lists the system as a gap, and the component's page shows `Follows` only for its own annotation
+
+#### Scenario: No product
+- **WHEN** the catalogue has processes and no system
+- **THEN** Coverage lists no product gap
+
+### Requirement: Process page content
+`/processes/<name>/` SHALL show the shown name, summary, owner, lifecycle and source (a skill linking its page, as text without a skill set; or a link showing its host, per "External links in a new tab"); "The path"; a Gates module; Software used, each component linking its page with its removal impact count; Skills used, linking their pages (as text without a skill set); and Followed by, linking their pages. A module with nothing to show SHALL NOT be drawn.
+
+#### Scenario: Process page
+- **WHEN** the process `deliver-change` uses `component:github` in two steps and `agent:reviewer`, and `loomwork-cli` follows it
+- **THEN** its page lists `github` once with its impact count, `reviewer` under Skills used, and `Loomwork CLI` under Followed by
+
+#### Scenario: Deprecated process
+- **WHEN** the process is deprecated, and another is active
+- **THEN** the first page shows `Deprecated` beside the transitional badge, the second `Active` beside the healthy badge
+
+#### Scenario: Skill source without a skill set
+- **WHEN** `spec.source` is `skill:change-flow`, a step uses `agent:reviewer`, and no skill set is read
+- **THEN** the page shows both as text with no link to `/skills/` or `/agents/`
+
+#### Scenario: Nothing used
+- **WHEN** no step uses anything and no step has a gate
+- **THEN** the page draws no Gates, Software used or Skills used module
+
+### Requirement: The path
+"The path" SHALL list the steps in order and draw them with signwright's `flow` format in one lane, one node per step in order, a gate's step as a decision node, in rows of up to 4, in the wide layout from 1024 CSS px and the standing layout below, each in the light and dark theme. Its text SHALL hold no backtick markup.
+
+#### Scenario: Path on a desktop and a phone
+- **WHEN** a process of 4 steps, one with a gate, is shown 1280 px and 375 px wide
+- **THEN** the wide drawing shows 4 nodes, one a decision node, at 1280 px, and the standing drawing at 375 px, each in the current theme only
+
+#### Scenario: Twelve steps
+- **WHEN** a process has 12 steps, each name of at most 40 characters with no word over 12 letters, and every step has a gate
+- **THEN** it is drawn in 3 rows of 4, beside the ordered list, and the build report has no `Process` line
+
+#### Scenario: Path that does not fit
+- **WHEN** signwright reports that a process's flow does not fit, for example a step name too long for its node
+- **THEN** the page shows only the ordered list of the steps, and the build report names the process
+
+### Requirement: Processes on item pages
+A component or system page SHALL show `Follows` with each valid process it follows, linking its page. A component page SHALL show `Used in` with each step that uses it, the step's name and the process's shown name linking its page, ordered by process then step order.
+
+#### Scenario: Component used in a step
+- **WHEN** the step `Merge` of `Deliver a change` uses `component:github`, and `github` follows no process
+- **THEN** the `github` page shows `Used in` `Merge` of `Deliver a change` and no `Follows`
+
+#### Scenario: Product that follows a process
+- **WHEN** the system `loomwork-cli` follows `deliver-change`
+- **THEN** its product page shows `Follows` `Deliver a change`, linking `/processes/deliver-change/`
+
+### Requirement: Process names and order
+A process's shown name SHALL be its `metadata.title`, else its `metadata.name`. Processes SHALL be ordered by shown name, ignoring case, then by name; gates and Used in entries by process, then step order; coverage entries by kind (products, processes, followers) then shown name; software, skills and followers by shown name.
+
+#### Scenario: Name without a title
+- **WHEN** the process `release` has no `metadata.title`
+- **THEN** it is shown as `release`
+
+#### Scenario: Gates in order
+- **WHEN** `deliver-change` has gates at steps 2 and 4 and `audit` one at step 1
+- **THEN** the Gates module lists `audit` step 1, then `deliver-change` steps 2 and 4

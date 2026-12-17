@@ -92,7 +92,7 @@ A problem SHALL point to the line and column, from 1, of the value of its field.
 - **THEN** the problem line starts with `<path>:7:5`
 
 ### Requirement: Counts
-`files` SHALL count the YAML files found, read or not. `ignored` SHALL count the ignored documents (ignored kinds and non-licence resources). `documents` SHALL count every other document that was read, systems and domains included. Skipped empty documents SHALL count in none of them.
+`files` SHALL count the YAML files found, read or not. `ignored` SHALL count the ignored documents (ignored kinds and non-licence resources). `documents` SHALL count every other document that was read, systems, domains and processes included. Skipped empty documents SHALL count in none of them.
 
 #### Scenario: Mixed folder
 - **WHEN** the folder holds a valid component file, a file with an `API` and an empty document, and an oversized file
@@ -100,6 +100,10 @@ A problem SHALL point to the line and column, from 1, of the value of its field.
 
 #### Scenario: System counted as a document
 - **WHEN** the folder holds one valid component and one valid system
+- **THEN** the counts are 2 documents and 0 ignored
+
+#### Scenario: Process counted as a document
+- **WHEN** the catalogue has one valid component and one valid process
 - **THEN** the counts are 2 documents and 0 ignored
 
 ### Requirement: JSON output
@@ -139,7 +143,7 @@ When `validate` reads a skill set, each name a skill or playbook declares in `st
 - **THEN** no warning is about declared software
 
 ### Requirement: Skills for named maps
-`stackledger validate [folder] [--skills <folder>]...` SHALL, when skill folders are given or `spec.skills.folders` of a Settings without error lists some, read the skill set as `stackledger build` does and check each `skill:`, `playbook:` and `agent:` stop and station against it. An item that does not exist or is ambiguous SHALL be an error naming the file, line and field. Without a skill set, each such reference SHALL be a warning saying it was not checked.
+`stackledger validate [folder] [--skills <folder>]...` SHALL, when skill folders are given or `spec.skills.folders` of a Settings without error lists some, read the skill set as `stackledger build` does and check each `skill:`, `playbook:` and `agent:` stop, station, process source and step use against it. An item that does not exist or is ambiguous SHALL be an error naming the file, line and field. Without a skill set, each such reference SHALL be a warning saying it was not checked.
 
 #### Scenario: Skill found
 - **WHEN** a line stops at `skill:writer`, `--skills` names a folder with the skill `writer`, and nothing else is wrong
@@ -168,6 +172,10 @@ When `validate` reads a skill set, each name a skill or playbook declares in `st
 #### Scenario: No skill set
 - **WHEN** a stop is `skill:writer` and no skill folder is given or configured
 - **THEN** the command prints a warning on that stop saying it was not checked, and the exit code is 0 if nothing else is wrong
+
+#### Scenario: Process use not found
+- **WHEN** a step uses `agent:ghost`, `--skills` names a folder, and the set has no such agent
+- **THEN** it gets an error naming the file, line and field
 
 ### Requirement: Skill folders of validate
 A skill folder that cannot be read SHALL be a usage error (exit 2) naming it. Reading the set SHALL change nothing.

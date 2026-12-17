@@ -60,7 +60,7 @@ Every page SHALL have `<meta name="robots" content="noindex, nofollow">`. The bu
 - **THEN** `<out>/robots.txt` disallows everything
 
 ### Requirement: Escaped catalogue text
-Every catalogue text in a page SHALL be HTML-escaped by the template engine. Only stackledger's own SVG (from the map and diagram renderers, which escape catalogue text, the fixed interface icons and the home's state badges, which hold none) and the generated stylesheet of validated colours are inserted raw. No catalogue value goes into a script, a `style`, or a URL other than the site's own paths built from validated names, the home links on the home and an item's shown links on its own page.
+Every catalogue text in a page SHALL be HTML-escaped by the template engine. Only stackledger's own SVG (from the map and diagram renderers and signwright's `flow` drawing, which escape catalogue text, the fixed interface icons and the home's state badges, which hold none) and the generated stylesheet of validated colours are inserted raw.
 
 #### Scenario: Hostile title
 - **WHEN** a component's title is `<img src=x onerror=alert(1)>` and a line's title is `</script><script>alert(1)</script>`
@@ -73,6 +73,14 @@ Every catalogue text in a page SHALL be HTML-escaped by the template engine. Onl
 #### Scenario: Hostile link title
 - **WHEN** a component's link has the title `"><script>alert(1)</script>`, once with `icon: github` and once without
 - **THEN** its page shows the title only as text, followed by the visually hidden ` (opens in a new tab)`, with no `aria-label`, and holds no `script` element from it
+
+#### Scenario: Path drawing is inert
+- **WHEN** a built process page is parsed
+- **THEN** every flow `svg` has no `script`, `foreignObject` or `style` element, no `style` or `on*` attribute, and no `href` or `url(…)`
+
+#### Scenario: Hostile step name
+- **WHEN** a step's name is `<script>x</script>` and another's holds a backtick
+- **THEN** the page shows both names escaped with the backtick as a character, the drawing shows them escaped with `'` in place of the backtick, and neither holds a `script` element from them
 
 ### Requirement: URLs relative to the site
 Every URL SHALL be relative to the file that holds it and resolve inside its site's folder: HTML URL attributes, CSS `url()` and `@import`, JavaScript static and dynamic imports, and asset references through `import.meta.url`. The anchors exempt by "No external requests" are exempt here too, and `404.html` follows "Not-found page URLs" instead. A generated URL form the build does not handle SHALL fail the build before publication.
@@ -108,7 +116,7 @@ An `href` of an `a` element in the site's root `index.html` whose decoded value 
 - **THEN** the scan reports it and the build fails before publication
 
 ### Requirement: Item links on item pages
-An `href` of an `a` element in the page of a component, licence, system or domain (`software/<name>/index.html`, `licences/<name>/index.html`, `products/<name>/index.html`, `families/<name>/index.html`, names in lower case) whose decoded value equals a URL of that item's shown `metadata.links` SHALL be allowed by the URL scan. The same URL anywhere else SHALL fail the build.
+An `href` of an `a` element in the page of a component, licence, system or domain (`software/<name>/index.html`, `licences/<name>/index.html`, `products/<name>/index.html`, `families/<name>/index.html`, names in lower case) whose decoded value equals a URL of that item's shown `metadata.links`, or in `processes/<name>/index.html` equal to that process's link `spec.source`, SHALL be allowed by the URL scan. The same URL anywhere else SHALL fail the build.
 
 #### Scenario: Link on its own page
 - **WHEN** the component `editor` has the link `https://github.example.com/northwind/editor` and the site is built
@@ -125,6 +133,10 @@ An `href` of an `a` element in the page of a component, licence, system or domai
 #### Scenario: Link that was not shown
 - **WHEN** an entry of `metadata.links` got a warning, or is the 21st valid one, and the scan meets its URL on the item's page
 - **THEN** the scan reports it and the build fails before publication
+
+#### Scenario: Process source on its page
+- **WHEN** the process `deliver-change` has `spec.source: https://wiki.example.com/handbook/change`
+- **THEN** the build succeeds and `processes/deliver-change/index.html` holds that URL in one anchor's `href`, and the same URL on another page fails the build
 
 ### Requirement: Not-found page URLs
 Each URL of `404.html` in an attribute "No external requests" names, `xlink:href` or a `srcset` candidate SHALL be a fragment of the page or one `/` and a path resolved against the site folder whose `..` segments do not climb above it, read after HTML decoding with tab, line feed and carriage return removed and `\` counted as `/`. A relative path, a scheme or a second leading slash (a protocol-relative URL) SHALL fail the build before publication.
@@ -143,3 +155,10 @@ Because the host serves `404.html` at any unknown path, its URLs start at the ho
 #### Scenario: Prefix warning
 - **WHEN** a reader opens `docs/hosting.md`
 - **THEN** it says the not-found page works only for a site at the root of its host and is not to be used as the error page under a path prefix
+
+### Requirement: Catalogue values in URLs
+No catalogue value SHALL go into a script, a `style`, or a URL other than the site's own paths built from validated names, the home links on the home, an item's shown links on its own page, and a process's link source on its own page.
+
+#### Scenario: Source link elsewhere
+- **WHEN** a process's link source is put in the `href` of the home
+- **THEN** the URL scan reports it and the build fails before publication
