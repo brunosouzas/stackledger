@@ -161,13 +161,15 @@ test('Seven products', () => {
 // Products page
 test('Products of a family', () => {
   const html = main(page(full, 'products'));
-  expect(html).toContain('<a href="../families/loomwork/">Loomwork</a><span class="muted">3 products</span>');
+  expect(html).toContain('<a href="../families/loomwork/">Loomwork</a> <span class="muted">3 products</span>');
   for (const name of ['Loomwork CLI', 'Loomwork connectors', 'Loomwork skills']) expect(html).toContain(`>${name}</a>`);
+  // The parts of a row are separated by a space, so copied or spoken text does not run together.
+  expect(html).toContain('>Loomwork CLI</a> <span class="muted">Loomwork</span>');
   // Two systems on maven-central and one on npm: the larger count first.
-  const mavenAt = html.indexOf('<span>maven-central</span><span class="muted">2 products</span>'), npmAt = html.indexOf('<span>npm</span><span class="muted">1 product</span>');
+  const mavenAt = html.indexOf('<span>maven-central</span> <span class="muted">2 products</span>'), npmAt = html.indexOf('<span>npm</span> <span class="muted">1 product</span>');
   expect(mavenAt).toBeGreaterThan(-1);
   expect(npmAt).toBeGreaterThan(mavenAt);
-  expect(html).toContain('<span>Apache-2.0</span><span class="muted">2 products</span>');
+  expect(html).toContain('<span>Apache-2.0</span> <span class="muted">2 products</span>');
 });
 test('No domain and no annotation', () => {
   const html = main(page(bare, 'products'));
