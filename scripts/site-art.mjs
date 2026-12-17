@@ -1,8 +1,9 @@
-// Writes the art @brunosouzas/signwright draws for stackledger (catalogue-site: Home banner art, Home links, Brand
-// mark, Parent brand endorsement; catalogue-pipeline: How it works diagram): site/public/home-banner.svg from
-// scripts/home-banner.json, favicon.svg from scripts/favicon.json (the family mark: stackledger's s and the parent moon on the cream tile, the same in both themes; ledgerMark stays only in the banner), link-icons/<icon>-<light|dark>.svg
-// (linkIcon), symbol-<light|dark>.svg (the parent brand's symbol, also copied to docs/images/ for the README), and
-// docs/images/how-it-works.svg, the body diagram of scripts/how-it-works.json with its Source faces embedded by the
+// Writes the art @brunosouzas/signwright draws for stackledger (catalogue-site: Family mark, Home links, Parent
+// brand endorsement; catalogue-pipeline: How it works diagram): site/public/favicon.svg from scripts/favicon.json
+// (stackledger's Signature on the cream tile, the same in both themes), signature-<light|dark>.svg (the tab bar's
+// Signature) and part-<light|dark>.svg (the home head's Part) from symbol, link-icons/<icon>-<light|dark>.svg
+// (linkIcon), symbol-<light|dark>.svg (the parent brand's Signature, also copied to docs/images/ for the README), and
+// docs/images/how-it-works.svg, the body diagram of scripts/how-it-works.json with its IBM Plex faces embedded by the
 // package's embedFonts (GitHub shows it as a standalone image, which never loads a page's fonts). Every file is drawn
 // in memory first: an invalid spec or a font file embedFonts cannot read stops the script, naming it, before any
 // file is written. Run: npm run build && node scripts/site-art.mjs after a package bump or a spec change;
@@ -22,11 +23,9 @@ const checked = name => {
 };
 
 try {
-  const banner = checked('home-banner.json');
   const diagram = checked('how-it-works.json');
   const favicon = checked('favicon.json');
   const files = new Map();
-  files.set('site/public/home-banner.svg', `${toSvg(coverTree(banner))}\n`);
   files.set('site/public/favicon.svg', `${toSvg(coverTree(favicon))}\n`);
   // tenavu's link icon is the package's, not a link a stackledger home offers (HOME_LINK_ICONS).
   for (const icon of LINK_ICON_NAMES.filter(name => name !== 'tenavu')) for (const surface of ['light', 'dark']) files.set(`site/public/link-icons/${icon}-${surface}.svg`, square(46, linkIcon({ icon, x: 0, y: 0, surface })));
@@ -34,6 +33,7 @@ try {
     const drawn = square(32, symbol({ x: 0, y: 0, surface }));
     files.set(`site/public/symbol-${surface}.svg`, drawn);
     files.set(`docs/images/symbol-${surface}.svg`, drawn);
+    for (const form of ['signature', 'part']) files.set(`site/public/${form}-${surface}.svg`, square(32, symbol({ x: 0, y: 0, brand: 'stackledger', form, surface })));
   }
   files.set('docs/images/how-it-works.svg', `${toSvg(await embedFonts(coverTree(diagram)))}\n`);
   for (const [path, text] of files) {

@@ -1,8 +1,7 @@
 ---
-// Footer from brunosouzas.com (Astroplate theme, MIT): brand and links, then the view, the
-// stackledger version, the parent brand's endorsement (its symbol, one image per theme like the
-// header mark, and "by Bruno Souza", not a link: catalogue-site, Parent brand endorsement) and the
-// theme credit. No links to other sites (site-security): only the home page's configured links leave the site.
+// Footer: the stackledger version and the parent brand's endorsement (its symbol, one image per theme like
+// the tab bar's Signature, and "by Bruno Souza", not a link: catalogue-site, Parent brand endorsement). No
+// links to other sites (site-security): only the home page's configured links leave the site.
 import { href, site } from '../lib/site';
 
 interface Props {
@@ -12,15 +11,5 @@ const { root } = Astro.props;
 ---
 
 <footer class="footer">
-  <div class="container footer-main">
-    <a class="navbar-brand" href={href(root, '')}>{site.title}</a>
-    <ul class="footer-links">
-      <li><a href={href(root, 'map/')}>Map</a></li>
-      <li><a href={href(root, 'software/')}>Software</a></li>
-      <li><a href={href(root, 'journeys/')}>Journeys</a></li>
-    </ul>
-  </div>
-  <div class="footer-bottom">
-    <p class="container">stackledger {site.version} · <span class="endorsement"><img class="symbol-mark themed-light" src={href(root, 'symbol-light.svg')} alt="" width="16" height="16" /><img class="symbol-mark themed-dark" src={href(root, 'symbol-dark.svg')} alt="" width="16" height="16" /> by Bruno Souza</span> · Look based on the Astroplate theme (MIT)</p>
-  </div>
+  <p class="container">stackledger {site.version} · <span class="endorsement"><img class="symbol-mark themed-light" src={href(root, 'symbol-light.svg')} alt="" width="16" height="16" /><img class="symbol-mark themed-dark" src={href(root, 'symbol-dark.svg')} alt="" width="16" height="16" /> by Bruno Souza</span></p>
 </footer>

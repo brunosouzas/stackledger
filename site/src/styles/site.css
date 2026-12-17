@@ -1,0 +1,1008 @@
+/* The site's one hand-written stylesheet (catalogue-site: Page spacing from tokens, No stylesheet base of
+   another theme, Lists on a phone, Home grid; ADR 0014, the site is a Workbench). Colours come from
+   tokens.css, which reads the design system's variables; every margin, padding and gap is 0, auto or a
+   --ds-site-space-* or --ds-site-grid-* variable (test/unit/site-css.test.ts checks it). Breakpoints stay
+   literals: 640px (two columns, lists as tables) and 1024px (four columns). */
+
+/* Base. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: var(--text-base-sm);
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: var(--text-base);
+  }
+}
+
+body {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--color-body);
+  color: var(--color-text);
+  font-family: var(--font-primary);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.625;
+}
+
+main {
+  flex-grow: 1;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0 0 var(--ds-site-space-xs);
+  color: var(--color-text-dark);
+  font-family: var(--font-secondary);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: var(--text-h1-sm);
+}
+
+h2 {
+  margin-top: var(--ds-site-space-xl);
+  font-size: var(--text-h4);
+}
+
+h3 {
+  margin-top: var(--ds-site-space-lg);
+  font-size: var(--text-h6);
+}
+
+@media (min-width: 768px) {
+  h1 {
+    font-size: var(--text-h1);
+  }
+}
+
+p {
+  margin: 0 0 var(--ds-site-space-md);
+}
+
+a {
+  color: var(--color-text-dark);
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--color-accent);
+}
+
+strong,
+b,
+dt {
+  color: var(--color-text-dark);
+  font-weight: 600;
+}
+
+code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
+/* The map and the diagrams name the design system's plain family ('IBM Plex Sans') in their
+   font-family attribute; the Fonts API renames the shipped face, so the page points them at it.
+   A CSS rule overrides a presentation attribute; standalone SVG files keep the plain names. */
+svg[font-family] {
+  font-family: var(--font-primary);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--ds-site-space-md);
+  top: -4rem;
+  z-index: 50;
+  padding: var(--ds-site-space-xs) var(--ds-site-space-md);
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.skip-link:focus {
+  top: var(--ds-site-space-md);
+}
+
+.container {
+  width: 100%;
+  max-width: var(--ds-site-grid-container);
+  margin: 0 auto;
+  padding: 0 var(--ds-site-grid-margin);
+}
+
+@media (min-width: 640px) {
+  .container {
+    padding: 0 var(--ds-site-grid-gutter);
+  }
+}
+
+/* Block padding only: the side padding of .container stays on "container section" pages. */
+.section {
+  padding: var(--ds-site-space-xl) var(--ds-site-grid-margin) var(--ds-site-space-xxxl);
+}
+
+@media (min-width: 640px) {
+  .section {
+    padding: var(--ds-site-space-xxl) var(--ds-site-grid-gutter) var(--ds-site-space-xxxl);
+  }
+}
+
+.lead {
+  max-width: 48rem;
+  color: var(--color-text);
+  font-size: 1.125rem;
+}
+
+.muted {
+  color: var(--color-text-light);
+}
+
+/* Tab bar (catalogue-site, Tab bar): the Signature and the title, the division tabs, the theme switch. */
+
+.tab-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-body);
+}
+
+.tab-bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-site-space-xs) var(--ds-site-space-lg);
+  padding-top: var(--ds-site-space-sm);
+  padding-bottom: var(--ds-site-space-sm);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-site-space-xs);
+  min-width: 0;
+  max-width: 100%;
+  color: var(--color-text-dark);
+  font-family: var(--font-secondary);
+  font-size: 1.35rem;
+  font-style: italic;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.wordmark img {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--ds-site-space-xs);
+  margin: 0 auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tab {
+  display: block;
+  min-height: 24px;
+  padding: var(--ds-site-space-xs) var(--ds-site-space-sm);
+  border-bottom: 3px solid transparent;
+  color: var(--color-text-dark);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tab:hover {
+  color: var(--color-accent);
+}
+
+.tab[aria-current="page"] {
+  border-bottom-color: var(--color-accent);
+}
+
+/* Theme switch: a sliding knob with a sun and a moon, as a real button. */
+
+.theme-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 2.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.theme-switch::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem 0;
+  border-radius: 1rem;
+  background: var(--color-border);
+}
+
+.theme-switch-knob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--color-dark);
+  transition: left 0.3s;
+}
+
+.theme-switch[aria-checked="true"] .theme-switch-knob {
+  left: 1rem;
+}
+
+.theme-switch .icon-moon,
+.theme-switch[aria-checked="true"] .icon-sun {
+  display: none;
+}
+
+.theme-switch[aria-checked="true"] .icon-moon {
+  display: block;
+}
+
+/* The division's sub-navigation under the tab bar. */
+
+.sub-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-site-space-xxs) var(--ds-site-space-lg);
+  margin: 0;
+  padding: var(--ds-site-space-sm) 0 0;
+  list-style: none;
+}
+
+.sub-nav a {
+  color: var(--color-text-light);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sub-nav a:hover,
+.sub-nav a[aria-current="page"] {
+  color: var(--color-text-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+}
+
+/* Footer: the version and the parent brand's endorsement. */
+
+.footer {
+  margin-top: var(--ds-site-space-xxl);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-light);
+}
+
+.footer p {
+  margin: 0;
+  padding-top: var(--ds-site-space-lg);
+  padding-bottom: var(--ds-site-space-lg);
+}
+
+/* The parent brand's symbol sits on the text line, before "by Bruno Souza". */
+.symbol-mark {
+  vertical-align: -0.15em;
+}
+
+/* Buttons and form controls. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-site-space-xs);
+  min-height: 2.25rem;
+  padding: var(--ds-site-space-xxs) var(--ds-site-space-md);
+  border: var(--frame-outline);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.btn:hover,
+.btn[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.btn svg,
+.theme-switch svg {
+  display: block;
+}
+
+.btn .icon {
+  display: inline-flex;
+}
+
+input[type="search"],
+select {
+  min-height: 2.25rem;
+  padding: var(--ds-site-space-xxs) var(--ds-site-space-xs);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-body);
+  color: var(--color-text-dark);
+  font: inherit;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-site-space-xxs);
+  color: var(--color-text-dark);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Tables. */
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: var(--ds-site-space-sm) var(--ds-site-space-md);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  background: var(--color-light);
+  color: var(--color-text-dark);
+  font-weight: 600;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* catalogue-site "Lists on a phone": below 640px each row of a list table is a block in which every value
+   follows its column heading (data-label). The roles stay on the elements (role="table" and the rest), the
+   header row stays for screen readers, and [hidden] still hides a filtered row (the rule at the end). */
+@media (max-width: 639.98px) {
+  .list-table,
+  .list-table tbody,
+  .list-table tr,
+  .list-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .list-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .table-wrap:has(> .list-table) {
+    overflow-x: visible;
+  }
+
+  .list-table tr {
+    padding: var(--ds-site-space-xs) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .list-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .list-table td {
+    display: grid;
+    grid-template-columns: minmax(6rem, 35%) 1fr;
+    gap: var(--ds-site-space-sm);
+    padding: var(--ds-site-space-xxs) var(--ds-site-space-md);
+    border-bottom: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .list-table td::before {
+    content: attr(data-label);
+    color: var(--color-text-light);
+    font-weight: 600;
+  }
+
+  .list-table td.amount {
+    text-align: left;
+  }
+}
+
+/* Definition lists for item fields. */
+
+.fields {
+  display: grid;
+  grid-template-columns: minmax(8rem, max-content) 1fr;
+  gap: var(--ds-site-space-xs) var(--ds-site-space-lg);
+  margin: 0;
+}
+
+.fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card {
+  padding: var(--ds-site-space-lg);
+  border: var(--frame-outline);
+  border-radius: var(--radius);
+  background: var(--color-body);
+}
+
+.card-title {
+  margin: 0 0 var(--ds-site-space-sm);
+  font-size: var(--text-h6);
+}
+
+.plain-list {
+  margin: 0;
+  padding: 0 0 0 var(--ds-site-space-lg);
+}
+
+.plain-list li {
+  margin: var(--ds-site-space-xxs) 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-site-space-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li {
+  padding: 0 var(--ds-site-space-xs);
+  border: var(--frame-outline);
+  border-radius: 1rem;
+  font-size: 0.9rem;
+}
+
+.kicker {
+  margin: 0 0 var(--ds-site-space-xxs);
+  color: var(--color-text-light);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--ds-site-grid-gutter);
+  margin-top: var(--ds-site-space-lg);
+}
+
+.licence-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr));
+  gap: var(--ds-site-space-md);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0 var(--ds-site-space-xl);
+}
+
+.columns h3 {
+  margin-top: var(--ds-site-space-xs);
+}
+
+/* Diagrams: one SVG per theme, the other is not displayed. */
+
+.diagram {
+  overflow-x: auto;
+  margin: 0 0 var(--ds-site-space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.diagram svg {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+/* The neighbourhood diagram is drawn for a wide column and scaled to fill it; on a narrow screen it
+   keeps a readable size and scrolls instead. */
+.diagram-wide svg {
+  width: 100%;
+  min-width: 52rem;
+}
+
+.themed-dark {
+  display: none;
+}
+
+:root[data-theme="dark"] .themed-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .themed-dark {
+  display: revert;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .themed-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .themed-dark {
+    display: revert;
+  }
+}
+
+.diagram [data-ref] {
+  cursor: pointer;
+}
+
+.diagram [data-ref]:focus-visible {
+  outline: 3px solid var(--color-accent);
+}
+
+.badge {
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.badge svg {
+  display: block;
+}
+
+/* Map page. */
+
+.map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--ds-site-space-md);
+  margin: var(--ds-site-space-lg) 0 var(--ds-site-space-md);
+}
+
+.map-zoom {
+  display: flex;
+  gap: var(--ds-site-space-xs);
+}
+
+.map-zoom .btn {
+  min-width: 2.5rem;
+  justify-content: center;
+}
+
+/* catalogue-site "Map shown size": the frame is as wide as the map it holds, centred in the column. */
+.map-frame {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-body);
+}
+
+.map-frame.is-interactive {
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.map-frame.is-interactive:active {
+  cursor: grabbing;
+}
+
+/* A map is never shown larger than its drawn size: width auto takes the SVG's width attribute (its
+   initial viewBox width, src/map/svg.ts), max-width shrinks it when the frame has less room. */
+.map-canvas svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+
+.map-frame svg .is-dimmed {
+  opacity: 0.15;
+  transition: opacity 0.2s;
+}
+
+.map-frame svg .is-choosable,
+.map-frame svg [data-ref^="component:"] {
+  cursor: pointer;
+}
+
+.map-frame svg [data-ref^="component:"]:focus-visible {
+  outline: 3px solid var(--color-accent);
+}
+
+/* catalogue-site "Map backdrop": the OpenStreetMap credit under the frame, in the backdrop credit token,
+   readable on a phone (at least 12 pixels). */
+.map-credit {
+  margin: var(--ds-site-space-xs) 0 0;
+  color: var(--color-map-credit);
+  font-size: max(0.8125rem, 12px);
+  text-align: center;
+}
+
+.map-credit a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.line-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-site-space-xs);
+  margin: var(--ds-site-space-md) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line-chips .btn {
+  font-weight: 400;
+}
+
+.line-chips a.btn {
+  text-decoration: none;
+}
+
+.map-symbols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-site-space-xxs) var(--ds-site-space-lg);
+  margin: var(--ds-site-space-md) 0 0;
+  padding: 0;
+  color: var(--color-text-light);
+  font-size: 0.9rem;
+  list-style: none;
+}
+
+.map-symbols li {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-site-space-xs);
+}
+
+.map-symbol svg {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Software and skills lists. */
+
+.list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ds-site-space-md);
+  margin: var(--ds-site-space-lg) 0 var(--ds-site-space-xs);
+}
+
+.list-search {
+  flex: 1 1 16rem;
+}
+
+.list-search input {
+  width: 100%;
+}
+
+.no-match {
+  margin-top: var(--ds-site-space-md);
+  font-weight: 600;
+}
+
+/* Journeys. */
+
+.journey-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--ds-site-space-md);
+  margin: var(--ds-site-space-lg) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-site-space-md);
+}
+
+.journey-card .badge {
+  margin-top: var(--ds-site-space-xxs);
+}
+
+.journey-card .card-title {
+  margin-bottom: var(--ds-site-space-xxs);
+}
+
+.journey-card p {
+  margin: 0;
+}
+
+.journey-title {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-site-space-sm);
+}
+
+.journey-title .badge svg {
+  width: auto;
+  height: 1.6rem;
+}
+
+.stop-list {
+  padding: 0 0 0 var(--ds-site-space-lg);
+}
+
+.stop-list li {
+  margin: var(--ds-site-space-xxs) 0;
+}
+
+/* Reports. */
+
+.report section {
+  margin-top: var(--ds-site-space-xl);
+}
+
+.report h2 {
+  margin-bottom: var(--ds-site-space-xs);
+}
+
+.report .table-wrap + .table-wrap {
+  margin-top: var(--ds-site-space-md);
+}
+
+.amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Home (catalogue-site, Home page content): the head with the Part, then the module grid. */
+
+.home-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-site-space-lg);
+  padding-top: var(--ds-site-space-xl);
+  padding-bottom: var(--ds-site-space-lg);
+}
+
+.home-head img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+}
+
+.home-head h1 {
+  margin: 0;
+}
+
+.home-head .lead {
+  margin: 0;
+}
+
+/* catalogue-site "Home grid": 1 column, 2 from 640px, 4 from 1024px; the spans are the classes src/site/home.ts
+   gives each module for that column count, and the browser's auto-placement draws them where it computed. */
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-site-grid-gutter);
+  padding-bottom: var(--ds-site-space-xxxl);
+}
+
+@media (min-width: 640px) {
+  .home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .w2-1 { grid-column: span 1; }
+  .w2-2 { grid-column: span 2; }
+  .h2-1 { grid-row: span 1; }
+  .h2-2 { grid-row: span 2; }
+}
+
+@media (min-width: 1024px) {
+  .home-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .w4-1 { grid-column: span 1; }
+  .w4-2 { grid-column: span 2; }
+  .w4-3 { grid-column: span 3; }
+  .w4-4 { grid-column: span 4; }
+  .h4-1 { grid-row: span 1; }
+  .h4-2 { grid-row: span 2; }
+}
+
+/* catalogue-site "Workbench module": the ink frame, no shadow, the question, one optional state. */
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-site-space-sm);
+  min-width: 0;
+  padding: var(--ds-site-space-lg);
+  border: var(--frame-outline);
+  border-radius: var(--radius);
+  background: var(--color-body);
+  box-shadow: none;
+}
+
+.module h2 {
+  margin: 0;
+  font-size: var(--text-h6);
+}
+
+.module p,
+.module ul,
+.module table {
+  margin: 0;
+}
+
+.module-state {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-site-space-xs);
+  font-weight: 600;
+  color: var(--color-text-dark);
+}
+
+.state-badge {
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 20px;
+}
+
+.module-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-site-space-xs);
+  padding: 0;
+  list-style: none;
+}
+
+.module-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--ds-site-space-xs);
+}
+
+.module-items .muted {
+  font-size: 0.9rem;
+}
+
+.module-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-site-space-xxs) var(--ds-site-space-md);
+  margin-top: auto;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+.module-map {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.module-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.module table td,
+.module table th {
+  padding: var(--ds-site-space-xxs) var(--ds-site-space-xs);
+}
+
+/* Home link icon row: icon-only anchors side by side, wrapping on a narrow page. The gap is wider
+   than two focus rings (3px outline, 2px offset each side). */
+.home-icon-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-site-space-sm);
+  padding: 0;
+  list-style: none;
+}
+
+/* A flex item, so a line's height is the anchor's and the gap between lines equals the gap across. */
+.home-icon-links li {
+  display: flex;
+}
+
+.home-icon-links a {
+  display: inline-flex;
+  padding: var(--ds-site-space-xxs);
+  border-radius: var(--radius);
+}
+
+/* Sized only: a display here would outrank .themed-dark { display: none } and show both. */
+.home-icon-links img {
+  width: 2rem;
+  height: 2rem;
+}
+
+.home-external {
+  padding: 0 0 0 var(--ds-site-space-lg);
+}
+
+.home-external li {
+  margin: var(--ds-site-space-xxs) 0;
+}
+
+.home-external a {
+  font-weight: 600;
+}
+
+/* Last: a hidden element stays hidden whatever its display above (the search and filters hide rows and blocks). */
+[hidden] {
+  display: none !important;
+}

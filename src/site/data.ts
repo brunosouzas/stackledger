@@ -35,6 +35,7 @@ import { formatAmount, type Amount } from '../money.js';
 import type { ProjectJourneys } from './project-journeys.js';
 import type { AffectedSkill } from './software-links.js';
 import type { ItemLink, SkillsData } from './skills-data.js';
+import type { HomeModules } from './home.js';
 import type { NamedMapPage } from './named-maps.js';
 import { buildReport, type Group, type LicenceLink, type OneOffRow, type RenewalEntry, type Report, type TotalRow } from '../reports.js';
 
@@ -96,9 +97,17 @@ interface SiteBase {
   skills?: SkillsData;
   /** The named maps (src/site/named-maps.ts); absent when the catalogue has none. */
   maps?: NamedMapPage[];
+  /** The Workbench home's modules (src/site/home.ts), joined by the build once the skill set is known. */
+  workbench?: HomeModules;
 }
 export interface StaffSiteData extends SiteBase { view: 'staff' }
-export interface FullSiteData extends SiteBase { view: 'full'; report: ReportPage }
+export interface FullSiteData extends SiteBase {
+  view: 'full'; report: ReportPage;
+  /** Deprecated components a served component lists directly in spec.dependsOn (catalogue-site, Needs attention). */
+  deprecatedUsed: Link[];
+  /** The software map without its backdrop, for the home's map module, when `map` has one; else the home draws `map`. */
+  homeMap?: Themed;
+}
 export type SiteData = StaffSiteData | FullSiteData;
 
 const fieldLabels: Readonly<Record<LicenceField, string>> = {
@@ -320,5 +329,11 @@ export function buildSiteData(catalogue: Catalogue, view: ViewName, version: str
   // The report exists only here, after the staff branch: nothing of it is computed for staff.
   const report = buildReport(graph, date!, REPORT_DAYS, { ownerLabel: owner => displayOwner(owners, owner) });
   const calendar = renderCalendar(report, { title: settings.title, namespace: calendarNamespace(catalogue) });
-  return { data: { view, ...base, report: reportPage(report, pages) }, geometry, calendar };
+  // Lifecycle read as metro-map reads it (src/map/model.ts), and only a direct dependency counts.
+  const deprecatedUsed = components.filter(item => item.entity.spec.lifecycle.toLowerCase() === 'deprecated' && (graph.dependants.get(item.key)?.size ?? 0) > 0)
+    .map(item => pages.link(item.ref));
+  // The home's map module draws no backdrop, so the OpenStreetMap credit stays on /map/ (Map module).
+  const homeMap = model.lines.length === 0 || backdrop === 'neutral' ? undefined
+    : { light: renderSvg(geometry, themes.light, { chrome: false }), dark: renderSvg(darkGeometry, themes.dark, { chrome: false }) };
+  return { data: { view, ...base, report: reportPage(report, pages), deprecatedUsed, ...(homeMap ? { homeMap } : {}) }, geometry, calendar };
 }

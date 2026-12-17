@@ -11,7 +11,7 @@ test('Fonts from the local provider and root-relative paths', async () => {
   const config = await astroConfig('/staging', 'full', '/staging/work-full');
   const local = fontProviders.local();
   expect(config.fonts.map(family => [family.name, family.cssVariable])).toEqual([
-    ['Source Sans 3', '--font-primary'], ['Source Serif 4', '--font-secondary'], ['Source Code Pro', '--font-mono'],
+    ['IBM Plex Sans', '--font-primary'], ['IBM Plex Serif', '--font-secondary'], ['IBM Plex Mono', '--font-mono'],
   ]);
   for (const family of config.fonts) {
     expect(family.provider.constructor, family.name).toBe(local.constructor);
@@ -19,8 +19,8 @@ test('Fonts from the local provider and root-relative paths', async () => {
     for (const variant of family.options.variants) for (const src of variant.src) expect(src, family.name).toMatch(/^\.\/src\/fonts\/[a-z0-9-]+\.woff2$/);
   }
   const faces = config.fonts.flatMap(family => family.options.variants.map(variant => `${family.name} ${variant.weight} ${variant.style}`));
-  expect(faces).toEqual(['Source Sans 3 400 normal', 'Source Sans 3 600 normal', 'Source Sans 3 700 normal', 'Source Sans 3 900 normal',
-    'Source Serif 4 700 normal', 'Source Serif 4 700 italic', 'Source Code Pro 400 normal']);
+  expect(faces).toEqual(['IBM Plex Sans 400 normal', 'IBM Plex Sans 600 normal', 'IBM Plex Sans 700 normal',
+    'IBM Plex Serif 700 normal', 'IBM Plex Serif 700 italic', 'IBM Plex Mono 400 normal']);
   // Every path names a file the build copies into src/fonts/ from the @fontsource packages.
   const copied = FONT_FILES.map(([, file]) => `./src/fonts/${file}`).sort();
   expect(config.fonts.flatMap(family => family.options.variants.flatMap(variant => variant.src)).sort()).toEqual(copied);

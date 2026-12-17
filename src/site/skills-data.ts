@@ -39,7 +39,8 @@ export interface SkillItemPage extends ItemLink {
   /** The component names the item declares (`stackledger-software`); `software` is their links, joined with the catalogue by src/site/software-links.ts. */
   declaredSoftware?: string[]; software?: SoftwareLink[];
 }
-export interface SkillsRow extends ItemLink { description: string; rules: number }
+/** A row of the Skills list; `plugin` and `marketplace` (its title) are empty for a loose item. */
+export interface SkillsRow extends ItemLink { plugin: string; marketplace: string; description: string; rules: number }
 export interface RuleIndexRow { id: string; text: string; group: string; owner: ItemLink }
 export interface SkillsData {
   counts: { skills: number; playbooks: number; agents: number; rules: number };
@@ -84,6 +85,8 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
     const kind = ref.slice(0, ref.indexOf(':')) as NodeKind;
     return { ref, name: cleanText(station.name), kind, href: itemHref(kind, station.name) };
   };
+  // A marketplace is named by the title the skills map gives its zone, else its manifest name (Plugin on skills pages).
+  const marketplaceTitles = new Map(geometry.zones.filter(zone => zone.name.startsWith('marketplace--')).map(zone => [zone.name.slice('marketplace--'.length), zone.title]));
   const sources = new Map<string, SkillSet['skills'][number] | SkillSet['agents'][number]>();
   for (const skill of set.skills) sources.set(`${skill.kind}:${skill.name}`, skill);
   for (const agent of set.agents) sources.set(`agent:${agent.name}`, agent);
@@ -98,7 +101,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
     const declared = 'software' in source ? source.software?.names ?? [] : [];
     return {
       ...link(node), file: pageFileName(node.name), description: descriptionLine(node.description),
-      ...(source.plugin === undefined ? {} : { plugin: cleanText(source.plugin), marketplace: cleanText(source.marketplace ?? '') }),
+      ...(source.plugin === undefined ? {} : { plugin: cleanText(source.plugin), marketplace: cleanText(marketplaceTitles.get(source.marketplace ?? '') ?? source.marketplace ?? '') }),
       ...(near ? { diagram: themed(theme => renderRelations(near, theme)) } : {}), relationCount: left.length + right.length,
       broughtInBy: left.map(edge => ({ ...link(edge.from), relation: edge.kind })),
       bringsIn: right.map(edge => ({ ...link(edge.to), relation: edge.kind })),
@@ -116,7 +119,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
   return {
     data: {
       counts: { skills: count('skill'), playbooks: count('playbook'), agents: count('agent'), rules: rules.length },
-      rows: items.map(item => ({ ref: item.ref, name: item.name, kind: item.kind, href: item.href, description: item.description, rules: item.rules.length })),
+      rows: items.map(item => ({ ref: item.ref, name: item.name, kind: item.kind, href: item.href, plugin: item.plugin ?? '', marketplace: item.marketplace ?? '', description: item.description, rules: item.rules.length })),
       items, rules,
       map: {
         light: renderSvg(geometry, themes.light, { chrome: false }),

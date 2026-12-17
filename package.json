@@ -42,10 +42,10 @@
     "test:perf": "vitest run --config vitest.perf.config.ts"
   },
   "dependencies": {
-    "@brunosouzas/signwright": "0.20.0",
-    "@fontsource/source-code-pro": "5.3.1",
-    "@fontsource/source-sans-3": "5.3.1",
-    "@fontsource/source-serif-4": "5.3.1",
+    "@brunosouzas/signwright": "0.30.0",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "@fontsource/ibm-plex-serif": "5.3.1",
     "@modelcontextprotocol/sdk": "1.32.1",
     "astro": "7.4.7",
     "ignore": "7.0.13",

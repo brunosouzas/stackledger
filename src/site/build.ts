@@ -40,6 +40,7 @@ import { ENTRIES_NAME, ROOT_NAME, SITE_NAME } from './staging.js';
 import { listFiles, moveFontCss, relativise, scan } from './relative.js';
 import { withLoopbackServers } from './loopback.js';
 import { buildSkillsData } from './skills-data.js';
+import { buildHome } from './home.js';
 import { skillsReport } from './skills-build.js';
 import { withProjectJourneys } from './project-journeys.js';
 import { withSoftwareLinks } from './software-links.js';
@@ -53,9 +54,9 @@ const packageRoot = fileURLToPath(new URL('../../', import.meta.url));
 const siteSource = join(packageRoot, 'site');
 
 /** The families the site ships, delivered by Astro's Fonts API with its local provider (catalogue-site,
- * Font delivery; design §1), from the @fontsource packages (SIL Open Font License 1.1): Source Sans 3
- * for text, labels, the map and the diagrams (900 for the map's interchange labels), Source Serif 4 for
- * headings and the wordmark, Source Code Pro for code. Each family sets one CSS variable the site's
+ * Font delivery; design §1), from the @fontsource packages (SIL Open Font License 1.1): IBM Plex Sans
+ * for text, labels, the map and the diagrams, IBM Plex Serif for headings and the wordmark, IBM Plex
+ * Mono for code. Each family sets one CSS variable the site's
  * CSS reads; site/src/layouts/Base.astro chooses the preloads. The fallbacks are the design system's
  * `site.font.*` generic families. */
 interface FontFamily {
@@ -68,11 +69,11 @@ interface FontFamily {
   fallback: 'sans-serif' | 'serif' | 'monospace';
 }
 const FONT_FAMILIES: readonly FontFamily[] = [
-  { name: 'Source Sans 3', cssVariable: '--font-primary', pkg: '@fontsource/source-sans-3', slug: 'source-sans-3',
-    faces: [[400, 'normal'], [600, 'normal'], [700, 'normal'], [900, 'normal']], fallback: 'sans-serif' },
-  { name: 'Source Serif 4', cssVariable: '--font-secondary', pkg: '@fontsource/source-serif-4', slug: 'source-serif-4',
+  { name: 'IBM Plex Sans', cssVariable: '--font-primary', pkg: '@fontsource/ibm-plex-sans', slug: 'ibm-plex-sans',
+    faces: [[400, 'normal'], [600, 'normal'], [700, 'normal']], fallback: 'sans-serif' },
+  { name: 'IBM Plex Serif', cssVariable: '--font-secondary', pkg: '@fontsource/ibm-plex-serif', slug: 'ibm-plex-serif',
     faces: [[700, 'normal'], [700, 'italic']], fallback: 'serif' },
-  { name: 'Source Code Pro', cssVariable: '--font-mono', pkg: '@fontsource/source-code-pro', slug: 'source-code-pro',
+  { name: 'IBM Plex Mono', cssVariable: '--font-mono', pkg: '@fontsource/ibm-plex-mono', slug: 'ibm-plex-mono',
     faces: [[400, 'normal']], fallback: 'monospace' },
 ];
 const fontFile = (family: FontFamily, [weight, style]: readonly [number, string]) => `${family.slug}-latin-${weight}-${style}.woff2`;
@@ -267,7 +268,14 @@ export async function prepareBuild(folder: string | Loaded, stagingPath: string,
   const linked = withSoftwareLinks(joined.site, joined.skills);
   // Named maps need both too: a station may be a component or a skill item.
   const named = buildNamedMaps(catalogue, date, skillSet);
-  const data: SiteData = { ...linked.site, ...(linked.skills ? { skills: linked.skills } : {}), ...(named.pages.length ? { maps: named.pages } : {}) };
+  const joinedData = { ...linked.site, ...(linked.skills ? { skills: linked.skills } : {}), ...(named.pages.length ? { maps: named.pages } : {}) } as SiteData & { view: 'full' };
+  // The home's modules need the report, the map and the skill set (catalogue-site, Home page content).
+  const workbench = buildHome({
+    report: joinedData.report, deprecated: joinedData.deprecatedUsed, map: joinedData.journeys.length > 0,
+    software: { components: joinedData.components.length, licences: joinedData.licences.length, journeys: joinedData.journeys.length },
+    licences: joinedData.licences.length, ...(joinedData.skills ? { skills: joinedData.skills } : {}), links: joinedData.home.links,
+  });
+  const data: SiteData = { ...joinedData, workbench };
   const site = await buildSite(staging, data, hooks, siteData.calendar!);
   writeFileSync(join(staging, ENTRIES_NAME), readdirSync(site.dir).sort().join('\n') + '\n');
   const root = join(staging, ROOT_NAME);

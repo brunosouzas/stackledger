@@ -883,11 +883,11 @@ test('Root robots', () => {
   for (const dir of [example.site]) expect(read(dir, 'robots.txt')).toBe('User-agent: *\nDisallow: /\n');
 });
 
-// catalogue-site "Look and theme": the Source families replace Heebo, Signika and Lato.
+// catalogue-site "Look and theme": the IBM Plex families (earlier the Source ones) replace Heebo, Signika and Lato.
 const pkg = JSON.parse(read(root, 'package.json')) as { dependencies: Record<string, string> };
-const FONT_PACKAGES = ['@fontsource/source-sans-3', '@fontsource/source-serif-4', '@fontsource/source-code-pro'];
+const FONT_PACKAGES: Record<string, string> = { '@fontsource/ibm-plex-sans': '5.3.1', '@fontsource/ibm-plex-serif': '5.3.1', '@fontsource/ibm-plex-mono': '5.3.2' };
 /** The latin woff2 files of the three packages, as latin1 strings (the encoding tree() reads). */
-const fontsourceFiles = () => FONT_PACKAGES.flatMap(name => {
+const fontsourceFiles = () => Object.keys(FONT_PACKAGES).flatMap(name => {
   const dir = join(root, 'node_modules', name, 'files');
   return readdirSync(dir).filter(file => /-latin-\d+-(?:normal|italic)\.woff2$/.test(file)).map(file => readFileSync(join(dir, file), 'latin1'));
 });
@@ -903,11 +903,12 @@ test('Lato shipped locally', () => {
 });
 
 test('Source font packages', () => {
-  for (const name of FONT_PACKAGES) expect(pkg.dependencies[name], name).toBe('5.3.1');
+  for (const [name, version] of Object.entries(FONT_PACKAGES)) expect(pkg.dependencies[name], name).toBe(version);
+  for (const name of ['@fontsource/source-sans-3', '@fontsource/source-serif-4', '@fontsource/source-code-pro']) expect(pkg.dependencies[name], name).toBeUndefined();
   const shipped = new Set(fontsourceFiles());
   for (const site of [example.site]) {
     const fonts = [...tree(site)].filter(([file]) => /\.(?:woff2?|ttf|otf)$/.test(file));
-    expect(fonts.length).toBe(7);
+    expect(fonts.length).toBe(6);
     for (const [file, bytes] of fonts) expect(shipped.has(bytes), file).toBe(true);
   }
 });
@@ -927,12 +928,12 @@ test('Source fonts shipped locally', () => {
   for (const site of [example.site]) {
     const real = faces(site).filter(face => face.url);
     const named = real.map(face => `${face.family.replace(/^"|"$/g, '').replace(/-[0-9a-f]{16}$/, '')} ${face.weight} ${face.style}`).sort();
-    expect(named).toEqual(['Source Code Pro 400 normal', 'Source Sans 3 400 normal', 'Source Sans 3 600 normal', 'Source Sans 3 700 normal',
-      'Source Sans 3 900 normal', 'Source Serif 4 700 italic', 'Source Serif 4 700 normal']);
+    expect(named).toEqual(['IBM Plex Mono 400 normal', 'IBM Plex Sans 400 normal', 'IBM Plex Sans 600 normal', 'IBM Plex Sans 700 normal',
+      'IBM Plex Serif 700 italic', 'IBM Plex Serif 700 normal']);
     const files = tree(site);
     for (const face of real) expect(files.has(`_astro/${face.url}`), face.url).toBe(true);
     const preloadFiles = (html: string) => [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map(match => match[1]!.replace(/^(?:\.\.\/)*/, ''));
-    const wanted = real.filter(face => (face.family.startsWith('"Source Sans 3-') && face.weight === '400') || (face.family.startsWith('"Source Serif 4-') && face.weight === '700' && face.style === 'normal'))
+    const wanted = real.filter(face => (face.family.startsWith('"IBM Plex Sans-') && face.weight === '400') || (face.family.startsWith('"IBM Plex Serif-') && face.weight === '700' && face.style === 'normal'))
       .map(face => `_astro/${face.url}`).sort();
     expect(wanted).toHaveLength(2);
     for (const page of pages(site)) {
@@ -949,7 +950,7 @@ test('Font CSS moved to a file', () => {
   for (const site of [example.site]) {
     const css = read(site, '_astro/fonts.css');
     const urls = [...css.matchAll(/url\(([^)]*)\)/g)].map(match => match[1]!.replace(/^"|"$/g, ''));
-    expect(urls.length).toBe(7);
+    expect(urls.length).toBe(6);
     const files = tree(site);
     for (const url of urls) {
       expect(url).toMatch(/^fonts\/[^/]+\.woff2$/);

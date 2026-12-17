@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 46" width="46" height="46"><g transform="translate(0 0) scale(1)" stroke="none">
   <rect x="2" y="2" width="38" height="38" rx="9" fill="#FFFFFF" stroke="#ADA79D" stroke-width="2.5"/>
-  <g transform="translate(5.16 5.12) scale(0.875)">
-    <path d="M19.2 15.4 C18 13.9 16.1 13.2 13.9 13.2 C10.8 13.2 8.6 14.7 8.6 16.9 C8.6 19.2 10.8 19.9 14 20.5 C17.4 21.2 19.6 21.9 19.6 24.2 C19.6 26.4 17.3 27.8 14.1 27.8 C11.6 27.8 9.5 27 8.2 25.4" fill="none" stroke="#3B5BDB" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="27.5" cy="9" r="2.8" fill="#E04E17"/>
+  <g transform="translate(7.01 3.26) scale(0.875)">
+    <path d="M17.53 11 H12.6 A5.7 5.7 0 0 0 10.744 22.089 L15.886 23.86 A1.1 1.1 0 0 1 15.528 26 H14.6 A6.2 6.2 0 0 1 10.615 24.549 A2.3 2.3 0 0 0 7.658 28.073 A10.8 10.8 0 0 0 14.6 30.6 H15.528 A5.7 5.7 0 0 0 17.384 19.511 L12.242 17.74 A1.1 1.1 0 0 1 12.6 15.6 H17.53 A4.85 4.85 0 0 1 17.53 11 Z" fill="#121212" fill-rule="evenodd"/>
+    <circle cx="21.8" cy="13.3" r="3.35" fill="#0019A8"/>
   </g>
 </g></svg>

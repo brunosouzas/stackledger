@@ -67,14 +67,14 @@ test('Theme values are the tokens',()=>{
  expect(t.outlineWidth).toBe(tokens.map.outline);expect(t.lineWidth).toBe(tokens.map.lineWidth);expect(t.bendRadius).toBe(tokens.map.bendRadius);
  expect([t.text,t.muted,t.grid,t.panel,t.rim.color]).toEqual([d.text,d.muted,d.grid,d.panel,d.rim]);
  expect([t.casing.extraWidth,t.shadow.dx,t.shadow.dy]).toEqual([tokens.map.casing,tokens.map.shadow,tokens.map.shadow]);
- expect([t.outline,t.station,t.badgeText,t.licence,t.renewal,t.accent]).toEqual([d.muted,tokens.color.white,tokens.color.white,tokens.color.state.healthy,tokens.color.state.blocked,tokens.color.state.caller]);
+ expect([t.outline,t.station,t.badgeText,t.licence,t.renewal]).toEqual([d.muted,tokens.color.white,tokens.color.white,tokens.color.state.healthy,tokens.color.state.blocked]);expect('accent' in t).toBe(false);
 });
 test('Dark theme has no rim and no shadow',()=>{
  expect(tokens.surface.dark.rimWidth).toBe(0);expect(tokens.map.shadow).toBe(0);expect(themes.dark.rim.enabled).toBe(false);
  expect(inkOf(themes.dark).outline).toBe(tokens.map.outline);expect(inkOf(themes.dark).shadow).toEqual([0,0]);
 });
 test('State colours are the tokens',()=>{
- for(const t of Object.values(themes)){expect([t.licence,t.renewal,t.accent]).toEqual([tokens.color.state.healthy,tokens.color.state.blocked,tokens.color.state.caller]);expect([t.licence,t.renewal,t.accent]).toEqual(['#3DDC84','#FF8A3D','#8FB2FF']);}
+ for(const t of Object.values(themes)){expect([t.licence,t.renewal]).toEqual([tokens.color.state.healthy,tokens.color.state.blocked]);expect([t.licence,t.renewal]).toEqual(['#3DDC84','#FF8A3D']);expect('accent' in t).toBe(false);}
 });
 // metro-map "Piece colours in the themes".
 test('Piece colours are the tokens',()=>{
@@ -278,7 +278,7 @@ test('Light theme',()=>{
  const doc=safe(renderSvg(geometry(interchangeDocs()),themes.light));
  expect(shapes(doc.documentElement.getElementsByTagName('g')[0]!)[0]!.getAttribute('fill')).toBe('#F6F3EC');
  expect(headerBand(doc)!.getAttribute('fill')).toBe('#121212');
- const font=doc.documentElement.getAttribute('font-family')!;expect(font.startsWith("'Source Sans 3'")).toBe(true);expect(font.endsWith('sans-serif')).toBe(true);
+ const font=doc.documentElement.getAttribute('font-family')!;expect(font.startsWith("'IBM Plex Sans'")).toBe(true);expect(font.endsWith('sans-serif')).toBe(true);
  const labels=Array.from(doc.getElementsByTagName('text')).filter(e=>e.getAttribute('data-line'));
  expect(labels.length).toBeGreaterThanOrEqual(3);
  for(const label of labels)expect(num(label,'font-weight')).toBeGreaterThanOrEqual(700);
@@ -556,7 +556,7 @@ test('Apostrophe in the font stack',async()=>{
 });
 test('Apostrophe in another attribute',()=>{
  for(const attrs of [{'stroke-dasharray':"4 '2"},{'font-weight':"7'00"}])expect(()=>tag('path',{d:'M0,0 L1,1',...attrs})).toThrow(/apostrophe/);
- expect(tag('svg',{'font-family':tokens.font.sans})).toContain('&apos;Source Sans 3&apos;');
+ expect(tag('svg',{'font-family':tokens.font.sans})).toContain('&apos;IBM Plex Sans&apos;');
  expect(tag('g',{'data-zone':"o'brien"})).toBe('<g data-zone="o&apos;brien"/>');
 });
 // metro-map "Software map unchanged" / "Same ink, same labels": laid out with the line width and Ink of the
