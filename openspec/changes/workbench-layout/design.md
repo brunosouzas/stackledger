@@ -72,7 +72,7 @@ The template writes the spans as classes (`span-c2`, `span-r2` and so on), one s
 
 ## 4. State badges
 
-A badge is one SVG, 40 × 20 units, drawn at 20 CSS px high. On the left is a disc of `color.state.<state>`, `r` 7, with the ink outline of `inkOf`. On the right is `stateSign({ kind, cx: 29, cy: 10, r: 9 })`, the package's white disc and ink sign. The coloured part holds the state and the sign stands beside it, as signwright ADR 0017 and the `stateSign` README say. The flow badges' internal paths are not public, so the badge does not use them. It is drawn at build into a small SVG string, the same way `src/site/ui-icons.ts` writes the interface icons. It is written inline with `aria-hidden="true"`, and a visible word always follows it:
+A badge is one SVG, 40 × 20 units, drawn at 20 CSS px high. On the left is a disc of `color.state.<state>`, `r` 7, with an ink stroke of 2 units, as the sign beside it has. On the right is `stateSign({ kind, cx: 29, cy: 10, r: 9 })`, the package's white disc and ink sign. The coloured part holds the state and the sign stands beside it, as signwright ADR 0017 and the `stateSign` README say. The flow badges' internal paths are not public, so the badge does not use them. It is drawn at build into a small SVG string, the same way `src/site/ui-icons.ts` writes the interface icons. It is written inline with `aria-hidden="true"`, and a visible word always follows it:
 
 | Module | healthy | transitional | blocked | failure |
 |---|---|---|---|---|
