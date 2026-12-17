@@ -34,7 +34,7 @@ stackledger is a small, local-first tool for people and small companies who want
 
 ## Status
 
-Early development; the latest release on npm is `@brunosouzas/stackledger` 0.21.0. The catalogue format, the `validate`, `map`, `build` and `report` commands, the `mcp` server, Mac discovery (`stackledger discover` and `stackledger drift`), the agent skills check and map (`stackledger skills validate`, `stackledger skills map` and `stackledger skills drift`) and the Skills section of the site (`stackledger build --skills`) work from npm or from source (see [Usage](#usage)). The order of the rest is in the [roadmap](docs/roadmap.md). <!-- x-release-please-version -->
+Early development; the latest release on npm is `@brunosouzas/stackledger` 0.22.0. The catalogue format, the `validate`, `map`, `build` and `report` commands, the `mcp` server, Mac discovery (`stackledger discover` and `stackledger drift`), the agent skills check and map (`stackledger skills validate`, `stackledger skills map` and `stackledger skills drift`) and the Skills section of the site (`stackledger build --skills`) work from npm or from source (see [Usage](#usage)). The order of the rest is in the [roadmap](docs/roadmap.md). <!-- x-release-please-version -->
 
 For a separate catalogue repository, copy the [pipeline template](examples/catalogue-repository/), or a [recipe for GitLab CI, Jenkins or Azure Pipelines](docs/pipelines.md). Set up [protected hosting](docs/hosting.md) before the first deploy. A [public demo](docs/demo.md) at <https://stackledger-demo.pages.dev/> shows every feature on fictitious data, Software and Skills, built from [`examples/demo/`](examples/demo/) with the latest release; a real catalogue never goes public. The [release guide](docs/release.md) covers npm publication, provenance and the SBOM.
 
@@ -108,8 +108,8 @@ Use npm with Node.js 22.12 or later. The package is `@brunosouzas/stackledger` f
 
 <!-- x-release-please-start-version -->
 ```sh
-npx @brunosouzas/stackledger@0.21.0 --help
-npx @brunosouzas/stackledger@0.21.0 validate /path/to/catalogue
+npx @brunosouzas/stackledger@0.22.0 --help
+npx @brunosouzas/stackledger@0.22.0 validate /path/to/catalogue
 ```
 <!-- x-release-please-end -->
 
