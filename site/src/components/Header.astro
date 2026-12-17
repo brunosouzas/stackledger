@@ -9,7 +9,7 @@ import { href, site } from '../lib/site';
 
 interface Props {
   root: string;
-  current: 'overview' | 'software' | 'skills' | 'products';
+  current?: 'overview' | 'software' | 'skills' | 'products';
 }
 const { root, current } = Astro.props;
 const skills = site.skills;

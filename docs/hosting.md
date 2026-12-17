@@ -111,6 +111,14 @@ The site makes no request to another host: no script, style, font or image comes
 
 Each opens in a new tab with `rel="noopener noreferrer"`, and `Referrer-Policy: no-referrer` keeps the site's address out of the other host's logs. A URL anywhere else, in another attribute, or one a link was not shown for (it got a warning, or is past the 20th of its item) fails the build, so a reverse proxy or a firewall that allows only the hosts you list needs no rule for these anchors: the browser, not the server, reaches them. Write only addresses you are content for every reader of the site to see.
 
+## Unknown addresses
+
+The build writes `404.html` at the root: a short "Page not found" page with the tab bar and a link to the home page. Cloudflare Pages answers any address without a file with it and status 404, at that address ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/)); without it, Pages would treat the site as a single-page app and answer the home page with 200. Behind Access, the sign-in still answers first. The `/*` rule of `_headers` matches any unknown address too, so the 404 answer is expected to carry the same headers; check it with `curl -sI` on an unknown address after a deploy.
+
+Because the host serves this one file at any depth (`/staff/`, `/a/b/c/`), its URLs start at the host's root (`/_astro/...`, `/map/`), unlike every other page, whose URLs are relative. So the page works only for a site at the root of its host: **do not use `404.html` as the error page of a site served under a path prefix** (`/catalogue/`); its stylesheet, scripts and links would load from the host's root, where another application may answer. Delete `404.html` from the output before you deploy it under a prefix, and let that host keep its own error page.
+
+The Caddy example does not use the page: an address with no file answers 404 with an empty body, after the sign-in check, as before.
+
 ## Calendar files are downloads, not subscriptions
 
 `/renewals.ics` is for download and import. Calendar services fetch subscriptions without the reader's sign-in, so Access or the generic proxy refuses them. Never publish the file outside the protected address to make subscriptions work: it holds costs ([calendar rules](site.md#one-host-one-audience)).

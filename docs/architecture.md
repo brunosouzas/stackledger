@@ -54,7 +54,7 @@ sequenceDiagram
   C->>O: check the folder, create a staging folder
   C->>B: prepare the build
   B->>A: build the site from the full view
-  B->>B: make its URLs relative and scan it
+  B->>B: make its URLs relative (404.html keeps root-absolute ones) and scan it
   C->>O: publish by renames
   C-->>U: build report on stderr
 ```

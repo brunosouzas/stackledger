@@ -36,6 +36,14 @@ test('docs/hosting.md has one application on the whole address of every project 
   for (const term of ['before', 'oauth2-proxy', '--set-xauthrequest', 'Rollback', '_redirects', 'readers']) expect(hosting).toContain(term);
 });
 
+// site-security "Not-found page at the root", Prefix warning.
+test('Prefix warning', () => {
+  const unknown = section(read('docs/hosting.md'), 'Unknown addresses');
+  expect(unknown).toContain('`404.html`');
+  expect(unknown).toContain('works only for a site at the root of its host');
+  expect(unknown).toContain('do not use `404.html` as the error page of a site served under a path prefix');
+});
+
 test('docs/release.md has each first-version bootstrap step', () => {
   const release = read('docs/release.md');
   const steps = [

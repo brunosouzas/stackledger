@@ -18,13 +18,16 @@ interface Props {
   /** The page's entry in its division's sub-navigation; `exact` false on an item page, which marks none. */
   current: Page;
   exact?: boolean;
+  /** The path to the site root; only the not-found page gives one ('/'), every other page's is relative. */
+  root?: string;
 }
-const { title, current, exact = true } = Astro.props;
-// The home page is the Overview tab, and its title is the site title alone (catalogue-site, Home page chrome).
-// Products has no sub-navigation.
+const { title, current, exact = true, root = rootFor(Astro.url.pathname) } = Astro.props;
+// The home page is the Overview tab: no sub-navigation, and its title is the site title alone
+// (catalogue-site, Home page chrome). Products has no sub-navigation.
 const home = current === 'home';
-const division = home ? 'overview' : ['skills', 'skill-map', 'rules'].includes(current) ? 'skills' : current === 'products' ? 'products' : 'software';
-const root = rootFor(Astro.url.pathname);
+// The not-found page belongs to no division: no tab is marked and there is no sub-navigation.
+const notFound = current === 'not-found';
+const division = home ? 'overview' : notFound ? undefined : ['skills', 'skill-map', 'rules'].includes(current) ? 'skills' : current === 'products' ? 'products' : 'software';
 ---
 
 <!doctype html>
@@ -47,7 +50,7 @@ const root = rootFor(Astro.url.pathname);
   <body data-root={root}>
     <a class="skip-link" href="#main">Skip to content</a>
     <Header root={root} current={division} />
-    {!home && division !== 'products' && <SubNav root={root} current={current} exact={exact} />}
+    {!home && !notFound && division !== 'products' && <SubNav root={root} current={current} exact={exact} />}
     <main id="main">
       <slot />
     </main>

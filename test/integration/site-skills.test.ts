@@ -182,11 +182,12 @@ test.concurrent('Relative skills folder', async () => {
   for (const file of files(target)) expect(readFileSync(join(target, file), 'utf8'), file).not.toContain('northwind-kit');
 }, 180_000);
 /** The page without the site's own images (catalogue-site "Family mark", "Parent brand endorsement"): class, empty alt, the only allowed attributes and a site art src. */
-const SITE_IMAGE = /<img class="(?:themed-(?:light|dark)|symbol-mark themed-(?:light|dark)|link-icon themed-(?:light|dark))" src="(?:\.\.\/)*(?:signature-(?:light|dark)\.svg|part-(?:light|dark)\.svg|symbol-(?:light|dark)\.svg|link-icons\/(?:github|website|linkedin|email|stackledger)-(?:light|dark)\.svg)" alt="" width="\d+" height="\d+">/g;
-const withoutSiteImages = (html: string) => html.replace(SITE_IMAGE, '');
+// The not-found page's URLs start at the site root (site-security, Not-found page URLs); every other page's are relative.
+const siteImage = (file: string, root = file === '404.html' ? '\\/' : '(?:\\.\\.\\/)*') => new RegExp(`<img class="(?:themed-(?:light|dark)|symbol-mark themed-(?:light|dark)|link-icon themed-(?:light|dark))" src="${root}(?:signature-(?:light|dark)\\.svg|part-(?:light|dark)\\.svg|symbol-(?:light|dark)\\.svg|link-icons\\/(?:github|website|linkedin|email|stackledger)-(?:light|dark)\\.svg)" alt="" width="\\d+" height="\\d+">`, 'g');
+const withoutSiteImages = (html: string, file: string) => html.replace(siteImage(file), '');
 
 test('Description with HTML', () => {
-  for (const file of files(out).filter(file => file.endsWith('.html'))) expect(withoutSiteImages(readFileSync(join(out, file), 'utf8')), file).not.toMatch(/<img\b/);
+  for (const file of files(out).filter(file => file.endsWith('.html'))) expect(withoutSiteImages(readFileSync(join(out, file), 'utf8'), file), file).not.toMatch(/<img\b/);
   expect(html(out, 'skills/writer')).toContain('&lt;img src=x onerror=alert(1)&gt;');
 });
 test('Hostile script text', () => {
