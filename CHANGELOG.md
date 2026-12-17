@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/brunosouzas/stackledger/compare/v0.21.0...v0.22.0) (2026-12-17)
+
+
+### Features
+
+* overview grids for Software and Skills (SW-445) ([#106](https://github.com/brunosouzas/stackledger/issues/106)) ([45d24cc](https://github.com/brunosouzas/stackledger/commit/45d24cc4234accde84dbfb1071ddab6e7434e421))
+
 ## [0.21.0](https://github.com/brunosouzas/stackledger/compare/v0.20.0...v0.21.0) (2026-12-17)
 
 
