@@ -129,7 +129,8 @@ function notFoundUrlProblem(cleaned: string): 'leaves the site' | 'leaves the si
   if (cleaned.startsWith('#')) return undefined;
   if (SCHEME.test(cleaned) || /^[\\/][\\/]/.test(cleaned) || cleaned.startsWith('\\')) return 'leaves the site';
   if (!cleaned.startsWith('/')) return 'is not root-absolute';
-  return resolvedProblem(cleaned.slice(1), `${SITE_ORIGIN}${SITE_FOLDER}`);
+  // './' keeps the rest a path even when it holds a colon (`/x:y`) or starts with a space.
+  return resolvedProblem(`./${cleaned.slice(1)}`, `${SITE_ORIGIN}${SITE_FOLDER}`);
 }
 
 /** Why `cleaned`, resolved against `base` as a browser would, is outside the site folder, if it is. */

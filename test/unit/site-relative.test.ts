@@ -263,7 +263,7 @@ test('Font CSS differs between pages', () => {
 // protocol-relative URL there, and a root-absolute path that climbs out of the site.
 test('The not-found page keeps root-absolute URLs inside the site', () => {
   const site = folder({
-    '404.html': page('<link rel="stylesheet" href="/_astro/site.css"><a href="#main">skip</a><a href="/">Home</a><a href="/map/">Map</a><img src="/signature-light.svg" alt="">'),
+    '404.html': page('<link rel="stylesheet" href="/_astro/site.css"><a href="#main">skip</a><a href="/">Home</a><a href="/map/">Map</a><a href="/notes:today/">colon</a><img src="/signature-light.svg" alt="">'),
   });
   relativise(site);
   expect(readFileSync(join(site, '404.html'), 'utf8')).toContain('href="/_astro/site.css"');

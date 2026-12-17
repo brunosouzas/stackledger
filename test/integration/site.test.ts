@@ -149,6 +149,10 @@ afterAll(cleanup, 60_000);
 const tagsOf = (html: string) => [...html.matchAll(/<([A-Za-z][A-Za-z0-9:-]*)((?:\s(?:"[^"]*"|'[^']*'|[^<>"'])*?)?)\/?>/g)].map(match => ({ name: match[1]!.toLowerCase(), attrs: match[2] ?? '' }));
 const attrsOf = (text: string) => [...text.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)].map(match => ({ name: match[1]!.toLowerCase(), value: match[2] ?? match[3] ?? match[4] ?? '' }));
 const decode = (value: string) => value.replaceAll('&#39;', "'").replaceAll('&quot;', '"').replaceAll('&amp;', '&');
+/** The start of a site URL on `page`, as a regex source: '/' on the not-found page (site-security, Not-found page
+ * URLs), '../' per folder level on every other page. */
+const rootIn = (page: string) => (page === '404.html' ? '\\/' : '(?:\\.\\.\\/)*');
+const wordmark = (page: string, title: string) => new RegExp(`<a class="wordmark" href="[^"]*"><img class="themed-light" src="${rootIn(page)}signature-light\\.svg" alt="" width="28" height="28"><img class="themed-dark" src="${rootIn(page)}signature-dark\\.svg" alt="" width="28" height="28">${title}<\\/a>`);
 
 // catalogue-site
 
@@ -172,7 +176,7 @@ test('Site title', () => {
       const html = read(site, page);
       // The home's title is the site title alone (catalogue-site, Home page chrome).
       expect(html, page).toMatch(page === 'index.html' ? /<title>Northwind software<\/title>/ : /<title>[^<]* \| Northwind software<\/title>/);
-      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\/|(?:\.\.\/)*)signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\/|(?:\.\.\/)*)signature-dark\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
+      expect(html, page).toMatch(wordmark(page, 'Northwind software'));
     }
   }
 });
@@ -191,8 +195,7 @@ test('Footer endorsement', () => {
   for (const site of [main.site]) {
     for (const page of pages(site)) {
       const footer = /<footer[\s\S]*<\/footer>/.exec(read(site, page))![0];
-      // The not-found page's URLs start at the site root (site-security, Not-found page URLs).
-      const depth = '(?:\\/|(?:\\.\\.\\/)*)';
+      const depth = rootIn(page);
       expect(footer, page).toMatch(new RegExp(`<p class="container">stackledger \\d+\\.\\d+\\.\\d+ · <span class="endorsement">`
         + `<img class="symbol-mark themed-light" src="${depth}symbol-light\\.svg" alt="" width="16" height="16">`
         + `<img class="symbol-mark themed-dark" src="${depth}symbol-dark\\.svg" alt="" width="16" height="16"> by Bruno Souza</span>`));
@@ -212,13 +215,13 @@ test('No SVG of the sites holds a style', () => {
 
 // catalogue-site "Family mark": the templates write img elements only for these files.
 test('No other images', () => {
-  const allowed = /^(?:\/|(?:\.\.\/)*)(?:signature-(?:light|dark)\.svg|part-(?:light|dark)\.svg|symbol-light\.svg|symbol-dark\.svg|link-icons\/[a-z]+-(?:light|dark)\.svg)$/;
+  const allowed = (page: string) => new RegExp(`^${rootIn(page)}(?:signature-(?:light|dark)\\.svg|part-(?:light|dark)\\.svg|symbol-light\\.svg|symbol-dark\\.svg|link-icons\\/[a-z]+-(?:light|dark)\\.svg)$`);
   for (const site of [iconed.site]) {
     let icons = 0;
     for (const page of pages(site)) {
       for (const tag of tagsOf(read(site, page)).filter(tag => tag.name === 'img')) {
         const src = attrsOf(tag.attrs).find(attr => attr.name === 'src')!.value;
-        expect(src, page).toMatch(allowed);
+        expect(src, page).toMatch(allowed(page));
         if (src.includes('link-icons/')) { icons++; expect(page).toBe('index.html'); }
         if (/part-(?:light|dark)\.svg$/.test(src)) expect(page).toBe('index.html');
       }
@@ -316,7 +319,7 @@ test('Header mark with a custom title', () => {
   for (const site of [main.site]) {
     for (const page of ['index.html', 'map/index.html', 'software/editor/index.html']) {
       const html = read(site, page);
-      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\/|(?:\.\.\/)*)signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\/|(?:\.\.\/)*)signature-dark\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
+      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\.\.\/)*signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\.\.\/)*signature-dark\.svg" alt="" width="28" height="28">Northwind software<\/a>/);
       // The two header Signatures and the two footer symbols; the home adds its two Parts (Home page content).
       expect([...html.matchAll(/<img\b/g)], page).toHaveLength(page === 'index.html' ? 6 : 4);
     }
@@ -479,7 +482,7 @@ test('Default title', () => {
     for (const page of pages(site)) {
       const html = read(site, page);
       expect(html, page).toMatch(page === 'index.html' ? /<title>stackledger<\/title>/ : /<title>[^<]* \| stackledger<\/title>/);
-      expect(html, page).toMatch(/<a class="wordmark" href="[^"]*"><img class="themed-light" src="(?:\/|(?:\.\.\/)*)signature-light\.svg" alt="" width="28" height="28"><img class="themed-dark" src="(?:\/|(?:\.\.\/)*)signature-dark\.svg" alt="" width="28" height="28">stackledger<\/a>/);
+      expect(html, page).toMatch(wordmark(page, 'stackledger'));
     }
   }
 });
@@ -975,13 +978,13 @@ test('Source fonts shipped locally', () => {
       'IBM Plex Serif 700 italic', 'IBM Plex Serif 700 normal']);
     const files = tree(site);
     for (const face of real) expect(files.has(`_astro/${face.url}`), face.url).toBe(true);
-    const preloadFiles = (html: string) => [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map(match => match[1]!.replace(/^(?:\/|(?:\.\.\/)*)/, ''));
+    const preloadFiles = (html: string, page: string) => [...html.matchAll(/<link rel="preload" href="([^"]+)" as="font" type="font\/woff2" crossorigin>/g)].map(match => match[1]!.replace(new RegExp(`^${rootIn(page)}`), ''));
     const wanted = real.filter(face => (face.family.startsWith('"IBM Plex Sans-') && face.weight === '400') || (face.family.startsWith('"IBM Plex Serif-') && face.weight === '700' && face.style === 'normal'))
       .map(face => `_astro/${face.url}`).sort();
     expect(wanted).toHaveLength(2);
     for (const page of pages(site)) {
       const html = read(site, page);
-      expect(preloadFiles(html).sort(), page).toEqual(wanted);
+      expect(preloadFiles(html, page).sort(), page).toEqual(wanted);
       // No font from another origin: every font URL of the page and of the stylesheet is relative.
       expect(html, page).not.toMatch(/(?:href|src)="(?:[a-z]+:)?\/\/[^"]*\.(?:woff2?|ttf)/i);
     }
@@ -1033,7 +1036,7 @@ test('Hostile title', () => {
       const html = read(site, page);
       for (const tag of tagsOf(html)) {
         if (tag.name === 'img') expect(tag.attrs, page).not.toMatch(/onerror/i);
-        if (tag.name === 'script') expect(tag.attrs, page).toMatch(/^ type="module" src="(?:\/|(?:\.\.\/)*)_astro\/[^"]+\.js"$/);
+        if (tag.name === 'script') expect(tag.attrs, page).toMatch(new RegExp(`^ type="module" src="${rootIn(page)}_astro\\/[^"]+\\.js"$`));
       }
       expect(html).not.toContain(hostileComponent);
       expect(html).not.toContain(hostileLine);
