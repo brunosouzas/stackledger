@@ -101,6 +101,14 @@ Run the same anonymous checks as above, plus: sign in as a reader and as a signe
 
 The rules above are for a catalogue with real data, which always sits behind sign-in ([ADR 13](adr/0013-one-private-site-at-the-root.md)). A site built only from fictitious files that nobody pays for, such as [the demo](demo.md), may be public: there is nothing in it to protect. Its pages keep `noindex`. Before you remove the sign-in from a site, check that every file of its catalogue and skill set is fictitious; one real licence makes it a real catalogue again.
 
+## Unknown addresses
+
+The build writes `404.html` at the root: a short "Page not found" page with the tab bar and a link to the home page. Cloudflare Pages answers any address without a file with it and status 404, at that address ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/)); without it, Pages would treat the site as a single-page app and answer the home page with 200. Behind Access, the sign-in still answers first. The `/*` rule of `_headers` matches any unknown address too, so the 404 answer is expected to carry the same headers; check it with `curl -sI` on an unknown address after a deploy.
+
+Because the host serves this one file at any depth (`/staff/`, `/a/b/c/`), its URLs start at the host's root (`/_astro/...`, `/map/`), unlike every other page, whose URLs are relative. So the page works only for a site at the root of its host: **do not use `404.html` as the error page of a site served under a path prefix** (`/catalogue/`); its stylesheet, scripts and links would load from the host's root, where another application may answer. Delete `404.html` from the output before you deploy it under a prefix, and let that host keep its own error page.
+
+The Caddy example does not use the page: an address with no file answers 404 with an empty body, after the sign-in check, as before.
+
 ## Calendar files are downloads, not subscriptions
 
 `/renewals.ics` is for download and import. Calendar services fetch subscriptions without the reader's sign-in, so Access or the generic proxy refuses them. Never publish the file outside the protected address to make subscriptions work: it holds costs ([calendar rules](site.md#one-host-one-audience)).

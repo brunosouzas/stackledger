@@ -32,7 +32,7 @@ concurrency:
 
 env:
   STACKLEDGER: "@brunosouzas/stackledger@0.18.0"
-  WRANGLER: wrangler@4.151.3
+  WRANGLER: wrangler@4.175.0
   GITLEAKS_VERSION: 8.30.1
   # SHA-256 of gitleaks_8.30.1_linux_x64.tar.gz, from the release's checksums file.
   GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
@@ -95,7 +95,8 @@ jobs:
     steps:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          # wrangler 4.175.0 needs Node.js 22.19 or later (its engines field).
+          node-version: "22.19"
           package-manager-cache: false
       - name: Install wrangler (no secrets, no install scripts)
         run: npm install --prefix "$RUNNER_TEMP/wrangler" --ignore-scripts --no-audit --no-fund "$WRANGLER"

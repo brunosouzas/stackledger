@@ -7,7 +7,8 @@
  * Run through `npm run test:browser` (Playwright starts it as its webServer); needs `npm run build`
  * first. Port: STACKLEDGER_BROWSER_PORT, default 4410. Like the hosts in docs/site.md it redirects a
  * folder path without a trailing slash to the path with one, serves index.html for folders, sends the
- * headers of `_headers`, and answers 404 for anything else.
+ * headers of `_headers`, and answers 404 for anything else: for the example's site at the root, with its
+ * `404.html`, as Cloudflare Pages does (catalogue-site, Not-found page).
  * The temporary folder is removed when the process ends.
  */
 import { execFileSync } from 'node:child_process';
@@ -86,12 +87,18 @@ const server = createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   // The example is also served under /catalogue/, to prove that nothing depends on the site's own path prefix.
   const path = decodeURIComponent(url.pathname).replace(/^\/catalogue(?=\/)/, '');
+  const atRoot = path === decodeURIComponent(url.pathname);
   // /extra/ is the small catalogue's site and /skills-journeys/ the journeys example's; everything else is the example's, at the root.
   const prefix = /^\/(extra|skills-journeys|family-site)(\/|$)/.exec(path)?.[1];
   const top = prefix === 'extra' ? join(extra, 'out') : prefix === 'family-site' ? join(base, 'family') : prefix ? join(base, 'journeys') : out;
+  // The example's site at the root answers an unknown path with its 404.html; a prefixed site gets plain text.
+  const notFound = () => {
+    if (prefix || !atRoot) return response.writeHead(404).end('Not found');
+    response.writeHead(404, { 'Content-Type': TYPES['.html'], ...Object.fromEntries(headers) }).end(readFileSync(join(out, '404.html')));
+  };
   const file = normalize(join(top, prefix ? path.slice(prefix.length + 1) : path));
   if (!file.startsWith(top) || file.includes(`${sep}.`)) {
-    response.writeHead(404).end('Not found');
+    notFound();
     return;
   }
   if (isFolder(file) && !path.endsWith('/')) {
@@ -104,7 +111,7 @@ const server = createServer((request, response) => {
     response.writeHead(200, { 'Content-Type': TYPES[extname(target)] ?? 'application/octet-stream', ...Object.fromEntries(headers) });
     response.end(body);
   } catch {
-    response.writeHead(404).end('Not found');
+    notFound();
   }
 });
 

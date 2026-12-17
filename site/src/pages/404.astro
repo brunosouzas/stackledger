@@ -1,0 +1,17 @@
+---
+// Not-found page (catalogue-site, Not-found page): the host answers any unknown path with this file and
+// status 404, at that path, so its URLs start at the site root ('/') instead of being relative to the
+// file (site-security, Not-found page URLs). The tab bar marks no tab and there is no sub-navigation.
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/site';
+
+const root = '/';
+---
+
+<Base title="Page not found" current="not-found" root={root}>
+  <section class="container section">
+    <h1>Page not found</h1>
+    <p class="lead">There is no page at this address.</p>
+    <p><a href={href(root, '')}>Go to the home page</a></p>
+  </section>
+</Base>

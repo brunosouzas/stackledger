@@ -653,12 +653,13 @@ test.concurrent('One error', async () => {
 }, 120_000);
 
 // catalogue-site "Missing font file", "Other style still fails" and "Font CSS differs between pages":
-// the build fails naming the file or the page, and nothing is published.
+// the build fails naming the file or the page, and nothing is published. The reference page is the first
+// in sorted order, 404.html since the not-found page.
 describe('Font delivery faults', () => {
   const faults: [string, Omit<Plan, 'out'>, RegExp][] = [
     ['Missing font file', { missingFont: 'ibm-plex-serif-latin-700-italic.woff2' }, /@fontsource\/ibm-plex-serif\/files\/ibm-plex-serif-latin-700-italic\.woff2 is missing/],
     ['Other style still fails', { pageEdit: { page: 'map/index.html', kind: 'style' } }, /The site has style the build does not allow: map\/index\.html: a <style> element with "p"/],
-    ['Font CSS differs between pages', { pageEdit: { page: 'software/index.html', kind: 'font-css' } }, /The site has style the build does not allow: software\/index\.html: font CSS differs from index\.html's/],
+    ['Font CSS differs between pages', { pageEdit: { page: 'software/index.html', kind: 'font-css' } }, /The site has style the build does not allow: software\/index\.html: font CSS differs from 404\.html's/],
   ];
   test.concurrent.each(faults)('%s', async (_, plan, message) => {
     const out = fresh('font-fault');
