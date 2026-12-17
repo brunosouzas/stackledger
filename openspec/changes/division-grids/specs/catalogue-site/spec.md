@@ -110,7 +110,7 @@ A home module SHALL be an `article` with the site's ink frame and no shadow, who
 - **THEN** it holds no state badge and no `color.state.*` colour outside the map drawing
 
 #### Scenario: State badge is inert
-- **WHEN** a built home is parsed
+- **WHEN** a built home or `/overview/software/` is parsed
 - **THEN** every state badge `svg` has no `script`, `foreignObject` or `style` element, no `style` or `on*` attribute, and no `href` or `url(…)`
 
 ## ADDED Requirements
@@ -119,7 +119,7 @@ A home module SHALL be an `article` with the site's ink frame and no shadow, who
 The site SHALL have `/overview/software/`, a grid of Workbench modules laid out as "Products page" is, with the modules cost, most depended on, missing fields, then journeys and maps. A module with nothing to show SHALL NOT be drawn; with none drawn, the page SHALL say `Nothing to show yet` and link `/software/`. `/overview/` itself has no page.
 
 #### Scenario: Three modules in order
-- **WHEN** the catalogue has a complete licence with a cost, a component with a dependant and a journey
+- **WHEN** the catalogue has an active licence with a monthly cost, a component with a dependant and a journey
 - **THEN** `/overview/software/` draws the cost, most depended on, and journeys and maps modules in that order, and no missing-fields module
 
 #### Scenario: Empty catalogue
@@ -142,7 +142,7 @@ The cost module, titled `Who owns the cost?`, SHALL show the report's owner and 
 - **THEN** its row shows `—` and `1 incomplete`
 
 ### Requirement: Most depended on
-The module `What would hurt most to remove?` SHALL list up to 5 components with a removal impact, as their pages count it (direct and transitive dependants), by that count then name, each with `1 depends on it`, `<n> depend on it` or, when cut, `<n>+ depend on it`, then `<n> more`. It links `/software/`.
+The module `What would hurt most to remove?` SHALL list up to 5 components with a removal impact, as their pages count it (direct and transitive dependants), by that count then `metadata.name`, each with `1 depends on it`, `<n> depend on it` or, when cut, `<n>+ depend on it`, then `<n> more`. It links `/software/`.
 
 #### Scenario: Six components with dependants
 - **WHEN** six components have dependants, and two have 3 each, more than the others
@@ -164,7 +164,7 @@ The module `What is missing from the licences?` SHALL list every licence of the 
 - **THEN** the module is not drawn
 
 ### Requirement: Journeys and maps
-The module `Which journeys and maps are there?` SHALL list the journeys in the order of `/journeys/`, each linking its page with its number of stops, then the named maps by title ignoring case, each linking `/maps/<name>/` with its number of lines; up to 5 of each, then `<n> more`. It links `/journeys/` and, with a named map, `/maps/`.
+The module `Which journeys and maps are there?` SHALL list the journeys in the order of `/journeys/`, each linking its page with `<n> stop(s)`, then the named maps by title ignoring case, each linking `/maps/<name>/` with `<n> line(s)`; up to 5 of each, then `<n> more`. It links `/journeys/` and, with a named map, `/maps/`.
 
 #### Scenario: Journeys without named maps
 - **WHEN** the catalogue has journeys and no named map

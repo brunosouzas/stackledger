@@ -18,13 +18,13 @@
   - Test: `test/unit/site-overview.test.ts` (unit).
 - [ ] 2.2 `site/src/pages/overview/software.astro`:
   - "Software overview page" (Three modules in order, Empty catalogue, Component named overview);
-  - "Workbench module" (Module without a state).
+  - "Workbench module" (Module without a state, State badge is inert).
   - Test: `test/integration/site-overview.test.ts` (integration).
 
 ## 3. Skills overview
 
 - [ ] 3.1 The skills modules' data in `src/site/overview.ts`:
-  - "Marketplaces module" (Marketplace shipped by a product, Only loose items), "Software the skills need" (No item names software, Two items need one component), "Skill journeys module" (No lines), "Skills in processes module" (Six items in processes, No process).
+  - "Marketplaces module" (Marketplace shipped by a product, Only loose items), "Software the skills need" (No item names software, Two items need one component), "Skill journeys module" (Seven journeys, No lines), "Skills in processes module" (Six items in processes, No process).
   - Test: `test/unit/site-overview.test.ts` (unit).
 - [ ] 3.2 `site/src/pages/overview/skills.astro`:
   - "Skills overview page" (Four modules in order, Set with no item).

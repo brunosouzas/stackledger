@@ -30,7 +30,7 @@ This is the last part of phase 6 of SW-445. The studio contract of SW-445 says e
 ## Implicit requirements
 
 - **Errors and invalid input:** requirements. A module with nothing to show is not drawn. A page with no module says `Nothing to show yet`.
-- **Limits:** requirements. Lists show at most 5 entries, then `<n> more`, as the home does. The cost groups and the missing fields are not capped.
+- **Limits:** requirements. Lists show at most 5 entries, then `<n> more`, as the home does. The cost groups, the missing fields and the marketplaces are not capped.
 - **Repetition and idempotency:** n/a. The build is a pure function of its inputs.
 - **Concurrency:** n/a. There is one build process.
 - **Security:** n/a. There is no new catalogue value in a URL and no raw insertion. The text is escaped by the templates as on every page, and the URL scan is unchanged.

@@ -48,7 +48,7 @@ With a skill set, `/overview/skills/` SHALL be a grid of Workbench modules laid 
 - **THEN** `/overview/skills/` draws no module and says `Nothing to show yet`, linking `/skills/`
 
 ### Requirement: Marketplaces module
-The module `Where do the skills come from?` SHALL list each marketplace by its title as the Skills list shows it, ignoring case, with its numbers of plugins that hold an item and of items, and the products that ship it, each linking its page; then `Loose` with its number of items when there are loose items. It links `/skills/`.
+The module `Where do the skills come from?` SHALL list each marketplace, uncapped, by its title as the Skills list shows it, ignoring case, with `<n> plugin(s)` that hold an item and `<n> item(s)`, and the products that ship it, each linking its page; then `Loose` with its items when there are loose items. It links `/skills/`.
 
 #### Scenario: Marketplace shipped by a product
 - **WHEN** the marketplace `loom` has 2 plugins with 5 items and the product `Loomwork skills` ships it
@@ -59,25 +59,29 @@ The module `Where do the skills come from?` SHALL list each marketplace by its t
 - **THEN** the module shows only `Loose` with `3 items`
 
 ### Requirement: Software the skills need
-The module `What software do the skills need?` SHALL list up to 5 catalogue components named in `stackledger-software` by the most items, then by name, each linking its page with `1 item` or `<n> items`, then `<n> more`. A name that matches no component is not counted. It links `/software/`.
+The module `What software do the skills need?` SHALL list up to 5 catalogue components named in the `stackledger-software` of skills and playbooks, by the most items, then by `metadata.name`, each linking its page with `1 item` or `<n> items`, then `<n> more`. A name that matches no component is not counted. It links `/software/`.
 
 #### Scenario: No item names software
 - **WHEN** no item declares `stackledger-software`, or each name matches no component
 - **THEN** the module is not drawn
 
 #### Scenario: Two items need one component
-- **WHEN** the skill `writer` and the agent `reviewer` both name `github`
+- **WHEN** the skill `writer` and the playbook `release` both name `github`
 - **THEN** the module lists `github` first with `2 items`
 
 ### Requirement: Skill journeys module
-The module `Which skill journeys are there?` SHALL list the journeys the skills map draws, in its order, each linking `/skill-map/#journey-<name>` with its number of stops and of projects that follow it, up to 5 then `<n> more`. It links `/skill-map/`.
+The module `Which skill journeys are there?` SHALL list the journeys the skills map draws, in its order, each linking `/skill-map/#journey-<name>` with `<n> stop(s)` and, when components follow it, `<n> component(s)`, up to 5 then `<n> more`. It links `/skill-map/`.
+
+#### Scenario: Seven journeys
+- **WHEN** the skills map draws 7 journeys, the first with 3 stops followed by 2 components
+- **THEN** the module lists 5, the first linking `/skill-map/#journey-<name>` with `3 stops` and `2 components`, and says `2 more`
 
 #### Scenario: No lines
 - **WHEN** the skills map draws no line
 - **THEN** the module is not drawn and no module links `/skill-map/`
 
 ### Requirement: Skills in processes module
-The module `Which skills do the processes use?` SHALL list up to 5 items used in valid process steps, by name ignoring case then kind, each linking its page with its steps as `<step> of <process>`, the process linking its page, then `<n> more`. It links `/processes/`.
+The module `Which skills do the processes use?` SHALL list up to 5 items used in valid process steps, by name ignoring case, then kind, each linking its page with its steps as `<step> of <process>`, the process linking its page, then `<n> more`. It links `/processes/`.
 
 #### Scenario: Six items in processes
 - **WHEN** six items are used in process steps
