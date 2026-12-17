@@ -1,0 +1,33 @@
+# The demo's settings: the site's home links, the London backdrop of the software map, and every
+# skill set it can read together: the journeys marketplaces and the Loomwork plugin of the product family.
+# examples/northwind-skills is left out: it carries its own skills map file, and a skill set has one.
+apiVersion: stackledger/v1alpha1
+kind: Settings
+metadata:
+  name: settings
+spec:
+  site:
+    home:
+      links:
+        - title: stackledger on GitHub
+          url: https://github.com/brunosouzas/stackledger
+          icon: github
+        - title: stackledger on npm
+          url: https://www.npmjs.com/package/@brunosouzas/stackledger
+          icon: stackledger
+        - title: How it works
+          url: https://github.com/brunosouzas/stackledger/blob/main/docs/how-it-works.md
+          description: From YAML in a Git repository to this site.
+        - title: The catalogue format
+          url: https://github.com/brunosouzas/stackledger/blob/main/docs/catalogue-format.md
+          description: What each file of this demo holds.
+  map:
+    backdrop: london
+  skills:
+    folders:
+      - ../../northwind-journeys/studio
+      - ../../northwind-journeys/foundry
+      - ../../northwind-journeys/integration
+      - ../../northwind-journeys/loose
+      - ../../northwind-family/skills
+    map: stackledger-skills.yaml

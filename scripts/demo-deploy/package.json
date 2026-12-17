@@ -1,0 +1,8 @@
+{
+  "name": "stackledger-demo-deploy",
+  "private": true,
+  "description": "wrangler, locked, for the deploy job of .github/workflows/demo.yml (docs/demo.md). Not published.",
+  "dependencies": {
+    "wrangler": "4.175.0"
+  }
+}

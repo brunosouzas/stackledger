@@ -1,47 +1,51 @@
 # The demo
 
-<https://stackledger-demo.pages.dev/> shows the fictitious Northwind example as one private site at the root, with the Software and Skills divisions. It is built from the files in this repository, never from real data:
+<https://stackledger-demo.pages.dev/> is a public stackledger site with fictitious data, built from [`examples/demo/`](../examples/demo/) with the latest release. Anyone can open it without signing in; its pages carry `noindex`, so search engines leave it out. It is there to show what stackledger does: a real catalogue is never published this way ([Hosting](hosting.md#a-public-site-of-fictitious-data)).
 
-- `examples/northwind/`: the software and licence catalogue;
-- `examples/northwind-skills/`: the skill set, its playbooks and agents, and its skills map file.
+It shows every feature of the current examples in one site:
 
-It sits behind Cloudflare Access as described in [Hosting](hosting.md#one-site-one-application). Only the owner can sign in, so everyone else sees the sign-in page, which is the point.
+- the Northwind software and licences, with the software map over central London;
+- the home's attention, cost, renewal, software, skills and links modules;
+- four Claude Code plugin marketplaces: three and a loose skill drawn as journeys and marketplace zones on the skills map, and the Loomwork one on the product family map;
+- components that follow skill journeys, and skills that declare the software they use, linked both ways;
+- two named maps, the Loomwork product family (`/maps/family/`) and the delivery map (`/maps/delivery/`), whose stations mix software and skills.
 
-## Rebuild and deploy
+## How it is deployed
 
-The owner deploys by hand with the released package and the same handoff as the [pipeline template](../examples/catalogue-repository/): every entry of the build folder except its `.stackledger-build` marker is uploaded (and none if a `.stackledger-tmp-*` staging folder is left in it).
+The workflow [`.github/workflows/demo.yml`](../.github/workflows/demo.yml) builds and deploys it:
 
-The pinned release must be the first one with the one-site layout: with an older one the build writes `full/` and `staff/`, and the handoff below would upload both. Move the pin (and the template's) when that release is out.
+- after every published release, with that release, from the tagged commit's examples;
+- when the owner runs it by hand (Run workflow), from `main`, with the version in `package.json` or the one given.
 
-You need Node.js 22.12 or later and a wrangler sign-in to the account that owns the `stackledger-demo` Pages project (`wrangler login`, or `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the environment). Run the block from the top of this repository, on `main`, with no local changes.
+It has two jobs, so the deploy token never exists while the released package or its dependencies run:
 
-The package is installed into a temporary folder because, inside this repository, `npx @brunosouzas/stackledger@<version>` runs the local package of the same name instead of the released one.
+- **build**, with no environment and no secret, installs the released package outside the checkout with `--ignore-scripts`, runs `validate` and `skills validate` on the demo, builds it with that day's date, and hands on every entry of the build folder except its `.stackledger-build` marker as an artifact;
+- **deploy**, in the GitHub environment `demo`, installs only wrangler, with `npm ci` from the lockfile in `scripts/demo-deploy/`, uploads the artifact to the Cloudflare Pages project `stackledger-demo`, and checks the public site: the home serves the version it built and carries `noindex`, and the map, both named maps, the skills map, the reports and the calendar file answer 200.
+
+The build job also audits that lockfile (`npm audit`, any advisory fails), since those packages run with the token. To move wrangler, change its version in `scripts/demo-deploy/package.json`, run `npm install --prefix scripts/demo-deploy --package-lock-only --ignore-scripts`, and commit both files.
+
+`test/unit/demo-workflow.test.ts` checks that shape: the pins, the permissions, the token in the deploy step alone, and the skill folders.
+
+## Setup, once
+
+The owner does these steps before the first run, in this order:
+
+1. In Cloudflare, create an account API token named `gh-stackledger-demo-pages` with **Account → Cloudflare Pages → Edit** only. Cloudflare cannot limit it to one project: whoever holds it can deploy to, or delete, every Pages project of the account, which is why it lives in an environment that only `main` and release tags reach.
+2. In the Pages project `stackledger-demo`, check that the production branch is `main` (the workflow deploys with `--branch main`).
+3. In this repository's settings, create the environment `demo` with deployment refs limited to **Selected branches and tags**: the branch `main` and the tag pattern `v*` (a release run's ref is its tag). Add the variable `CLOUDFLARE_ACCOUNT_ID` and the secret `CLOUDFLARE_API_TOKEN`.
+4. In Cloudflare Zero Trust, delete the Access applications that cover `stackledger-demo.pages.dev` and `*.stackledger-demo.pages.dev`. Then `curl -sI https://stackledger-demo.pages.dev/` must answer 200, not 302. While they exist, the run deploys and then fails its public check.
+5. Run the workflow by hand from `main` (Actions → Demo → Run workflow).
+
+## Change the demo
+
+Edit the files in `examples/demo/catalogue/`. `software.yaml` started as a copy of `examples/northwind/catalog-info.yaml`, `projects.yaml` of the journeys example's components, and `family.yaml` of the product family example; each now belongs to the demo. The demo reads the skill sets of `examples/northwind-journeys/` and `examples/northwind-family/skills/`. `examples/northwind-skills/` is left out, because it carries its own skills map file and a skill set has one.
+
+`test/integration/demo.test.ts` checks that the demo validates with no error or warning, that its skill set does too, and that its site has the pages and links listed above. After a change the screenshots show, retake the README's screenshots from the demo:
 
 ```sh
-(
-  set -eu
-  git fetch --quiet origin main
-  test -z "$(git status --porcelain)" || { echo "Local changes: commit or stash them first" >&2; exit 1; }
-  commit=$(git rev-parse HEAD)
-  [ "$commit" = "$(git rev-parse origin/main)" ] || { echo "HEAD is not origin/main" >&2; exit 1; }
-  date=$(date -u +%F)
-  out=$(mktemp -d)
-  npm install --prefix "$out/tool" --ignore-scripts --no-audit --no-fund @brunosouzas/stackledger@0.18.0 wrangler@4.151.3
-  bin="$out/tool/node_modules/.bin"
-  "$bin/stackledger" validate examples/northwind
-  "$bin/stackledger" skills validate examples/northwind-skills
-  "$bin/stackledger" build examples/northwind --out "$out/site" --date "$date" --skills examples/northwind-skills
-  mkdir -p "$out/deploy/site"
-  ! compgen -G "$out/site/.stackledger-tmp-*" > /dev/null || { echo "The build left a staging folder" >&2; exit 1; }
-  cp -R "$out/site/." "$out/deploy/site/" && rm "$out/deploy/site/.stackledger-build"
-  cd "$out/deploy"
-  WRANGLER_SEND_METRICS=false "$bin/wrangler" pages deploy site --project-name stackledger-demo --branch main \
-    --commit-hash "$commit" --commit-message "demo $date $commit"
-)
+npm run build && node scripts/screenshots.mjs
 ```
 
-`set -eu` stops the block at the first failure, so a failed validation or build never reaches the deploy. `validate` and `skills validate` exit 1 on errors only; warnings do not stop it.
+It needs Playwright's Chromium, as the browser tests do (`npx playwright install chromium`, once).
 
-## Check after the deploy
-
-Run the anonymous checks of [Check the site](hosting.md#check-the-site) on `stackledger-demo.pages.dev` and on the preview address wrangler printed: `/`, `/reports/`, `/renewals.ics`, `/full/` and one real asset below `/_astro/` (take the file name from the built HTML). Every request must answer `302` to the Access sign-in. Then sign in as the owner: `/` opens the home page.
+The script builds the demo with the date 2027-06-01, so the renewals and attention items it shows do not depend on the day it runs.

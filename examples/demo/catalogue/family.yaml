@@ -1,0 +1,83 @@
+# The product family map, from examples/northwind-family: the fictitious Loomwork family (a command line
+# tool, two connectors, and the skills and agent that go with them) drawn as one named map, next to the
+# software map. A station of a family line is software (component:) or a skill item (skill:, agent:).
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: loomwork
+  title: Loomwork team
+spec:
+  type: team
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: loomwork-cli
+  title: Loomwork CLI
+  description: The fictitious command line tool of the Loomwork product family.
+spec:
+  type: tool
+  lifecycle: active
+  owner: group:loomwork
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: loomwork-http-connector
+  title: Loomwork HTTP connector
+  description: A fictitious connector of the family.
+spec:
+  type: connector
+  lifecycle: active
+  owner: group:loomwork
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: loomwork-queue-connector
+  title: Loomwork queue connector
+  description: Another fictitious connector of the family.
+spec:
+  type: connector
+  lifecycle: active
+  owner: group:loomwork
+---
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: tools
+  title: Tools
+spec:
+  color: "#F5A623"
+  code: T
+  stops: [component:loomwork-cli, skill:use-cli, skill:build-connector]
+---
+apiVersion: stackledger/v1alpha1
+kind: Line
+metadata:
+  name: connectors
+  title: Connectors
+spec:
+  color: "#00A651"
+  code: C
+  stops: [component:loomwork-http-connector, skill:build-connector, component:loomwork-queue-connector, agent:connector-reviewer]
+---
+apiVersion: stackledger/v1alpha1
+kind: MapLayout
+metadata:
+  name: family
+  title: Loomwork family
+spec:
+  lines: [tools, connectors]
+  stations:
+    "component:loomwork-cli": [0, 4]
+    "skill:use-cli": [2, 4]
+    "skill:build-connector": [4, 4]
+    "component:loomwork-http-connector": [4, 0]
+    "component:loomwork-queue-connector": [6, 4]
+    "agent:connector-reviewer": [8, 4]
+  zones:
+    - { name: tools, title: Tools, color: "#F5A623", members: ["component:loomwork-cli", "skill:use-cli"] }
+    - { name: connectors, title: Connectors, color: "#00A651", members: ["component:loomwork-http-connector", "component:loomwork-queue-connector", "agent:connector-reviewer"] }
+    - { name: skills, title: Skills, color: "#7B61FF", members: ["skill:use-cli", "skill:build-connector", "agent:connector-reviewer"] }

@@ -36,7 +36,7 @@ stackledger is a small, local-first tool for people and small companies who want
 
 Early development; the latest release on npm is `@brunosouzas/stackledger` 0.19.0. The catalogue format, the `validate`, `map`, `build` and `report` commands, the `mcp` server, Mac discovery (`stackledger discover` and `stackledger drift`), the agent skills check and map (`stackledger skills validate`, `stackledger skills map` and `stackledger skills drift`) and the Skills section of the site (`stackledger build --skills`) work from npm or from source (see [Usage](#usage)). The order of the rest is in the [roadmap](docs/roadmap.md). <!-- x-release-please-version -->
 
-For a separate catalogue repository, copy the [pipeline template](examples/catalogue-repository/), or a [recipe for GitLab CI, Jenkins or Azure Pipelines](docs/pipelines.md). Set up [protected hosting](docs/hosting.md) before the first deploy. The fictitious Northwind catalogue and its skill set run as a [demo](docs/demo.md) of the corporate mode, Software and Skills, at <https://stackledger-demo.pages.dev/>; it is protected by Cloudflare Access and only the owner can sign in, so for you it shows the sign-in page, which is the point. The [release guide](docs/release.md) covers npm publication, provenance and the SBOM.
+For a separate catalogue repository, copy the [pipeline template](examples/catalogue-repository/), or a [recipe for GitLab CI, Jenkins or Azure Pipelines](docs/pipelines.md). Set up [protected hosting](docs/hosting.md) before the first deploy. A [public demo](docs/demo.md) at <https://stackledger-demo.pages.dev/> shows every feature on fictitious data, Software and Skills, built from [`examples/demo/`](examples/demo/) with the latest release; a real catalogue never goes public. The [release guide](docs/release.md) covers npm publication, provenance and the SBOM.
 
 ## Features
 
@@ -149,7 +149,7 @@ cd /path/to/skills && node /path/to/stackledger/dist/cli.js skills map . --out d
 
 ## The website
 
-`stackledger build` makes one static site from one catalogue, with every field: costs, renewal dates, payers, seats, password-manager references and notes. It has a **Software** division (the map at `/map/`, list, journeys and reports) and, when given a skill set, a **Skills** division. The site title (`stackledger` unless `spec.site.title` sets one) opens a **home page** at `/`, a workbench of modules that answer what needs attention, what the map looks like, what it costs, what renews next, what software and skills there are and, if you list them in `spec.site.home.links`, where else to go. Serve it only behind sign-in, for people who may see all of it, publishing every file of the output folder except its `.stackledger-build` marker; `spec.map.backdrop: london` (from 0.6.0) draws the software map over central London from OpenStreetMap data, with the credit in the map and under it on the map page ([the map](docs/map.md#backdrop)). [docs/site.md](docs/site.md) explains the pages, the hosting and the security rules. Screenshots from the fictitious [Northwind catalogue](examples/northwind/), dated 2027-06-01:
+`stackledger build` makes one static site from one catalogue, with every field: costs, renewal dates, payers, seats, password-manager references and notes. It has a **Software** division (the map at `/map/`, list, journeys and reports) and, when given a skill set, a **Skills** division. The site title (`stackledger` unless `spec.site.title` sets one) opens a **home page** at `/`, a workbench of modules that answer what needs attention, what the map looks like, what it costs, what renews next, what software and skills there are and, if you list them in `spec.site.home.links`, where else to go. Serve it only behind sign-in, for people who may see all of it, publishing every file of the output folder except its `.stackledger-build` marker; `spec.map.backdrop: london` (from 0.6.0) draws the software map over central London from OpenStreetMap data, with the credit in the map and under it on the map page ([the map](docs/map.md#backdrop)). [docs/site.md](docs/site.md) explains the pages, the hosting and the security rules. Screenshots from the fictitious [demo catalogue](examples/demo/), dated 2027-06-01; the [public demo](https://stackledger-demo.pages.dev/) is the same site, built with the latest release ([docs/demo.md](docs/demo.md)):
 
 | | |
 |---|---|
@@ -159,7 +159,7 @@ cd /path/to/skills && node /path/to/stackledger/dist/cli.js skills map . --out d
 | **Dark theme**, remembered across pages | |
 | ![Software list with search and filters](docs/images/site-software.png) | ![Component page for GitHub with its licence and neighbourhood diagram](docs/images/site-component.png) |
 | **Software**: every component and licence, with search and filters | **Component**: licence, journeys, what it depends on and what depends on it, removal impact |
-| ![Licence page with cost and renewal](docs/images/site-licence-full.png) | |
+| ![Licence page with cost and renewal](docs/images/site-licence.png) | |
 | **Licence**: cost, renewal, payer and seats | |
 | ![Journeys list with each line's badge and stop count](docs/images/site-journeys.png) | ![Journey page with its stops on a strip and the interchanges](docs/images/site-journey.png) |
 | **Journeys** | **Journey**: stops in order, with the other lines at each interchange |
