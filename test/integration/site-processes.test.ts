@@ -118,11 +118,11 @@ test('Process with an error', () => {
 
 // Tab bar
 test('Processes tab', () => {
-  expect(tabs(page(outs.full!, 'processes/deliver-change'))).toEqual(['Overview ../../', 'Software ../../map/', 'Skills ../../skills/', 'Products ../../products/', 'Processes ../../processes/ *']);
-  expect(tabs(page(outs.full!, ''))).toEqual(['Overview ./ *', 'Software map/', 'Skills skills/', 'Products products/', 'Processes processes/']);
+  expect(tabs(page(outs.full!, 'processes/deliver-change'))).toEqual(['Overview ../../', 'Software ../../overview/software/', 'Skills ../../overview/skills/', 'Products ../../products/', 'Processes ../../processes/ *']);
+  expect(tabs(page(outs.full!, ''))).toEqual(['Overview ./ *', 'Software overview/software/', 'Skills overview/skills/', 'Products products/', 'Processes processes/']);
 });
 test('Processes tab comes after Products', () => {
-  expect(tabs(page(outs.full!, 'processes'))).toEqual(['Overview ../', 'Software ../map/', 'Skills ../skills/', 'Products ../products/', 'Processes ../processes/ *']);
+  expect(tabs(page(outs.full!, 'processes'))).toEqual(['Overview ../', 'Software ../overview/software/', 'Skills ../overview/skills/', 'Products ../products/', 'Processes ../processes/ *']);
 });
 test('No future divisions', () => {
   for (const name of ['noProcess', 'withError']) for (const file of files(outs[name]!).filter(entry => entry.endsWith('.html'))) {

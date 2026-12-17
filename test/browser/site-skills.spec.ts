@@ -30,6 +30,20 @@ test('Pages work under the policy', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+// skills-site "Skills sub-navigation" (Skills overview marked) and catalogue-site "Tab bar": the tabs open the overviews.
+test('The Skills and Software tabs open the overviews', async ({ page }) => {
+  await page.goto('/extra/skills/');
+  await page.locator('header a.tab', { hasText: 'Skills' }).click();
+  await expect(page).toHaveURL(/\/extra\/overview\/skills\/$/);
+  await expect(page.locator('header a.tab[aria-current="page"]')).toHaveText('Skills');
+  await expect(page.locator('.sub-nav a[aria-current="page"]')).toHaveText('Overview');
+  await expect(page.locator('main h1')).toHaveText('Skills overview');
+  await page.locator('header a.tab', { hasText: 'Software' }).click();
+  await expect(page).toHaveURL(/\/extra\/overview\/software\/$/);
+  await expect(page.locator('.sub-nav a[aria-current="page"]')).toHaveText('Overview');
+  await expect(page.locator('.sub-nav a.sub-link').first()).toHaveText('Overview');
+});
+
 test('Agents with one name in two plugins', async ({ page }) => {
   for (const plugin of ['writing', 'review']) {
     await page.goto(`/extra/agents/${plugin}--reviewer/`);

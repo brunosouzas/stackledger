@@ -110,8 +110,8 @@ test('No system', () => {
 
 // Tab bar
 test('Products tab', () => {
-  expect(tabs(page(full, 'families/loomwork'))).toEqual(['Overview ../../', 'Software ../../map/', 'Skills ../../skills/', 'Products ../../products/ *']);
-  expect(tabs(page(full, ''))).toEqual(['Overview ./ *', 'Software map/', 'Skills skills/', 'Products products/']);
+  expect(tabs(page(full, 'families/loomwork'))).toEqual(['Overview ../../', 'Software ../../overview/software/', 'Skills ../../overview/skills/', 'Products ../../products/ *']);
+  expect(tabs(page(full, ''))).toEqual(['Overview ./ *', 'Software overview/software/', 'Skills overview/skills/', 'Products products/']);
   expect(page(full, 'families/loomwork')).not.toContain('class="sub-nav');
 });
 test('Products without sub-navigation', () => {

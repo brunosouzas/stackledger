@@ -27,7 +27,7 @@ const { title, current, exact = true, root = rootFor(Astro.url.pathname) } = Ast
 const home = current === 'home';
 // The not-found page belongs to no division: no tab is marked and there is no sub-navigation.
 const notFound = current === 'not-found';
-const division = home ? 'overview' : notFound ? undefined : ['skills', 'skill-map', 'rules'].includes(current) ? 'skills' : current === 'products' ? 'products' : current === 'processes' ? 'processes' : 'software';
+const division = home ? 'overview' : notFound ? undefined : ['skills-overview', 'skills', 'skill-map', 'rules'].includes(current) ? 'skills' : current === 'products' ? 'products' : current === 'processes' ? 'processes' : 'software';
 ---
 
 <!doctype html>
