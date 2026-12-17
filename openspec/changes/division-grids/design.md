@@ -4,7 +4,7 @@
 
 ## Decisions
 
-1. **Pages under `/overview/`.** A component, skill, playbook or agent may be named `overview`. `/software/overview/` would then collide with its item page, and refusing the name would break existing catalogues. `/overview/software/` and `/overview/skills/` cannot collide. The two pages share no data with each other.
+1. **Pages under `/overview/`.** A component, skill, playbook or agent may be named `overview`. `/software/overview/` would then collide with its item page, refusing the name would break existing catalogues, and escaping it (as skill file names are) would change a component's URL. `/overview/software/` and `/overview/skills/` cannot collide; `/overview/` has no page. The two pages share no data with each other.
 2. **Data comes from what is already computed.**
    - Cost uses `ReportPage.groupings` (`owner` and `zone`, recurring).
    - Most depended on uses each `ComponentPage.impact.dependants`.

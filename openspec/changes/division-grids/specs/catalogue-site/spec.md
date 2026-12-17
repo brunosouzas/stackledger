@@ -94,14 +94,33 @@ Every page SHALL share one layout: the tab bar ("Tab bar") with the site title (
 - **WHEN** `/overview/software/` is opened
 - **THEN** the header marks Software and the sub-navigation marks only Overview with `aria-current="page"`
 
+### Requirement: Workbench module
+A home module SHALL be an `article` with the site's ink frame and no shadow, whose `h2` is the question it answers, optionally followed by one state badge (a disc of `color.state.<state>` beside a `stateSign`, `aria-hidden="true"`) and its visible word, then its content and its closing links ("Home page content"). Outside the map drawing it SHALL NOT use a colour without a state, a decorative drawing, or a board or dotted ground.
+
+#### Scenario: Module parts
+- **WHEN** the home is built from a catalogue with licences
+- **THEN** the cost module is an `article` with a 3px ink border and computed box shadow `none`, an `h2`, one inline `svg` with `aria-hidden="true"` followed by a visible state word, and a last link to `/reports/`
+
+#### Scenario: Sign never alone
+- **WHEN** any module of the home shows a state
+- **THEN** a visible word follows its badge: on the attention module `Nothing needs attention` or the word of its first item; on the cost module `Complete` or `<n> incomplete`; on the renewals module `Overdue`, `Renews` or `Nothing renews`; on the processes module `All declared`, `1 gap` or `<n> gaps`
+
+#### Scenario: Module without a state
+- **WHEN** the software, skills, products, map or links module is shown, a module of `/products/`, or a module of `/overview/software/` or `/overview/skills/` other than the missing-fields module
+- **THEN** it holds no state badge and no `color.state.*` colour outside the map drawing
+
+#### Scenario: State badge is inert
+- **WHEN** a built home is parsed
+- **THEN** every state badge `svg` has no `script`, `foreignObject` or `style` element, no `style` or `on*` attribute, and no `href` or `url(…)`
+
 ## ADDED Requirements
 
 ### Requirement: Software overview page
-The site SHALL have `/overview/software/`, a grid of Workbench modules laid out as "Products page" is, with the modules of "Software overview modules" in that order. A module with nothing to show SHALL NOT be drawn; with none drawn, the page SHALL say `Nothing to show yet` and link `/software/`.
+The site SHALL have `/overview/software/`, a grid of Workbench modules laid out as "Products page" is, with the modules cost, most depended on, missing fields, then journeys and maps. A module with nothing to show SHALL NOT be drawn; with none drawn, the page SHALL say `Nothing to show yet` and link `/software/`. `/overview/` itself has no page.
 
-#### Scenario: Overview of the example
-- **WHEN** the site of `examples/northwind-family` is built
-- **THEN** `/overview/software/` exists and draws its modules in the order of "Software overview modules"
+#### Scenario: Three modules in order
+- **WHEN** the catalogue has a complete licence with a cost, a component with a dependant and a journey
+- **THEN** `/overview/software/` draws the cost, most depended on, and journeys and maps modules in that order, and no missing-fields module
 
 #### Scenario: Empty catalogue
 - **WHEN** the catalogue has one component, with no licence, no dependant and no journey
@@ -111,28 +130,46 @@ The site SHALL have `/overview/software/`, a grid of Workbench modules laid out 
 - **WHEN** a component is named `overview`
 - **THEN** its page is `/software/overview/` and `/overview/software/` is still the overview
 
-### Requirement: Software overview modules
-The modules SHALL be: `Who pays for what?`, the recurring cost per month by owner and by zone, per currency, never converted; `What would hurt most to remove?`, up to 5 components with dependants, by number of dependants then name, each with that number; `What is missing from the licences?`, each incomplete licence with what is unknown; `Which journeys and maps are there?`, each journey with its stop count, then each named map.
+### Requirement: Cost by owner and zone
+The cost module, titled `Who owns the cost?`, SHALL show the report's owner and zone groupings, in the report's order, its synthetic groups included: each group with its recurring monthly amount per currency, or `—`, and its number of incomplete licences when not zero. Amounts SHALL never be added across currencies. It links `/reports/`.
 
 #### Scenario: Cost in two currencies
-- **WHEN** one owner pays 10 EUR and 5 USD a month
-- **THEN** that owner's row shows `10.00 EUR` and `5.00 USD` and no total that adds them
+- **WHEN** one owner's licences cost 10 EUR monthly and 120 USD yearly
+- **THEN** that owner's row shows the EUR and USD monthly amounts as `/reports/` shows them and no total that adds them
+
+#### Scenario: Only incomplete licences
+- **WHEN** a zone's only licence has `cost: unknown`
+- **THEN** its row shows `—` and `1 incomplete`
+
+### Requirement: Most depended on
+The module `What would hurt most to remove?` SHALL list up to 5 components with a removal impact, as their pages count it (direct and transitive dependants), by that count then name, each with `1 depends on it`, `<n> depend on it` or, when cut, `<n>+ depend on it`, then `<n> more`. It links `/software/`.
 
 #### Scenario: Six components with dependants
-- **WHEN** six components have dependants, and two have 3 each
-- **THEN** the module lists 5, those two first in name order, each with `3 depend on it`, and says `and 1 more`
+- **WHEN** six components have dependants, and two have 3 each, more than the others
+- **THEN** the module lists 5, those two first in name order, each with `3 depend on it`, and says `1 more`
+
+#### Scenario: No dependant
+- **WHEN** no component has a dependant
+- **THEN** the module is not drawn
+
+### Requirement: Missing fields
+The module `What is missing from the licences?` SHALL list every licence of the report's "Incomplete licences", in its order, each linking its page with its unknown fields, with the badge `blocked` and `<n> incomplete`. Unlike the home's attention module, it is not capped and names the fields. It links `/reports/`.
 
 #### Scenario: Incomplete licence
-- **WHEN** a licence has no `renewsOn` and its status needs one
-- **THEN** the missing-fields module lists it, linking its page, with what is unknown, beside the transitional badge
+- **WHEN** an active licence has `cost: unknown`
+- **THEN** the module lists it, linking its page, with `cost`, beside the blocked badge and `1 incomplete`
 
 #### Scenario: No incomplete licence
-- **WHEN** every licence is complete
-- **THEN** the missing-fields module is not drawn
+- **WHEN** every licence is complete, and one has the renewal date `unknown`
+- **THEN** the module is not drawn
 
-### Requirement: Software overview links
-Each module of `/overview/software/` SHALL close with its links: cost `/reports/`; most depended on `/software/`; missing fields `/reports/`; journeys and maps `/journeys/` and, with a named map, `/maps/`. Every listed item SHALL link its own page.
+### Requirement: Journeys and maps
+The module `Which journeys and maps are there?` SHALL list the journeys in the order of `/journeys/`, each linking its page with its number of stops, then the named maps by title ignoring case, each linking `/maps/<name>/` with its number of lines; up to 5 of each, then `<n> more`. It links `/journeys/` and, with a named map, `/maps/`.
 
 #### Scenario: Journeys without named maps
 - **WHEN** the catalogue has journeys and no named map
-- **THEN** the journeys module links `/journeys/` and not `/maps/`
+- **THEN** the module links `/journeys/` and not `/maps/`
+
+#### Scenario: Seven journeys
+- **WHEN** the catalogue has 7 journeys
+- **THEN** the module lists the first 5 and says `2 more`

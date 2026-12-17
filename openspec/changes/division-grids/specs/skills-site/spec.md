@@ -37,38 +37,52 @@ Every Skills page SHALL have the Skills division's sub-navigation (catalogue-sit
 ## ADDED Requirements
 
 ### Requirement: Skills overview page
-With a skill set, `/overview/skills/` SHALL be a grid of Workbench modules laid out as "Products page" is, with the modules of "Skills overview modules" in that order. A module with nothing to show SHALL NOT be drawn; with none drawn, the page SHALL say `Nothing to show yet` and link `/skills/`.
+With a skill set, `/overview/skills/` SHALL be a grid of Workbench modules laid out as "Products page" is, with the modules marketplaces, software, journeys, then processes. A module with nothing to show SHALL NOT be drawn; with none drawn, the page SHALL say `Nothing to show yet` and link `/skills/`.
 
-#### Scenario: Overview of the example set
-- **WHEN** the site is built with the skill set of `examples/northwind-family`
-- **THEN** `/overview/skills/` exists and draws its modules in the order of "Skills overview modules"
+#### Scenario: Four modules in order
+- **WHEN** the set has a marketplace, an item that names a catalogue component, a drawn journey, and a process step uses an item
+- **THEN** `/overview/skills/` draws the marketplaces, software, journeys and processes modules in that order
 
 #### Scenario: Set with no item
 - **WHEN** every item of the skill set is rejected
 - **THEN** `/overview/skills/` draws no module and says `Nothing to show yet`, linking `/skills/`
 
-### Requirement: Skills overview modules
-The modules SHALL be: `Where do the skills come from?`, each marketplace with its numbers of plugins and items and the product that ships it; `What software do the skills need?`, up to 5 components named by the most items, with that number, then the number of components no item names; `Which skill journeys are there?`, each journey of the skills map with its stop count and number of followers; `Which skills do the processes use?`, up to 5 items used in process steps, with their steps.
+### Requirement: Marketplaces module
+The module `Where do the skills come from?` SHALL list each marketplace by its title as the Skills list shows it, ignoring case, with its numbers of plugins that hold an item and of items, and the products that ship it, each linking its page; then `Loose` with its number of items when there are loose items. It links `/skills/`.
 
 #### Scenario: Marketplace shipped by a product
-- **WHEN** the marketplace `loom` has 2 plugins and 5 items and the product `Loomwork skills` ships it
+- **WHEN** the marketplace `loom` has 2 plugins with 5 items and the product `Loomwork skills` ships it
 - **THEN** the module shows `loom`, `2 plugins`, `5 items` and `Loomwork skills`, linking its page
 
+#### Scenario: Only loose items
+- **WHEN** the set has 3 loose skills and no marketplace
+- **THEN** the module shows only `Loose` with `3 items`
+
+### Requirement: Software the skills need
+The module `What software do the skills need?` SHALL list up to 5 catalogue components named in `stackledger-software` by the most items, then by name, each linking its page with `1 item` or `<n> items`, then `<n> more`. A name that matches no component is not counted. It links `/software/`.
+
 #### Scenario: No item names software
-- **WHEN** no item declares `stackledger-software`
-- **THEN** the software module is not drawn
+- **WHEN** no item declares `stackledger-software`, or each name matches no component
+- **THEN** the module is not drawn
 
-#### Scenario: Six items in processes
-- **WHEN** six items are used in process steps
-- **THEN** the processes module lists 5, by shown name, and says `and 1 more`
+#### Scenario: Two items need one component
+- **WHEN** the skill `writer` and the agent `reviewer` both name `github`
+- **THEN** the module lists `github` first with `2 items`
 
-#### Scenario: No process
-- **WHEN** the catalogue has no valid process
-- **THEN** the processes module is not drawn
-
-### Requirement: Skills overview links
-Each module of `/overview/skills/` SHALL close with its links: marketplaces `/skills/`; software `/software/`; journeys `/skill-map/` when the skills map draws a line, else none; processes `/processes/`. Every listed item SHALL link its own page.
+### Requirement: Skill journeys module
+The module `Which skill journeys are there?` SHALL list the journeys the skills map draws, in its order, each linking `/skill-map/#journey-<name>` with its number of stops and of projects that follow it, up to 5 then `<n> more`. It links `/skill-map/`.
 
 #### Scenario: No lines
 - **WHEN** the skills map draws no line
-- **THEN** the journeys module is not drawn and no module links `/skill-map/`
+- **THEN** the module is not drawn and no module links `/skill-map/`
+
+### Requirement: Skills in processes module
+The module `Which skills do the processes use?` SHALL list up to 5 items used in valid process steps, by name ignoring case then kind, each linking its page with its steps as `<step> of <process>`, the process linking its page, then `<n> more`. It links `/processes/`.
+
+#### Scenario: Six items in processes
+- **WHEN** six items are used in process steps
+- **THEN** the module lists 5 by name and says `1 more`
+
+#### Scenario: No process
+- **WHEN** the catalogue has no valid process
+- **THEN** the module is not drawn
