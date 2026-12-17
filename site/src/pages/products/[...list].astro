@@ -31,7 +31,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
             <h2>Families</h2>
             <ul class="module-items">
               {data.familyList.map((family: { title: string; href: string; count: number }) => (
-                <li><a href={href(root, family.href)}>{family.title}</a><span class="muted">{plural(family.count, 'product')}</span></li>
+                <li><a href={href(root, family.href)}>{family.title}</a>{' '}<span class="muted">{plural(family.count, 'product')}</span></li>
               ))}
             </ul>
           </article>
@@ -43,8 +43,8 @@ const cls = (name: string) => `module ${placed[name].classes}`;
           {data.products.map((product: { title: string; href: string; family?: { title: string }; channels: string[] }) => (
             <li>
               <a href={href(root, product.href)}>{product.title}</a>
-              {product.family && <span class="muted">{product.family.title}</span>}
-              {product.channels.length > 0 && <span class="muted">{product.channels.join(', ')}</span>}
+              {product.family && <>{' '}<span class="muted">{product.family.title}</span></>}
+              {product.channels.length > 0 && <>{' '}<span class="muted">{product.channels.join(', ')}</span></>}
             </li>
           ))}
         </ul>
@@ -55,7 +55,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
             <h2>Channels</h2>
             <ul class="module-items">
               {data.channels.map((channel: { name: string; count: number }) => (
-                <li><span>{channel.name}</span><span class="muted">{plural(channel.count, 'product')}</span></li>
+                <li><span>{channel.name}</span>{' '}<span class="muted">{plural(channel.count, 'product')}</span></li>
               ))}
             </ul>
           </article>
@@ -67,7 +67,7 @@ const cls = (name: string) => `module ${placed[name].classes}`;
             <h2>Published under</h2>
             <ul class="module-items">
               {data.spdx.map((licence: { name: string; count: number }) => (
-                <li><span>{licence.name}</span><span class="muted">{plural(licence.count, 'product')}</span></li>
+                <li><span>{licence.name}</span>{' '}<span class="muted">{plural(licence.count, 'product')}</span></li>
               ))}
             </ul>
           </article>
