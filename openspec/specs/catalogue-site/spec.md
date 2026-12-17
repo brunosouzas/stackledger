@@ -6,7 +6,7 @@ Defines the pages of the static catalogue site, what each shows from its view, h
 ## Requirements
 
 ### Requirement: Layout
-Every page SHALL share one layout: a header with the site title (from `spec.site.title`, default `stackledger`) linking the home page `/`, and the divisions Software (`/map/`) and, with a skill set, Skills (`/skills/`); under it the division's sub-navigation, for Software: Map (`/map/`), List (`/software/`), Journeys and Reports; a footer with the stackledger version and no view name; and a theme switch following `prefers-color-scheme` until the reader picks one, then remembering it.
+Every page SHALL share one layout: the tab bar ("Tab bar") with the site title (from `spec.site.title`, default `stackledger`) linking the home page `/`; under it the division's sub-navigation, for Software: Map (`/map/`), Maps when there is a named map, List (`/software/`), Journeys and Reports; a footer with the stackledger version and no view name; and a theme switch following `prefers-color-scheme` until the reader picks one, then remembering it.
 
 #### Scenario: Theme remembered
 - **WHEN** the reader chooses dark on one page and opens another page
@@ -34,14 +34,14 @@ Every page SHALL share one layout: a header with the site title (from `spec.site
 
 #### Scenario: Software sub-navigation
 - **WHEN** the reader opens `/journeys/`, then the page of the journey `ship`
-- **THEN** the header marks Software, the sub-navigation links Map (`/map/`), List and Journeys, and only on `/journeys/` is Journeys marked with `aria-current="page"`
+- **THEN** the header marks Software, the sub-navigation links Map (`/map/`), List and Journeys, Map first, and only on `/journeys/` is Journeys marked with `aria-current="page"`
 
 #### Scenario: Skills link
 - **WHEN** the site is built with a skill set, and again without one
-- **THEN** every page's header links Skills (`/skills/`) in the first build and none does in the second
+- **THEN** every page's header has a Skills tab in the first build and none in the second
 
 ### Requirement: Look and theme
-The default look SHALL follow brunosouzas.com: its colour tokens for light and dark, its type scale, and its fonts, delivered as "Font delivery" says: Source Sans 3 for text, labels, the map and the diagrams, Source Serif 4 for headings and the wordmark, Source Code Pro for code. `spec.site.colors` SHALL override the matching light-theme tokens only. When the `Settings` in use has an error, the site uses the default title and colours.
+The default look SHALL follow the design system's `site` tokens: its colour tokens for light and dark, its type scale, and its fonts, delivered as "Font delivery" says: IBM Plex Sans for text, labels, the map and the diagrams, IBM Plex Serif for headings and the wordmark, IBM Plex Mono for code. `spec.site.colors` SHALL override the matching light-theme tokens only. When the `Settings` in use has an error, the site uses the default title and colours.
 
 #### Scenario: Accent override
 - **WHEN** `spec.site.colors.accent` is `#E4002B`
@@ -57,7 +57,7 @@ The default look SHALL follow brunosouzas.com: its colour tokens for light and d
 
 #### Scenario: Source font packages
 - **WHEN** a site is built and `package.json` is read
-- **THEN** `package.json` depends on `@fontsource/source-sans-3`, `@fontsource/source-serif-4` and `@fontsource/source-code-pro` at exactly `5.3.1`, and every font file of the site has the bytes of one of their latin `woff2` files
+- **THEN** `package.json` depends on `@fontsource/ibm-plex-sans` and `@fontsource/ibm-plex-serif` at exactly `5.3.1` and `@fontsource/ibm-plex-mono` at exactly `5.3.2`, has no `@fontsource/source-*` dependency, and every font file of the site has the bytes of one of their latin `woff2` files
 
 ### Requirement: Map page
 The map page SHALL show the map of its view, in the light or dark theme following the page theme, with zoom in, zoom out and reset buttons, each with its icon ("Interface icons"), and drag to pan. Without JavaScript the whole map is still shown, at the size "Map shown size" gives.
@@ -82,7 +82,7 @@ Choosing a line in the legend SHALL dim every other line's strokes and badges an
 - **THEN** that component's station stays lit and stations in other zones are dimmed
 
 ### Requirement: Software list
-The software list SHALL be a table of every served component and licence with its title or name, kind, type, lifecycle or status, owner and zone, sorted by reference, each row linking to its page. A search box SHALL hide rows that do not contain the typed text, ignoring case, in their shown cells; filters SHALL restrict by kind, zone, lifecycle and owner. Filtering works on the table rows themselves.
+The software list SHALL be a table of every served component and licence with its title or name, kind, type, lifecycle or status, owner and zone, sorted by reference, each row linking to its page, shown on a phone as "Lists on a phone" says. A search box SHALL hide rows that do not contain the typed text, ignoring case, in their shown cells; filters SHALL restrict by kind, zone, lifecycle and owner. Filtering works on the table rows themselves.
 
 #### Scenario: Search
 - **WHEN** the reader types `north` in the search box
@@ -97,7 +97,7 @@ The software list SHALL be a table of every served component and licence with it
 - **THEN** the full table is shown, unfiltered
 
 ### Requirement: Component page
-A component page SHALL show its title, name, description, type, lifecycle, owner, zone and tags; its licences with the licence fields of the view, each linking to its page; the journeys that stop at it; a neighbourhood diagram; the impact of removing it; and its unresolved references. A drawn line links to its journey page; a line that is not drawn is named as text.
+A component page SHALL show its title, name, description, type, lifecycle, owner, zone and tags; its licences with the licence fields of the view, each linking to its page; the journeys that stop at it, on the software map and on named maps ("Named map lines on item pages"); a neighbourhood diagram; the impact of removing it; and its unresolved references. A drawn line links to its page; a line drawn on no map is named as text. A component on no line SHALL have no Journeys section.
 
 #### Scenario: Journeys
 - **WHEN** `editor` is a stop of `ship` and `design`
@@ -106,6 +106,10 @@ A component page SHALL show its title, name, description, type, lifecycle, owner
 #### Scenario: Line with one served stop
 - **WHEN** `editor` is a stop of `old`, a line left with one served stop
 - **THEN** its page names `old` without a link
+
+#### Scenario: On no line
+- **WHEN** `northwind-orders` is a stop of no line of any map and follows two skill journeys
+- **THEN** its page has no Journeys section and no `No journey stops here`, and shows the "Skill journeys" section
 
 ### Requirement: Neighbourhood diagram
 The neighbourhood diagram SHALL be a safe SVG drawn by stackledger: the item in the centre, its resolved direct dependencies on the left and direct dependants on the right. Next to it, a text list SHALL hold the same items: components and licences link to their pages, other resources are plain text. The page script opens a linked item's page when its box is clicked, or focused and Enter is pressed.
@@ -163,42 +167,46 @@ The neighbourhood and strip diagrams SHALL use the map's theme and the design sy
 - **THEN** the `orders-db` box has a dashed outline and no shadow shape, and shows `orders-db` at the box's left inset with `resource` under it, both in the muted colour ("Neighbourhood placeholder box")
 
 ### Requirement: Home page chrome
-The home page SHALL have no sub-navigation (overriding "Layout" for this page), its header SHALL mark no division, and its `title` element SHALL be the site title alone.
+The home page SHALL have no sub-navigation (overriding "Layout" for this page), its tab bar SHALL mark the Overview tab only, and its `title` element SHALL be the site title alone.
 
 #### Scenario: Home chrome
-- **WHEN** the home page of either site is opened
-- **THEN** it has no sub-navigation, no header link has `aria-current`, and its `title` element is the site title, without a page name before it
+- **WHEN** the home page is opened
+- **THEN** it has no sub-navigation, the only header link with `aria-current` is the Overview tab, and its `title` element is the site title, without a page name before it
+
+#### Scenario: Home chrome with broken settings
+- **WHEN** the `Settings` in use has an error and the home is opened
+- **THEN** its `title` element is `stackledger` and the Overview tab is still the only one marked
 
 ### Requirement: Home links
-With `spec.site.home.links` set, the home SHALL show a `Links` heading after the cards, then the `icon` links as a row ("Home link icons"), then the others as a list of `title` with `description`, if set, after it; each group in the order given. Every item, icon or text, SHALL be an anchor to its `url` that opens in a new tab ("External links in a new tab"). Without links, or with an error in the `Settings` in use, there is no `Links` heading; with the error the banner shows the default text.
+With `spec.site.home.links` set, the home SHALL have a links module asking `Where else?`, holding the `icon` links as a row ("Home link icons"), then the others as a list of `title` with `description`, if set, after it; each group in the order given. Every item SHALL be an anchor to its `url` that opens in a new tab ("External links in a new tab"). Without links, or with an error in the `Settings` in use, there is no links module; with the error the head shows the default text.
 
 #### Scenario: Two links
 - **WHEN** `spec.site.home.links` lists `Articles` (`https://example.org/articles/`, description `What I write`) then `Team wiki` (`http://wiki.example.org/`)
-- **THEN** the home shows `Links` with `Articles` then `Team wiki`, each an anchor to its URL with `target="_blank"` and `rel="noopener noreferrer"` showing only its title, and `What I write` after `Articles`
+- **THEN** the links module shows `Articles` then `Team wiki`, each an anchor to its URL with `target="_blank"` and `rel="noopener noreferrer"` showing only its title, and `What I write` after `Articles`
 
 #### Scenario: Icon row before text links
 - **WHEN** `spec.site.home.links` lists `Source` (`icon: github`), then `Blog` (no icon, description `Posts`), then `Catalogue` (`icon: stackledger`)
-- **THEN** after the `Links` heading the home shows the row with `Source` then `Catalogue`, then the list with `Blog` and `Posts`; every anchor, in the row and in the list, has its link's `url` as `href`, `target="_blank"` and `rel="noopener noreferrer"`
+- **THEN** the links module shows the row with `Source` then `Catalogue`, then the list with `Blog` and `Posts`; every anchor, in the row and in the list, has its link's `url` as `href`, `target="_blank"` and `rel="noopener noreferrer"`
 
 #### Scenario: Only icon links
 - **WHEN** every link of `spec.site.home.links` has `icon`
-- **THEN** the home shows the `Links` heading and the row, and no list of text links
+- **THEN** the links module shows the row and no list of text links
 
 #### Scenario: Broken settings, no links
 - **WHEN** the `Settings` has `spec.site.home.links` with one valid link and an error in `spec.site.colors`
-- **THEN** the home has no `Links` heading and shows the default text
+- **THEN** the home has no links module and shows the default text
 
 #### Scenario: Hostile link text
 - **WHEN** a link's title is `<script>alert(1)</script>`
 - **THEN** the home shows that text literally and holds no `script` element from it
 
 #### Scenario: Site art is inert
-- **WHEN** `home-banner.svg`, `brand-mark-dark.svg` and each link icon are read
+- **WHEN** the Signature and Part files, the favicon and each link icon are read
 - **THEN** none holds a `script`, `foreignObject` or `style` element, a `style` attribute, an attribute starting with `on`, or an `href` or `url(…)` other than an internal `url(#id)`
 
 #### Scenario: Icon with broken settings
 - **WHEN** the `Settings` has a link with `icon: github` and an error elsewhere
-- **THEN** the home has no `Links` heading and no link icon
+- **THEN** the home has no links module and no link icon
 
 ### Requirement: Home link icons
 A link with `icon` SHALL be an anchor with no text but whitespace, `aria-label` equal to its `title` and the new-tab suffix, no `title` attribute, and only its own icon's two decorative `img` (`alt=""`) from `link-icons/`: `<icon>-light.svg` shown in the light theme, `<icon>-dark.svg` in the dark, each the design system's `linkIcon` for that surface. Its `description` SHALL NOT appear. The row SHALL come from CSS over separate anchors, never from a combined image, sprite or `background-image`.
@@ -244,7 +252,7 @@ A link with `icon` SHALL be an anchor with no text but whitespace, `aria-label` 
 - **THEN** there are twelve, one per icon and surface, each a 46 × 46 SVG whose shapes equal those of `linkIcon({ icon, x: 0, y: 0, surface })`
 
 ### Requirement: Site tokens from the design system
-The colour, font-size and heading variables of "Look and theme" SHALL read the `site` variables of `@brunosouzas/signwright` (`--ds-site-*`), which the build ships in the site's own stylesheet. The accent, which is also the focus colour, SHALL read `--ds-brand-<theme>-stackledger-accent`, and the colour on primary `--ds-site-<theme>-body`; neither stays a literal.
+The colour, font-size, heading, spacing and grid variables of the site SHALL read the `site` variables of `@brunosouzas/signwright` (`--ds-site-*`), which the build ships in the site's own stylesheet. The accent, which is also the focus colour, SHALL read `--ds-brand-<theme>-stackledger-accent`, and the colour on primary `--ds-site-<theme>-body`; neither stays a literal.
 
 #### Scenario: Palette from the design system
 - **WHEN** a site is built
@@ -252,11 +260,11 @@ The colour, font-size and heading variables of "Look and theme" SHALL read the `
 
 #### Scenario: Accent stays stackledger's
 - **WHEN** a site is built without `spec.site.colors`
-- **THEN** `--color-accent` is `var(--ds-brand-light-stackledger-accent)` in light and `var(--ds-brand-dark-stackledger-accent)` in dark, also under `prefers-color-scheme: dark` with no choice made, and its computed value is `#3B5BDB` in light and `#7D8CFF` in dark
+- **THEN** `--color-accent` is `var(--ds-brand-light-stackledger-accent)` in light and `var(--ds-brand-dark-stackledger-accent)` in dark, also under `prefers-color-scheme: dark` with no choice made, and its computed value is `#0019A8` in light and `#5B7BFF` in dark
 
 #### Scenario: Override keeps the dark accent
 - **WHEN** a site is built with `spec.site.colors.accent: "#E4002B"`
-- **THEN** the computed accent is `#E4002B` in light and `#7D8CFF` in dark
+- **THEN** the computed accent is `#E4002B` in light and `#5B7BFF` in dark
 
 #### Scenario: Colour on primary
 - **WHEN** a button is hovered in the light theme, then in the dark theme
@@ -267,14 +275,14 @@ The colour, font-size and heading variables of "Look and theme" SHALL read the `
 - **THEN** the contrast of the computed accent against the computed body background is at least 4.5:1 in both themes
 
 ### Requirement: Ink frame
-Cards, buttons, line chips and tag chips SHALL have the identity's ink frame: an outline of `--ds-outline-small` in `--ds-color-ink` in the light theme and in `--ds-surface-dark-muted` in the dark theme, with no shadow and no rim, as the design system's shadow and rim width tokens are 0.
+Home modules, buttons, line chips and tag chips SHALL have the identity's ink frame: an outline of `--ds-outline-small` in `--ds-color-ink` in the light theme and in `--ds-surface-dark-muted` in the dark theme, with no shadow and no rim, as the design system's shadow and rim width tokens are 0.
 
 #### Scenario: Card frame in light
-- **WHEN** a home page card is shown in the light theme
+- **WHEN** a home module is shown in the light theme
 - **THEN** its border is 3px solid `#121212` and its computed box shadow is `none`
 
 #### Scenario: Card frame in dark
-- **WHEN** the same card is shown in the dark theme
+- **WHEN** the same module is shown in the dark theme
 - **THEN** its border is 3px solid `#ADA79D` and its computed box shadow is `none`
 
 #### Scenario: Pressed button keeps its frame
@@ -286,7 +294,7 @@ Cards, buttons, line chips and tag chips SHALL have the identity's ink frame: an
 - **THEN** it shows the same focus outline as before this change, besides its frame
 
 ### Requirement: Family mark
-The favicon SHALL be the design system's family mark for stackledger, built from `scripts/favicon.json`, and the header SHALL show that same file before the site title as one decorative image (`alt=""`) in both themes. The site's templates SHALL write `img` elements only for the header mark, the footer symbols, the home banner and the home link icons.
+The favicon SHALL be the design system's favicon for stackledger, built from `scripts/favicon.json`. The tab bar SHALL show stackledger's Signature before the site title, `signature-light.svg` in light and `signature-dark.svg` in dark, decorative (`alt=""`), and the home head its Part, `part-light.svg` and `part-dark.svg`, 48 CSS px wide. Templates SHALL write `img` only for these marks, the footer symbols and the home link icons.
 
 #### Scenario: Favicon is the family mark
 - **WHEN** `site/public/favicon.svg` is read
@@ -294,23 +302,23 @@ The favicon SHALL be the design system's family mark for stackledger, built from
 
 #### Scenario: Favicon is the cream tile with the blue s and the orange moon
 - **WHEN** `site/public/favicon.svg` is read
-- **THEN** its tile `rect` is filled `#F6F3EC`, its `path` is stroked `#3B5BDB`, its `circle` is filled `#E04E17`, and it holds no `style` element and no `prefers-color-scheme` rule
+- **THEN** it holds no `style` element and no `prefers-color-scheme` rule, and its fill and stroke colours are those of the package's drawing, the stackledger accent `#0019A8` among them
 
 #### Scenario: The ledger page stays in the banner
 - **WHEN** the files of `site/public/` are listed
-- **THEN** there is no `brand-mark-dark.svg`, and `ledgerMark` remains in `home-banner.svg`
+- **THEN** there is no `brand-mark-dark.svg` and no `home-banner.svg`, and `signature-light.svg`, `signature-dark.svg`, `part-light.svg` and `part-dark.svg` each equal the package's `symbol` for `stackledger` in that form and surface
 
 #### Scenario: Header mark with a custom title
 - **WHEN** `spec.site.title` is `Northwind software` and any page is opened
-- **THEN** the header link to the home holds one `img` with `alt=""` and a relative `src` ending in `favicon.svg`, followed by `Northwind software`
+- **THEN** the header link to the home holds two `img` with `alt=""` and relative `src` ending in `signature-light.svg` and `signature-dark.svg`, followed by `Northwind software`
 
 #### Scenario: Mark in both themes
 - **WHEN** any page is shown in the light theme, then in the dark theme
-- **THEN** `favicon.svg` is the only image visible in the header in both, inline before the title
+- **THEN** only `signature-light.svg` is visible in the header in light and only `signature-dark.svg` in dark, inline before the title
 
 #### Scenario: No other images
 - **WHEN** the site is built from the example with `spec.site.home.links` holding a link with an icon
-- **THEN** every `img` element of every page is the header mark, a footer symbol (`symbol-light.svg` or `symbol-dark.svg`), the home banner or a home link icon
+- **THEN** every `img` element of every page is a header Signature, a home Part, a footer symbol (`symbol-light.svg` or `symbol-dark.svg`) or a home link icon
 
 ### Requirement: Strip interchange
 On a journey strip, a stop that is also on another drawn line SHALL be a vertical capsule drawn by `stationMarker` with the interchange radius (`map.stopRadius` plus `map.interchangeExtra`), from 4 units above to 4 units below the line, so the terminal badge above it and the label below it stay clear of its outline.
@@ -325,25 +333,6 @@ A diagram box whose title is empty after trimming SHALL show the item's referenc
 #### Scenario: Blank title
 - **WHEN** component `forge` has `metadata.title` `" "` and the site is built
 - **THEN** the build succeeds and `forge`'s box in every neighbourhood diagram shows `component:forge`
-
-### Requirement: Home banner art
-The home page's banner SHALL show, after its `h1` and text, the image `home-banner.svg` from the site's own folder as a decorative `img` (`alt=""`, `width` 1200, `height` 420), as wide as the container and at its own ratio. The file SHALL be the design system's banner (`coverTree`) of `scripts/home-banner.json`: on `neutral`, three lines leave the `ledgerMark`, cross at an interchange and end at `sinal`. It has no words, does not move, and is the same in both themes and on every site.
-
-#### Scenario: Banner on the home
-- **WHEN** the home page of either site is opened
-- **THEN** the banner section holds the `h1`, then the text, then an `img` with `alt=""` and a relative `src` ending in `home-banner.svg`
-
-#### Scenario: Banner file is the design system's banner
-- **WHEN** `site/public/home-banner.svg` is read
-- **THEN** its shapes equal those of `coverTree` for `scripts/home-banner.json`, which `validateCoverSpec` accepts with no problem; the spec's `background` is `neutral` and its pieces are one `ledgerMark` of size 180, three `pipe` filled `illustration.accent`, `brand.light.stackledgerAccent` and `color.ink`, `stationMarker` pieces and one `sinal`
-
-#### Scenario: Banner has no words and no motion
-- **WHEN** `site/public/home-banner.svg` is parsed
-- **THEN** it has no `text`, `tspan`, `animate`, `animateTransform`, `animateMotion` or `set` element
-
-#### Scenario: Banner keeps its ratio
-- **WHEN** the home is shown 375 and 1440 CSS pixels wide
-- **THEN** the banner image is as wide as the container's content box and its height is 420/1200 of its width
 
 ### Requirement: Interface icons
 The zoom in, zoom out and reset buttons of `/map/` and `/skill-map/`, and the link to `renewals.ics` on `/reports/`, SHALL start with the design system's `uiIcon` `zoomIn`, `zoomOut`, `reset` and `download` in `currentColor`, so each follows its button's text colour, also on hover. The theme switch SHALL show `uiIcon` `sun` in `color.white` in the light theme and `moon` in `color.ink` in the dark theme.
@@ -425,11 +414,11 @@ The map page SHALL show the map at its initial viewBox width in CSS pixels (one 
 - **THEN** no page contains `OpenStreetMap`
 
 ### Requirement: Wordmark
-The header's site title SHALL be set in Source Serif 4, italic, weight 700, on every page and whatever `spec.site.title` holds, in the face the site ships ("Font delivery").
+The header's site title SHALL be set in IBM Plex Serif, italic, weight 700, on every page and whatever `spec.site.title` holds, in the face the site ships ("Font delivery").
 
 #### Scenario: Wordmark face
 - **WHEN** any page is opened in the light theme, then in the dark theme
-- **THEN** the first family of the site title's computed `font-family`, unquoted, starts with `Source Serif 4-`, the family the Fonts API generates, its `font-style` is `italic`, its `font-weight` is 700, and `document.fonts` holds a loaded italic 700 face of that family
+- **THEN** the first family of the site title's computed `font-family`, unquoted, starts with `IBM Plex Serif-`, the family the Fonts API generates, its `font-style` is `italic`, its `font-weight` is 700, and `document.fonts` holds a loaded italic 700 face of that family
 
 #### Scenario: Wordmark with the longest title
 - **WHEN** `spec.site.title` holds 60 characters and a page is opened
@@ -463,7 +452,7 @@ The build SHALL deliver the fonts with Astro's Fonts API and its local provider,
 
 #### Scenario: Source fonts shipped locally
 - **WHEN** a site is built
-- **THEN** `_astro/fonts.css` declares `@font-face` rules for Source Sans 3 (400, 600, 700 and 900 normal), Source Serif 4 (700 normal and italic) and Source Code Pro (400 normal) whose files are in the site's own folder, only Source Sans 3 400 normal and Source Serif 4 700 normal are preloaded, and no page requests a font from another origin
+- **THEN** `_astro/fonts.css` declares `@font-face` rules for IBM Plex Sans (400, 600 and 700 normal), IBM Plex Serif (700 normal and italic) and IBM Plex Mono (400 normal) whose files are in the site's own folder, only IBM Plex Sans 400 normal and IBM Plex Serif 700 normal are preloaded, and no page requests a font from another origin
 
 #### Scenario: Font CSS moved to a file
 - **WHEN** a site is built
@@ -486,7 +475,7 @@ The build SHALL deliver the fonts with Astro's Fonts API and its local provider,
 
 #### Scenario: Fonts load under the policy
 - **WHEN** the home, a component page and the map page are each opened in a headless browser and `document.fonts.ready` has resolved
-- **THEN** no page reports a CSP violation, and the faces loaded, counted across the three pages, include Source Sans 3 400, 600, 700 and 900 (900 on the map), Source Serif 4 700 normal and italic, and Source Code Pro 400
+- **THEN** no page reports a CSP violation, and the faces loaded, counted across the three pages, include IBM Plex Sans 400, 600 and 700, IBM Plex Serif 700 normal and italic, and IBM Plex Mono 400
 
 #### Scenario: Missing font file
 - **GIVEN** one of the font files the fonts configuration names is missing from the installed packages
@@ -494,19 +483,19 @@ The build SHALL deliver the fonts with Astro's Fonts API and its local provider,
 - **THEN** the build fails with an error naming that file, and nothing is published
 
 ### Requirement: Font variables
-Site CSS SHALL take the families from the Fonts API's variables `--font-primary` (Source Sans 3), `--font-secondary` (Source Serif 4) and `--font-mono` (Source Code Pro, for `code`), defined only in `_astro/fonts.css`, not `--ds-site-font-*`. As the Fonts API renames the families (`Source Sans 3-<hash>`), a site CSS rule SHALL set `font-family: var(--font-primary)` on every inline `svg` with a `font-family` attribute (map, diagrams). Standalone SVG files keep the plain names.
+Site CSS SHALL take the families from the Fonts API's variables `--font-primary` (IBM Plex Sans), `--font-secondary` (IBM Plex Serif) and `--font-mono` (IBM Plex Mono, for `code`), defined only in `_astro/fonts.css`, not `--ds-site-font-*`. As the Fonts API renames the families (`IBM Plex Sans-<hash>`), a site CSS rule SHALL set `font-family: var(--font-primary)` on every inline `svg` with a `font-family` attribute (map, diagrams). Standalone SVG files keep the plain names.
 
 #### Scenario: Map drawn in the shipped face
 - **WHEN** the map page and a component page with a neighbourhood diagram are opened, in either theme
-- **THEN** the first family of the computed `font-family` of the map's `svg` and of the neighbourhood diagram's `svg`, unquoted, starts with `Source Sans 3-`, and a station label's computed family is the same
+- **THEN** the first family of the computed `font-family` of the map's `svg` and of the neighbourhood diagram's `svg`, unquoted, starts with `IBM Plex Sans-`, and a station label's computed family is the same
 
 #### Scenario: Body and code faces
 - **WHEN** any page is opened, then a component page
-- **THEN** the first family of the computed `font-family`, unquoted, starts with `Source Sans 3-` for the body and `Source Serif 4-` for an `h1`, and on the component page with `Source Code Pro-` for a `code` element, and `document.fonts` holds a loaded Source Code Pro 400 face of that family
+- **THEN** the first family of the computed `font-family`, unquoted, starts with `IBM Plex Sans-` for the body and `IBM Plex Serif-` for an `h1`, and on the component page with `IBM Plex Mono-` for a `code` element, and `document.fonts` holds a loaded IBM Plex Mono 400 face of that family
 
 #### Scenario: Standalone map keeps the plain name
 - **WHEN** `stackledger map` writes an SVG to stdout
-- **THEN** its root `font-family` names `'Source Sans 3'` with no generated suffix, as metro-map "Themes" says
+- **THEN** its root `font-family` names `'IBM Plex Sans'` with no generated suffix, as metro-map "Themes" says
 
 ### Requirement: Home link icon row
 The icon links SHALL be a `ul` with `role="list"` (VoiceOver drops list semantics under `list-style: none`), side by side, wrapping when the page is narrow. Each icon SHALL be 2rem (32 × 32 CSS pixels at the default text size), each anchor's target at least 24 × 24 CSS pixels (WCAG 2.2, 2.5.8), the site's focus ring visible around an anchor on keyboard focus, and the gap between two anchors the same across and between lines and wider than two focus rings.
@@ -547,7 +536,7 @@ On every page, an anchor to another site (an `href` that is an absolute URL: the
 - **THEN** its `aria-label` is that title escaped followed by ` (opens in a new tab)`, and the home holds no `script` element from it
 
 ### Requirement: Internal links in the same tab
-Every anchor whose `href` is relative (a page or file of the same site: header, sub-navigation, cards, tables, item, journey, report and skills pages, the calendar download) SHALL have no `target` attribute and no ` (opens in a new tab)` in its name or text.
+Every anchor whose `href` is relative (a page or file of the same site: header, sub-navigation, home modules, tables, item, journey, report and skills pages, the calendar download) SHALL have no `target` attribute and no ` (opens in a new tab)` in its name or text.
 
 #### Scenario: Only external anchors open a new tab
 - **WHEN** the site is built from catalogues with home icon links, home text links and `spec.map.backdrop: london`, and from a catalogue with a skill set
@@ -558,7 +547,7 @@ Every anchor whose `href` is relative (a page or file of the same site: header, 
 - **THEN** no page has an anchor with `target` or the text `opens in a new tab`
 
 #### Scenario: Internal link in the same tab
-- **WHEN** the reader clicks the home card's `Map` link in a browser
+- **WHEN** the reader clicks the software module's `Map` link in a browser
 - **THEN** the map page opens in the same tab and no new tab opens
 
 ### Requirement: Site pages
@@ -578,26 +567,30 @@ The site SHALL have a home page at `/`, a map page at `/map/`, a software list a
 
 #### Scenario: Map at /map/
 - **WHEN** a site is built
-- **THEN** `/map/` holds the map, `/` holds the home page with no map on it, and every link labelled `Map` to the software map, in the sub-navigation and the footer, targets `/map/`
+- **THEN** `/map/` holds the map, `/` holds the home page with the map only inside its map module, without controls, and every link labelled `Map` to the software map, in the sub-navigation and the footer, targets `/map/`
 
 ### Requirement: Home page content
-The home page SHALL show a banner with the site title as its `h1`, `spec.site.home.text` or `Your software and skills, mapped.` when unset, and the banner art ("Home banner art"); then a Software card with the view's counts of components, licences and drawn journeys, linking Map, List, Journeys and Reports; and, with a skill set, a Skills card with the counts of skills, playbooks, agents and rules, linking List, Map and Rules.
+The home SHALL open with a head holding the Part ("Family mark"), the site title as its `h1` and `spec.site.home.text` or `Your software and skills, mapped.`; then the grid ("Home grid") of the attention, map, cost, renewals, software, skills and links modules, in that order, each with the counts and closing links "Home module links" gives.
 
 #### Scenario: Home counts and links
-- **WHEN** the site is built from a catalogue with 3 components, 2 licences and 1 drawn journey, and a skill set of 2 skills, 1 playbook, 1 agent and 4 rules
-- **THEN** the home shows those counts, links `/map/`, `/reports/`, `/skills/`, `/skill-map/` and `/rules/`, and shows the default text
+- **WHEN** the site is built from a catalogue with 3 components, 2 licences and 1 drawn journey, and a skill set of 2 skills, 1 playbook, 1 agent and 4 rules in one marketplace, whose map draws 2 journeys
+- **THEN** the home shows those counts, `2 journeys` and `1 marketplace` in the skills module, links `/map/`, `/reports/`, `/skills/`, `/skill-map/` and `/rules/`, and shows the default text
 
 #### Scenario: Home text
 - **WHEN** `spec.site.home.text` is `Northwind tools`
-- **THEN** the home banner shows `Northwind tools` and not the default sentence
+- **THEN** the home head shows `Northwind tools` and not the default sentence
 
 #### Scenario: Home without skills
 - **WHEN** a site is built without a skill set
-- **THEN** its home has no Skills card and no link to `/skills/`
+- **THEN** its home has no skills module and no link to `/skills/`
 
 #### Scenario: Empty catalogue
 - **WHEN** the catalogue has no component, licence or journey
-- **THEN** the home shows the Software card with three zero counts
+- **THEN** the home shows the software module with three zero counts and the attention module with `Nothing needs attention`
+
+#### Scenario: Part at the head
+- **WHEN** the home is shown in the light theme, then in the dark theme
+- **THEN** its head shows only `part-light.svg` in light and only `part-dark.svg` in dark, 48 CSS px wide, before the `h1`, and no other page holds a Part
 
 ### Requirement: Licence page content
 A licence page SHALL show its title, name, owner and all the `spec.licence` fields, the components that use it (each linking to its page), and the impact of removing it.
@@ -605,3 +598,233 @@ A licence page SHALL show its title, name, owner and all the `spec.licence` fiel
 #### Scenario: Every licence field
 - **WHEN** the site shows licence `licence-editor`, which has every licence field
 - **THEN** the page shows vendor, status, cost, currency, cycle, renewal date, payer, seats, vault item and note
+
+### Requirement: Tab bar
+The header SHALL be a tab bar: the Signature mark and the site title linking `/`, then the tabs Overview `/`, Software `/map/` and, when the build has a skill set (even one with no item), Skills, then the theme switch. The tab of the page's division SHALL have `aria-current="page"`; on the home, Overview. The Skills tab SHALL open `/skill-map/` when the skills map draws a line, otherwise `/skills/`. No tab names Products or Processes.
+
+#### Scenario: Tabs with a skill set
+- **WHEN** the site is built with a skill set whose map draws a line, and `/software/editor/` is opened
+- **THEN** the header shows the tabs Overview, Software and Skills in that order, Software has `aria-current="page"`, and Skills targets `/skill-map/`
+
+#### Scenario: Skills tab without skill lines
+- **WHEN** the skill set's map draws no line
+- **THEN** the Skills tab targets `/skills/`
+
+#### Scenario: Overview marked on the home
+- **WHEN** the home is opened
+- **THEN** only the Overview tab has `aria-current="page"`
+
+#### Scenario: Skill set with no item
+- **WHEN** every item of the given skill set is rejected
+- **THEN** the header still has the Skills tab, targeting `/skills/`, which says there are no skills
+
+#### Scenario: Tab bar on a phone
+- **WHEN** `spec.site.title` holds 60 characters, the build has a skill set, and a page is shown 375 px wide
+- **THEN** no element of the header is wider than the window or past its right edge, and the three tabs and the theme switch are each at least 24 × 24 px
+
+#### Scenario: No future divisions
+- **WHEN** any page of any build is opened
+- **THEN** no tab of the header is named `Products` or `Processes`
+
+### Requirement: Workbench module
+A home module SHALL be an `article` with the site's ink frame and no shadow, whose `h2` is the question it answers, optionally followed by one state badge (a disc of `color.state.<state>` beside a `stateSign`, `aria-hidden="true"`) and its visible word, then its content and its closing links ("Home page content"). Outside the map drawing it SHALL NOT use a colour without a state, a decorative drawing, or a board or dotted ground.
+
+#### Scenario: Module parts
+- **WHEN** the home is built from a catalogue with licences
+- **THEN** the cost module is an `article` with a 3px ink border and computed box shadow `none`, an `h2`, one inline `svg` with `aria-hidden="true"` followed by a visible state word, and a last link to `/reports/`
+
+#### Scenario: Sign never alone
+- **WHEN** any module of the home shows a state
+- **THEN** a visible word follows its badge: on the attention module `Nothing needs attention` or the word of its first item; on the cost module `Complete` or `<n> incomplete`; on the renewals module `Overdue`, `Renews` or `Nothing renews`
+
+#### Scenario: Module without a state
+- **WHEN** the software, skills, map or links module is shown
+- **THEN** it holds no state badge and no `color.state.*` colour outside the map drawing
+
+#### Scenario: State badge is inert
+- **WHEN** a built home is parsed
+- **THEN** every state badge `svg` has no `script`, `foreignObject` or `style` element, no `style` or `on*` attribute, and no `href` or `url(…)`
+
+### Requirement: Home grid
+The home's modules SHALL be one grid: 4 columns from 1024 CSS px, 2 from 640 px, 1 below, with the gutter between them. The map module SHALL span 2 columns and 2 rows where there are 2 or more columns. A module without data SHALL NOT be drawn, and the modules SHALL fill whole rows: at each column count, every cell of the grid's rows is covered by exactly one module.
+
+#### Scenario: Map two by two
+- **WHEN** the home of a catalogue with a drawn line and an active licence is shown 1280 px wide
+- **THEN** the map module is twice as wide as the cost module plus one gutter, and spans the height of two rows
+
+#### Scenario: No empty cell
+- **WHEN** the modules are placed for every combination of map, licences, skill set and links present or absent, at 4, 2 and 1 columns
+- **THEN** every cell of every row is covered by exactly one module, and the map spans 2 × 2 wherever there are 2 or more columns
+
+#### Scenario: Placement drawn as computed
+- **WHEN** the home of the example with a map, licences, a skill set and links is shown 1280, 800 and 375 px wide
+- **THEN** each module's grid row and column, as the browser lays them out, are those the placement gave it for that column count
+
+#### Scenario: Module without data
+- **WHEN** the catalogue has no licence and no drawn line, and the build has no skill set and no links
+- **THEN** the home has the attention and software modules only, and no cost, renewals, map, skills or links module
+
+### Requirement: Map module
+With a drawn line, the home SHALL have a map module asking `What does it look like?` that holds the software map, the same drawing as `/map/` in the page theme, without its city backdrop and with no zoom, line chips, zone filter or legend, scaled to the module's width, and links `/map/`. Its stations are not links on the home.
+
+#### Scenario: Map on the home
+- **WHEN** the home of a catalogue with a drawn line is opened
+- **THEN** the map module holds the map's `svg` with the lines of `/map/`, no `button` and no `select`, and its last link targets `/map/`
+
+#### Scenario: Backdrop left on the map page
+- **WHEN** `spec.map.backdrop` is `london`
+- **THEN** the home's map module draws no backdrop and holds no `OpenStreetMap` text, and `/map/` keeps its backdrop and credit
+
+#### Scenario: No line, no map module
+- **WHEN** the catalogue has components and no drawn line
+- **THEN** the home has no map module and no map `svg`
+
+### Requirement: Needs attention
+The first module SHALL ask `What needs attention?` and list, each with its badge, word and page link: the report's overdue renewals (`failure`, Overdue), incomplete licences (`blocked`, Incomplete) and renewals in the window (`transitional`, Renews), and deprecated components (lifecycle read as metro-map does) that a served component lists in `spec.dependsOn` (`transitional`, Deprecated). Its badge SHALL be its first item's state, or `healthy` with `Nothing needs attention`.
+
+#### Scenario: Four kinds in order
+- **WHEN** on 2027-06-01 the active licences are `a`, which renews on 2027-05-01, `b`, with cost `unknown`, and `c`, which renews on 2027-06-20, and the deprecated component `old` is a dependency of `editor`
+- **THEN** the module lists `a` (Overdue), `b` (Incomplete), `c` (Renews), then `old` (Deprecated), each linking its page, and its title sign is `failure`
+
+#### Scenario: Nothing needs attention
+- **WHEN** no licence is overdue, incomplete or in the window, and no deprecated component is used
+- **THEN** the module shows the `healthy` sign and `Nothing needs attention`
+
+#### Scenario: More than eight
+- **WHEN** twelve licences renew in the window
+- **THEN** the module lists the first 8 by date and says `4 more`
+
+#### Scenario: Deprecated and unused
+- **WHEN** the deprecated component `old` has no dependant
+- **THEN** `old` is not in the module
+
+### Requirement: Needs attention order
+The attention items SHALL be grouped as listed, overdue and renewals by date then reference, as `/reports/` orders them, incomplete by title, deprecated by name. A licence SHALL appear once, in its first group. A renewal date of `unknown` adds no item. At most 8 items SHALL be shown, then `<n> more`, and the module links `/reports/`. "Incomplete" is the report's: a licence of status active, to-confirm or to-buy with an unknown cost, currency or cycle.
+
+#### Scenario: Overdue and incomplete
+- **WHEN** licence `a` is overdue and has cost `unknown`
+- **THEN** `a` is listed once, as Overdue
+
+#### Scenario: Same date
+- **WHEN** the licences `licence-zeta` and `licence-alpha` both renew on 2027-06-20
+- **THEN** `licence-alpha` is listed before `licence-zeta`, as on `/reports/`
+
+#### Scenario: Unknown renewal date
+- **WHEN** an active licence with a known cost has the renewal date `unknown`
+- **THEN** it adds no item to the module
+
+### Requirement: Cost and renewals modules
+With a licence in the catalogue, the home SHALL have a cost module with the report's recurring rows per currency (the unknown-currency row included), monthly and yearly, never converted, badge `blocked` with `<n> incomplete` (the report's incomplete licences) or `healthy` with `Complete`; and a renewals module with the overdue renewals and those in the window, at most 5 then `<n> more`, badge `failure` (Overdue), `transitional` (Renews) or `healthy` (Nothing renews), linking `renewals.ics`.
+
+#### Scenario: Two currencies
+- **WHEN** the active licences cost 10 EUR monthly and 120 USD yearly
+- **THEN** the cost module shows an EUR row and a USD row with the amounts `/reports/` shows, and no total across them
+
+#### Scenario: Unknown cost
+- **WHEN** one active licence has cost `unknown`
+- **THEN** the cost module shows the `blocked` sign and `1 incomplete`, and that licence adds no zero to a total
+
+#### Scenario: Nothing recurring
+- **WHEN** every licence of the catalogue is cancelled
+- **THEN** the cost module says there is no recurring cost and shows `Complete`, and the renewals module shows `Nothing renews`
+
+#### Scenario: Renewals with the calendar
+- **WHEN** six licences renew in the window and none is overdue
+- **THEN** the renewals module lists the first 5 by date and says `1 more`, shows the `transitional` badge with `Renews`, and links `renewals.ics` with a relative URL
+
+### Requirement: Page spacing from tokens
+Every `margin`, `padding`, `gap`, `row-gap` and `column-gap` value of the site's stylesheet SHALL be `0`, `auto` or a `var(--ds-site-space-*)` or `var(--ds-site-grid-*)` of `@brunosouzas/signwright`. The container SHALL be at most `--ds-site-grid-container` wide, with side padding `--ds-site-grid-margin` below 640 CSS px and `--ds-site-grid-gutter` from 640 px, on every page.
+
+#### Scenario: Side padding on a phone
+- **WHEN** the map page, a component page and the reports page are shown 375 px wide
+- **THEN** each page's `h1` starts 16 px from the left edge of the window
+
+#### Scenario: Side padding on a laptop
+- **WHEN** the same pages are shown 1024 px wide
+- **THEN** each page's `h1` starts 24 px from the left edge
+
+#### Scenario: Negative or literal margin
+- **GIVEN** the site's stylesheet with a visually hidden rule given `margin: -1px`
+- **WHEN** the stylesheet check runs
+- **THEN** it fails naming that rule
+
+#### Scenario: Literal spacing refused
+- **GIVEN** the site's stylesheet with one rule given `padding: 1rem`
+- **WHEN** the stylesheet check runs
+- **THEN** it fails naming that rule
+
+### Requirement: Lists on a phone
+Below 640 CSS px, every row of the software list, the skills list, the rules index and the tables of `/reports/` SHALL be a block in which each value follows its column heading, with no horizontal scroll of the table or the page. The tables SHALL keep their table, row, column header and cell roles. The search and filters SHALL hide blocks as they hide rows.
+
+#### Scenario: Software list at 375 px
+- **WHEN** `/software/` is shown 375 px wide
+- **THEN** no element of the page is wider than the window, and each row shows `Owner` and `Zone` with its values
+
+#### Scenario: Search on a phone
+- **WHEN** the reader types `north` in the search box at 375 px
+- **THEN** only blocks with `north` in a shown value remain
+
+#### Scenario: Other lists at 375 px
+- **WHEN** `/skills/`, `/rules/` and `/reports/` of a build with licences and a skill set are shown 375 px wide
+- **THEN** no element of any page is wider than the window, and each row of each table shows its column headings with its values
+
+#### Scenario: Roles kept on a phone
+- **WHEN** `/software/` is shown 375 px wide and its accessibility tree is read
+- **THEN** it holds a table whose column headers are the headings of the 1024 px table, and one row per item
+
+#### Scenario: Table at 1024 px
+- **WHEN** `/software/` is shown 1024 px wide
+- **THEN** it is a table with one header row and one row per item, as before
+
+### Requirement: No Astroplate base
+The site SHALL ship no Astroplate file, rule or derived code: no `LICENSE-astroplate` and no file of `site/` naming Astroplate. Its hand-written rules SHALL be one stylesheet, `site.css`, reading the design system's variables, beside the generated token, colour override and font files the build writes.
+
+#### Scenario: No Astroplate file
+- **WHEN** the files of `site/` are listed and read
+- **THEN** there is no `LICENSE-astroplate`, no file holds the word `Astroplate` in any case, and the only stylesheets are `site.css`, `tokens.css`, `ds-tokens.css` and the generated `override.css`
+
+#### Scenario: Astroplate named again
+- **GIVEN** a copy of `site/` in which one component's comment names Astroplate
+- **WHEN** the stylesheet check runs
+- **THEN** it fails naming that file
+
+#### Scenario: Colour override still written
+- **WHEN** a site is built with `spec.site.colors.accent: "#E4002B"`
+- **THEN** the build writes the override into `override.css`, and it is the last stylesheet a page loads before the fonts
+
+### Requirement: Home module links
+Each module SHALL close with its links: attention and cost `/reports/`; renewals `renewals.ics`; map `/map/`; software Map, List, Journeys and Reports; skills Map (only when the skills map draws a line), List and Rules; links none of its own. The software module SHALL count components, licences and drawn journeys; the skills module skills, playbooks, agents, rules, journeys and marketplaces.
+
+#### Scenario: Skills module without lines
+- **WHEN** the skill set's map draws no line
+- **THEN** the skills module links List and Rules and not `/skill-map/`, and counts `0 journeys`
+
+### Requirement: Named map lines on item pages
+A component page and a skill, playbook or agent page SHALL list, with the journeys of the software or skills map, each line of a named map that stops at the item, with its map's title, linking `/maps/<map>/`. A line that a named map draws SHALL NOT be called not drawn.
+
+#### Scenario: Line drawn on a named map
+- **WHEN** `loomwork-cli` is a stop of the line `tools` of the named map `family` and of no software-map line
+- **THEN** its page links `tools` to `/maps/family/` and holds no `not drawn`
+
+#### Scenario: Skill on a named map
+- **WHEN** the skill `loom:build-connector` is a stop of two lines of the named map `family`
+- **THEN** its page lists both lines with a link to `/maps/family/` and does not say that no journey stops there
+
+#### Scenario: Agent on a named map
+- **WHEN** the agent `reviewer` is a stop of a line of the named map `family`
+- **THEN** its page lists that line with a link to `/maps/family/`
+
+#### Scenario: Item on no named map
+- **WHEN** a catalogue has a named map and `editor` is a stop of none of its lines
+- **THEN** `editor`'s page has no link to `/maps/`
+
+### Requirement: Named map page words
+A named map page SHALL head its legend and its list of lines with the same word, `Journeys`, and name each stop in the list by the title the map's label shows, linking its page; a stop without a title shows its name, and a stop without a page is plain text.
+
+#### Scenario: Stops by title
+- **WHEN** the named map `family` stops at `loomwork-http-connector`, titled `Loomwork HTTP connector`
+- **THEN** its list shows `Loomwork HTTP connector`, linking `/software/loomwork-http-connector/`, under a heading `Journeys`
+
+#### Scenario: Stop without a title or page
+- **WHEN** the named map stops at the component `forge`, which has no title, and at the resource `orders-db`
+- **THEN** its list shows `forge` linking its page, and `orders-db` as plain text

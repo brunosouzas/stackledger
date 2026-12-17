@@ -70,7 +70,7 @@ export function buildNamedMaps(catalogue: Catalogue, date: string, set?: Pick<Sk
       empty: model.lines.length === 0,
       lineCount: model.lines.length, stationCount: model.stations.length,
       lines: model.lines.map(line => ({ ref: line.ref, slug: line.name.toLowerCase(), title: line.title, badge: line.badge, color: line.color,
-        badgeSvg: renderLineBadge(line), stops: (written.get(line.ref) ?? line.stops.map(ref => ({ ref }))).map((entry, index): NamedMapStop => 'ref' in entry ? stop(entry.ref) : { ref: `text:${index}`, name: entry.text, title: entry.text, kind: entry.kind }) })),
+        badgeSvg: renderLineBadge(line), stops: (written.get(line.ref) ?? line.stops.map(ref => ({ ref }))).map((entry, index): NamedMapStop => 'ref' in entry ? stop(entry.ref) : { ref: `text:${index}`, name: entry.text, title: entry.text, kind: entry.kind, ...(entry.href ? { href: entry.href } : {}) }) })),
       zones: geometry.zones.map(zone => ({ name: zone.name, title: zone.title })),
       symbols: geometry.legend.symbols.map(symbol => ({ label: symbol[0]!.toUpperCase() + symbol.slice(1), ...themed(theme => renderSymbol(symbol, theme)) })),
     });
@@ -82,7 +82,7 @@ export function buildNamedMaps(catalogue: Catalogue, date: string, set?: Pick<Sk
 /** Each stop's lines on the named maps, by its lower-cased station reference, in map then line order. */
 export function namedLinesByRef(pages: readonly NamedMapPage[]): Map<string, NamedLine[]> {
   const found = new Map<string, NamedLine[]>();
-  for (const page of pages) for (const line of page.lines) for (const ref of new Set(line.stops.filter(stop => stop.href).map(stop => stop.ref.toLowerCase()))) {
+  for (const page of pages) for (const line of page.lines) for (const ref of new Set(line.stops.filter(stop => !stop.ref.startsWith('text:')).map(stop => stop.ref.toLowerCase()))) {
     found.set(ref, [...(found.get(ref) ?? []), { ref: line.ref, title: line.title, badgeSvg: line.badgeSvg, map: page.title, href: page.href }]);
   }
   return found;

@@ -79,7 +79,7 @@ The workflow SHALL check out without persisting credentials, grant `site` only `
 - **THEN** `site` has exactly `contents: read`, `deploy` has none, checkout sets `persist-credentials: false`, the concurrency group includes the ref, and `actionlint` reports nothing
 
 ### Requirement: How it works diagram
-`docs/images/how-it-works.svg`, shown by `docs/how-it-works.md` and the README, SHALL be the design system's body diagram (`coverTree`, `"format": "diagram"`) of `scripts/how-it-works.json`, drawn by the pinned package, which `validateCoverSpec` accepts with no problem, with its Source faces embedded by the package's `embedFonts`. The spec SHALL use the design system's pieces and token colours only (`color.state.*` for states), and the SVG SHALL be inert apart from those fonts.
+`docs/images/how-it-works.svg`, shown by `docs/how-it-works.md` and the README, SHALL be the design system's body diagram (`coverTree`, `"format": "diagram"`) of `scripts/how-it-works.json`, drawn by the pinned package, which `validateCoverSpec` accepts with no problem, with its IBM Plex faces embedded by the package's `embedFonts`. The spec SHALL use the design system's pieces and token colours only (`color.state.*` for states), and the SVG SHALL be inert apart from those fonts.
 
 #### Scenario: Diagram file is the design system's drawing
 - **GIVEN** the repository
@@ -134,10 +134,10 @@ The spec SHALL draw the Mermaid block of `docs/how-it-works.md` and nothing else
 - **THEN** the comparison reports that line as not understood
 
 ### Requirement: How it works generation
-`scripts/site-art.mjs` SHALL write `docs/images/how-it-works.svg` from `scripts/how-it-works.json`, with the site art, after checking every spec it reads with `validateCoverSpec`; when one is refused it SHALL fail naming that spec and write no file. `scripts/how-it-works-diagram.py` is removed and `docs/how-it-works.md` names `node scripts/site-art.mjs`. The spec and the SVG SHALL stay out of the npm package.
+`scripts/site-art.mjs` SHALL write `docs/images/how-it-works.svg` from `scripts/how-it-works.json`, with the site art (favicon, Signature, Part, link icons and symbols, and no banner), after checking every spec it reads with `validateCoverSpec`; when one is refused it SHALL fail naming that spec and write no file. `scripts/how-it-works-diagram.py` is removed and `docs/how-it-works.md` names `node scripts/site-art.mjs`. The spec and the SVG SHALL stay out of the npm package.
 
 #### Scenario: Invalid spec writes nothing
-- **GIVEN** a copy of the script in an empty repository whose diagram spec, or whose banner spec, the package refuses
+- **GIVEN** a copy of the script in an empty repository whose diagram spec, or whose favicon spec, the package refuses
 - **WHEN** the script runs
 - **THEN** it exits with an error naming that spec file and the problem's path, and the repository holds no `docs` or `site` folder; with both specs valid it writes both
 

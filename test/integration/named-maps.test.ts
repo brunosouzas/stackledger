@@ -165,12 +165,28 @@ metadata:
 spec:
   type: database
   owner: user:alex
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: licence-forge
+  title: Forge seats
+spec:
+  type: licence
+  owner: user:alex
+  licence:
+    vendor: Northwind Forge (fictitious)
+    status: active
+    cycle: yearly
+    cost: 10
+    currency: EUR
+    renewsOn: "2027-09-01"
 `;
   let out = '';
   beforeAll(() => {
     const catalogue = variant(path => {
       writeFileSync(join(path, 'catalog-info.yaml'), read(path, 'catalog-info.yaml').trimEnd() + '\n' + extra);
-      writeFileSync(join(path, 'lines.yaml'), read(path, 'lines.yaml').replace('agent:connector-reviewer]', 'agent:connector-reviewer, component:forge, resource:orders-db]'));
+      writeFileSync(join(path, 'lines.yaml'), read(path, 'lines.yaml').replace('agent:connector-reviewer]', 'agent:connector-reviewer, component:forge, resource:orders-db, component:forge, resource:licence-forge]'));
     });
     const result = build(catalogue);
     expect(result.status, result.stderr).toBe(0);
@@ -209,5 +225,8 @@ spec:
     expect(stops).toContain('<li><span>orders-db</span> <span class="muted">(resource)</span></li>');
     expect(stops).not.toMatch(/<a [^>]*>orders-db</);
     expect(stops.indexOf('>forge<')).toBeLessThan(stops.indexOf('>orders-db<'));
+    // A licence is listed by its title, linking its page; forge, repeated with only orders-db between, is listed once, as drawn.
+    expect(stops).toContain('<a href="../../licences/licence-forge/">Forge seats</a>');
+    expect(stops.match(/>forge</g)).toHaveLength(1);
   });
 });

@@ -20,7 +20,7 @@ import { isDate } from '../identity.js';
 
 export interface MissingStop { written: string; reason: 'not in the skill set' | 'no skill set is read' }
 /** A line's stop as written, in order: the station it is (a drawn line's stop), or the name of what is not a station (a resource, an unknown name). */
-export type WrittenStop = { ref: string } | { text: string; kind: string };
+export type WrittenStop = { ref: string } | { text: string; kind: string; href?: string };
 export interface NamedMap { model: MapModel; missing: MissingStop[]; written: Map<string, WrittenStop[]> }
 
 export const mapTitle = (layout: MapLayout): string => cleanText(layout.metadata.title ?? '') || layout.metadata.name;
@@ -98,16 +98,21 @@ export function buildNamedMapModel(view: View, layout: MapLayout, date: string, 
     cells.add(cell);
   }
   // Each drawn line's stops as written, for the page's list (catalogue-site, Named map page words): a value that names no
-  // station (a resource, a missing component) is kept as text where it was written; a skill that is not in the set is left out, as it is reported.
+  // station is kept where it was written: a licence by its title, linking its page; another resource (which has no title in the view) by its name, as text; an unknown
+  // name as written. A skill that is not in the set is left out, as it is reported. A station repeated with only such stops between is one stop, as drawn.
+  const licences = new Map(view.licences.map(item => [`resource:${item.metadata.name.toLowerCase()}`, item]));
   const written = new Map<string, WrittenStop[]>();
   for (const line of chosen.filter(item => lines.some(drawn => drawn.ref === `line:${item.metadata.name}`))) {
     const stops: WrittenStop[] = [];
     for (const value of line.spec.stops) {
       const ref = resolve(value, false);
-      if (ref) { if (!stops.some((stop, index) => index === stops.length - 1 && 'ref' in stop && stop.ref === ref)) stops.push({ ref }); continue; }
+      const last = [...stops].reverse().find((stop): stop is { ref: string } => 'ref' in stop);
+      if (ref) { if (last?.ref !== ref) stops.push({ ref }); continue; }
       if (parseSkillRef(value)) continue;
       const target = reference(value);
-      stops.push({ text: cleanText(target?.name ?? value), kind: target?.kind ?? 'item' });
+      const licence = target?.namespace === 'default' ? licences.get(target.key) : undefined;
+      stops.push({ text: (licence && cleanText(licence.metadata.title ?? '')) || cleanText(licence?.metadata.name ?? target?.name ?? value), kind: target?.kind ?? 'item',
+        ...(licence ? { href: `licences/${licence.metadata.name.toLowerCase()}/` } : {}) });
     }
     written.set(`line:${line.metadata.name}`, stops);
   }
