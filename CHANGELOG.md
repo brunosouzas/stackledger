@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.1](https://github.com/brunosouzas/stackledger/compare/v0.22.0...v0.22.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **site:** a space between the parts of a products row ([#108](https://github.com/brunosouzas/stackledger/issues/108)) ([b006b12](https://github.com/brunosouzas/stackledger/commit/b006b1254aa7207b23b080aeb7c55a53d72ca8f2))
+
 ## [0.22.0](https://github.com/brunosouzas/stackledger/compare/v0.21.0...v0.22.0) (2026-12-17)
 
 
