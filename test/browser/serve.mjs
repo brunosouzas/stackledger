@@ -26,13 +26,15 @@ execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root
 
 const extra = join(base, 'extra');
 const write = (path, text) => { mkdirSync(join(path, '..'), { recursive: true }); writeFileSync(path, text); };
-const doc = (kind, name, spec, metadata = '') => `apiVersion: ${kind === 'Component' || kind === 'Resource' ? 'backstage.io/v1alpha1' : 'stackledger/v1alpha1'}\nkind: ${kind}\nmetadata:\n  name: ${name}\n${metadata}spec:\n${spec}`;
+const doc = (kind, name, spec, metadata = '') => `apiVersion: ${kind === 'Component' || kind === 'Resource' || kind === 'System' ? 'backstage.io/v1alpha1' : 'stackledger/v1alpha1'}\nkind: ${kind}\nmetadata:\n  name: ${name}\n${metadata}spec:\n${spec}`;
 const team = '  labels:\n    stackledger/zone: Team tools\n';
 const owned = '  type: service\n  lifecycle: production\n  owner: team-a\n';
 write(join(extra, 'catalogue', 'catalog-info.yaml'), [
   doc('Component', 'wiki', owned, team), doc('Component', 'chat', owned, team), doc('Component', 'ledger', owned),
   // A licence, so this site has a map, licences, a skill set and links (catalogue-site, Placement drawn as computed).
   doc('Resource', 'licence-chat', '  type: licence\n  owner: team-a\n  licence:\n    vendor: Northwind Chat (fictitious)\n    status: active\n    cycle: monthly\n    cost: 8\n    currency: EUR\n    renewsOn: "2027-06-20"\n'),
+  // A system, so this site has the Products tab too (catalogue-site, Four tabs on a phone).
+  doc('System', 'notes-suite', '  owner: team-a\n'),
   doc('Line', 'work', '  color: "#0072CE"\n  stops: ["component:wiki", "component:chat", "component:ledger"]\n'),
   doc('MapLayout', 'layout', '  stations:\n    "component:wiki": [0, 0]\n    "component:chat": [2, 0]\n    "component:ledger": [4, 0]\n  zones:\n    - { name: Team tools, title: Team tools, color: "#F5A623" }\n'),
 ].join('---\n'));

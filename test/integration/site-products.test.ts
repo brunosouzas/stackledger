@@ -45,40 +45,53 @@ const LINK = 'https://github.example.com/northwind/editor';
 const HOSTILE = '"><script>alert(1)</script>';
 
 let stderrs: { full: string; noKit: string } = { full: '', noKit: '' };
-let base = '', full = '', noKit = '', noSystem = '', bare = '', seven = '', ordered = '';
+let base = '', full = '', threeOut = '', noKit = '', noSystem = '', bare = '', seven = '', ordered = '';
 beforeAll(async () => {
   base = realpathSync(mkdtempSync(join(tmpdir(), 'stackledger-site-products-')));
   const kit = join(base, 'kit');
   cpSync(join(root, 'examples/northwind-family/skills'), kit, { recursive: true });
+  // The spec's plugin `loom` holds the agent `reviewer`.
+  const agents = join(kit, 'plugins/loom/agents');
+  writeFileSync(join(agents, 'reviewer.md'), readFileSync(join(agents, 'connector-reviewer.md'), 'utf8').replace('name: connector-reviewer', 'name: reviewer'));
+  rmSync(join(agents, 'connector-reviewer.md'));
   const links = [
     { url: 'https://git.example.com/loomwork/cli', title: HOSTILE, icon: 'github' }, { url: 'https://docs.example.com/loomwork/cli', title: HOSTILE },
     { url: 'https://vendor.example.com/account' }, { url: 'https://bad.example.com/' + 'x'.repeat(2100) }, { url: 'https://long.example.com/', title: 'x'.repeat(61) },
   ];
   const tenth = Array.from({ length: 21 }, (_, i) => ({ url: `https://more.example.com/${i}` }));
   const catalogue = writeFolder(join(base, 'catalogue'), { 'catalog-info.yaml': yaml(
-    note(titled(set(domain('loomwork'), 'metadata.links', [{ url: 'https://www.example.com/loomwork', title: 'Website', icon: 'website' }]), 'Loomwork'), { 'stackledger/map': 'family' }),
+    note(titled(set(domain('loomwork'), 'metadata.links', [{ url: 'https://www.example.com/loomwork', title: 'Website', icon: 'website' }, { url: 'https://dash.example.com/', title: 'Dashboard', icon: 'dashboard' }]), 'Loomwork'), { 'stackledger/map': 'family' }),
     set(titled(set(set(system('Loomwork-CLI'), 'spec.domain', 'loomwork'), 'metadata.links', tenth), 'Loomwork CLI'), 'metadata.annotations', { 'stackledger/channel': 'npm', 'stackledger/spdx': 'Apache-2.0' }),
     set(set(titled(system('loomwork-connectors'), 'Loomwork connectors'), 'spec.domain', 'loomwork'), 'metadata.annotations', { 'stackledger/channel': 'maven-central', 'stackledger/spdx': 'Apache-2.0' }),
-    set(set(titled(system('loomwork-skills'), 'Loomwork skills'), 'spec.domain', 'loomwork'), 'metadata.annotations', { 'stackledger/channel': 'claude-marketplace', 'stackledger/spdx': 'MIT', 'stackledger/marketplace': 'Loomwork-Skills' }),
+    set(set(titled(system('loomwork-skills'), 'Loomwork skills'), 'spec.domain', 'loomwork'), 'metadata.annotations', { 'stackledger/channel': 'maven-central', 'stackledger/spdx': 'MIT', 'stackledger/marketplace': 'Loomwork-Skills' }),
     set(set(system('ghosts'), 'spec.domain', 'domain:ghost'), 'metadata.annotations', { 'stackledger/marketplace': 'ghost' }),
     set(set(titled(system('broken'), 'Broken'), 'spec.owner', undefined), 'spec.type', 'x'),
     set(set(set(component('loomwork-cli'), 'spec.system', 'System:default/Loomwork-CLI'), 'metadata.links', links), 'metadata.title', 'Loomwork CLI tool'),
     set(component('editor'), 'spec.system', 'broken'), set(licence('licence-editor'), 'metadata.links', [{ url: 'https://vendor.example.com/account' }]),
+    // A family no system names, and one whose named map draws no line (Family without products, Family map without lines).
+    domain('lonely'), note(domain('quiet'), { 'stackledger/map': 'quiet' }), set(set(line('ghosty'), 'spec.stops', ['component:loomwork-cli', 'component:ghost']), 'spec.color', '#E4002B'),
+    // The line's second stop does not exist, so the named map draws no line.
+    { ...layout('quiet'), spec: { stations: {}, lines: ['ghosty'] } },
     ship(), family(), settings('settings')) });
+  // Exactly three modules on /products/ (Last module fills its row): families, products and channels, no licence.
+  const three = writeFolder(join(base, 'three'), { 'catalog-info.yaml': yaml(domain('loomwork'),
+    ...['a', 'b'].map(name => set(set(system(name), 'spec.domain', 'loomwork'), 'metadata.annotations', { 'stackledger/channel': 'npm' })), component('editor')) });
   writeFolder(join(base, 'inject'), { 'catalog-info.yaml': yaml(set(component('editor'), 'metadata.links', [{ url: LINK, title: 'Source' }]), component('slack'), set(licence('licence-editor'), 'metadata.links', [{ url: LINK }])),
     'stackledger.yaml': yaml(settings('settings', { site: { home: { links: [{ title: 'Articles', url: 'https://example.org/articles/' }] } } })) });
   noSystem = writeFolder(join(base, 'no-system'), { 'catalog-info.yaml': yaml(domain('loomwork'), component('editor')) });
   bare = writeFolder(join(base, 'bare'), { 'catalog-info.yaml': yaml(system('loomwork-cli'), set(system('hostile'), 'metadata.description', '<script>alert(1)</script>'), component('editor')) });
   const order = writeFolder(join(base, 'order'), { 'catalog-info.yaml': yaml(titled(system('s1'), 'beta'), titled(system('s2'), 'Alpha'), titled(system('s3'), 'gamma')) });
   const many = writeFolder(join(base, 'many'), { 'catalog-info.yaml': yaml(...Array.from({ length: 7 }, (_, i) => titled(system(`p${i}`), `Product ${'gfedcba'[i]}`))) });
-  const outs = { full: join(base, 'full'), noKit: join(base, 'no-kit'), noSystem: join(base, 'no-system-out'), bare: join(base, 'bare-out'), seven: join(base, 'seven'), ordered: join(base, 'ordered') };
+  const outs = { three: join(base, 'three-out'), full: join(base, 'full'), noKit: join(base, 'no-kit'), noSystem: join(base, 'no-system-out'), bare: join(base, 'bare-out'), seven: join(base, 'seven'), ordered: join(base, 'ordered') };
   const results = await Promise.all([
     run([catalogue, '--out', outs.full, '--date', DATE, '--skills', kit]), run([catalogue, '--out', outs.noKit, '--date', DATE]),
     run([noSystem, '--out', outs.noSystem, '--date', DATE]), run([bare, '--out', outs.bare, '--date', DATE]),
+    run([three, '--out', outs.three, '--date', DATE]),
     run([many, '--out', outs.seven, '--date', DATE]), run([order, '--out', outs.ordered, '--date', DATE]),
   ]);
   for (const result of results) expect(result.status, result.stderr).toBe(0);
   stderrs = { full: results[0]!.stderr, noKit: results[1]!.stderr };
+  threeOut = outs.three;
   ({ full, noKit, noSystem, bare, seven, ordered } = { full: outs.full, noKit: outs.noKit, noSystem: outs.noSystem, bare: outs.bare, seven: outs.seven, ordered: outs.ordered });
 }, 300_000);
 afterAll(() => { if (base) rmSync(base, { recursive: true, force: true }); });
@@ -87,7 +100,7 @@ afterAll(() => { if (base) rmSync(base, { recursive: true, force: true }); });
 test('Product pages', () => {
   for (const path of ['products', 'products/loomwork-cli', 'families/loomwork']) expect(existsSync(join(full, path, 'index.html')), path).toBe(true);
 });
-test('Domain without any system', () => {
+test('No system', () => {
   expect(existsSync(join(noSystem, 'products'))).toBe(false);
   expect(existsSync(join(noSystem, 'families'))).toBe(false);
   expect(tabs(page(noSystem, '')).map(tab => tab.split(' ')[0])).toEqual(['Overview', 'Software']);
@@ -124,10 +137,15 @@ test('Order', () => {
 test('Products on the home', () => {
   const block = /<article class="module[^"]*" data-module="products"[\s\S]*?<\/article>/.exec(page(full, ''))![0];
   expect(block).toContain('<h2>What do we build?</h2>');
-  expect(block).toContain('4 products and 1 family.');
+  expect(block).toContain('4 products and 3 families.');
   expect(block).toContain('href="products/loomwork-cli/">Loomwork CLI</a>');
   expect(block).toContain('<a href="products/">See all products</a>');
   expect(block).not.toContain('module-state');
+});
+test('Products module link', () => {
+  const block = /<article class="module[^"]*" data-module="products"[\s\S]*?<\/article>/.exec(page(full, ''))![0];
+  const anchors = [...block.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)];
+  expect([anchors.at(-1)![1], anchors.at(-1)![2]]).toEqual(['products/', 'See all products']);
 });
 test('No family', () => {
   const block = /<article class="module[^"]*" data-module="products"[\s\S]*?<\/article>/.exec(page(bare, ''))![0];
@@ -144,7 +162,10 @@ test('Products of a family', () => {
   const html = main(page(full, 'products'));
   expect(html).toContain('<a href="../families/loomwork/">Loomwork</a><span class="muted">3 products</span>');
   for (const name of ['Loomwork CLI', 'Loomwork connectors', 'Loomwork skills']) expect(html).toContain(`>${name}</a>`);
-  expect(html).toContain('<span>npm</span><span class="muted">1 product</span>');
+  // Two systems on maven-central and one on npm: the larger count first.
+  const mavenAt = html.indexOf('<span>maven-central</span><span class="muted">2 products</span>'), npmAt = html.indexOf('<span>npm</span><span class="muted">1 product</span>');
+  expect(mavenAt).toBeGreaterThan(-1);
+  expect(npmAt).toBeGreaterThan(mavenAt);
   expect(html).toContain('<span>Apache-2.0</span><span class="muted">2 products</span>');
 });
 test('No domain and no annotation', () => {
@@ -152,12 +173,12 @@ test('No domain and no annotation', () => {
   expect(html).toContain('data-module="products"');
   for (const name of ['families', 'channels', 'published']) expect(html).not.toContain(`data-module="${name}"`);
 });
-test('Last module fills its row (placement)', () => {
-  // 3 modules at 4 columns: the third spans the last 2 columns; at 2 columns the last one spans both.
-  const html = main(page(full, 'products'));
-  expect(html.match(/data-place="[^"]*"/g)!.length).toBe(4);
-  const third = main(page(ordered, 'products'));
-  expect(third).toContain('data-module="products"');
+test('Last module fills its row', () => {
+  // Families, products and channels (no SPDX): the third spans the last 2 of the 4 columns, in row 1.
+  const html = main(page(threeOut, 'products'));
+  expect([...html.matchAll(/data-module="([a-z]+)"/g)].map(match => match[1])).toEqual(['families', 'products', 'channels']);
+  const third = /<article[^>]*data-module="channels"[^>]*>/.exec(html)![0];
+  expect(/data-place="([^"]*)"/.exec(third)![1]!.split(' ')).toContain('4:1,3,2,1');
 });
 
 // Product page content
@@ -179,7 +200,7 @@ test('Product with a marketplace', () => {
   const html = main(page(full, 'products/loomwork-skills'));
   expect(html).toContain('<h3>loom</h3>');
   expect(html).toContain('href="../../skills/loom--build-connector/"');
-  expect(html).toContain('href="../../agents/loom--connector-reviewer/"');
+  expect(html).toContain('href="../../agents/loom--reviewer/"');
 });
 test('Marketplace without a skill set', () => {
   const html = main(page(noKit, 'products/loomwork-skills'));
@@ -201,8 +222,15 @@ test('Family with a map', () => {
   expect(html).toContain('<span class="muted"> (npm)</span>');
 });
 test('Family without products', () => {
-  const html = main(page(noKit, 'families/loomwork'));
-  expect(html).toContain('<h1>Loomwork</h1>');
+  const html = main(page(full, 'families/lonely'));
+  expect(html).toContain('<h1>lonely</h1>');
+  expect(html).toContain('This family has no products.');
+});
+test('Family map without lines', () => {
+  const html = main(page(full, 'families/quiet'));
+  expect(html).toContain('draws no journey');
+  expect(html).not.toContain('data-map-tools');
+  expect(html).toContain('href="../../maps/quiet/"');
 });
 
 // Product of a component on the site; Software list
@@ -228,6 +256,11 @@ test('Links on item pages', () => {
   expect(html).toContain('<h2 id="links" class="card-title">Links</h2>');
   expect([...html.matchAll(/<li><a href="(https:[^"]*)"/g)].map(match => match[1])).toEqual(['https://git.example.com/loomwork/cli', 'https://docs.example.com/loomwork/cli', 'https://vendor.example.com/account']);
   expect(main(page(full, 'software/editor'))).not.toContain('Links');
+});
+test('Unknown icon', () => {
+  const html = main(page(full, 'families/loomwork'));
+  expect(html).toMatch(/<a href="https:\/\/dash\.example\.com\/"[^>]*>Dashboard<span class="visually-hidden">/);
+  expect(html).not.toContain('dashboard-light');
 });
 test('Link without a title', () => {
   expect(main(page(full, 'licences/licence-editor'))).toMatch(/>vendor\.example\.com<span class="visually-hidden"> \(opens in a new tab\)<\/span><\/a>/);

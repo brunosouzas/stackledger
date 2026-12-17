@@ -38,9 +38,9 @@ export interface SkillsCounts { skills: number; playbooks: number; agents: numbe
 
 export type ModuleName = 'attention' | 'map' | 'cost' | 'renewals' | 'software' | 'skills' | 'products' | 'links';
 export const MODULE_ORDER: readonly ModuleName[] = ['attention', 'map', 'cost', 'renewals', 'software', 'skills', 'products', 'links'];
-/** The products module: the numbers of products and families and the first products by shown name (catalogue-site, Products module). */
 /** The most products the home module lists. */
 export const HOME_PRODUCTS = 5;
+/** The products module: the numbers of products and families and the first products by shown name (catalogue-site, Products module). */
 export interface ProductsModule { products: number; families: number; items: ProductRef[] }
 export type Columns = 4 | 2 | 1;
 export const COLUMN_COUNTS: readonly Columns[] = [4, 2, 1];

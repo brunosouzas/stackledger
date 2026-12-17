@@ -55,13 +55,13 @@ const byShownName = <T extends { title: string; name: string }>(one: T, two: T):
   compareText(one.title.toLowerCase(), two.title.toLowerCase()) || compareText(one.name, two.name);
 const byCount = (one: Counted, two: Counted): number => two.count - one.count || compareText(one.name, two.name);
 
-/** The links of an item as the page shows them. */
+/** The links of an item as the page shows them; a title with nothing left after cleanText falls back to the URL's host. */
 export function shownLinks(metadata: unknown): ShownLink[] {
   const value = metadata !== null && typeof metadata === 'object' ? (metadata as { links?: unknown }).links : undefined;
   return readLinks(value).links.map(link => {
     let host = link.url;
     try { host = new URL(link.url).hostname; } catch { /* the URL passed the link rule, so this does not happen */ }
-    return { url: link.url, text: cleanText(link.title ?? host), ...(link.icon ? { icon: link.icon } : {}) };
+    return { url: link.url, text: cleanText(link.title ?? '') || host, ...(link.icon ? { icon: link.icon } : {}) };
   });
 }
 

@@ -20,8 +20,8 @@ interface Props {
   exact?: boolean;
 }
 const { title, current, exact = true } = Astro.props;
-// The home page is the Overview tab, and Products has pages of its own: no sub-navigation, and its title is the site title alone
-// (catalogue-site, Home page chrome).
+// The home page is the Overview tab, and its title is the site title alone (catalogue-site, Home page chrome).
+// Products has no sub-navigation.
 const home = current === 'home';
 const division = home ? 'overview' : ['skills', 'skill-map', 'rules'].includes(current) ? 'skills' : current === 'products' ? 'products' : 'software';
 const root = rootFor(Astro.url.pathname);

@@ -117,14 +117,15 @@ test('Home without skills', () => {
     expect(home).not.toContain('>Skills<'); expect(home).not.toMatch(/skills\//);
   }
 });
-test.concurrent('Home in full and staff', async () => {
+test.concurrent('Home counts and links', async () => {
   const counted = writeFolder(join(base, 'home-catalogue'), { 'catalog-info.yaml': yaml(
     set(component('editor'), 'spec.dependsOn', ['resource:licence-editor', 'resource:licence-forge']), component('forge'), component('vault'),
     licence('licence-editor'), licence('licence-forge'), stops('ship', ['editor', 'forge'])) });
   const kit = writeFolder(join(base, 'home-kit'), {
-    'writer/SKILL.md': skill('writer'), 'writer/rules.md': '# Rules\n\n## Writing (WR)\n\n- **WR-1** One.\n- **WR-2** Two.\n- **WR-3** Three.\n',
-    'editor/SKILL.md': skill('editor'), 'release/SKILL.md': playbook('release', 'writer editor', 'reviewer'),
-    'release/rules.md': '# Rules\n\n## Release (REL)\n\n- **REL-1** Review first.\n', 'agents/reviewer.md': agent('reviewer'),
+    '.claude-plugin/marketplace.json': JSON.stringify({ name: 'northwind-skills', plugins: [{ name: 'main', source: './plugins/main' }] }),
+    'plugins/main/skills/writer/SKILL.md': skill('writer'), 'plugins/main/skills/writer/rules.md': '# Rules\n\n## Writing (WR)\n\n- **WR-1** One.\n- **WR-2** Two.\n- **WR-3** Three.\n',
+    'plugins/main/skills/editor/SKILL.md': skill('editor'), 'plugins/main/skills/release/SKILL.md': playbook('release', 'writer editor', 'reviewer'),
+    'plugins/main/skills/release/rules.md': '# Rules\n\n## Release (REL)\n\n- **REL-1** Review first.\n', 'plugins/main/agents/reviewer.md': agent('reviewer'),
     'stackledger-skills.yaml': ['draft', 'ship'].map(name => `apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: ${name}\nspec:\n  color: "#E4002B"\n  stops: ["skill:writer", "skill:editor"]\n`).join('---\n'),
   });
   const target = join(base, 'home-out');
@@ -133,7 +134,7 @@ test.concurrent('Home in full and staff', async () => {
   {
     const home = main(html(target, ''));
     expect(home).toMatch(/3 components, 2 licences and 1 journey\./);
-    expect(home).toMatch(/2 skills, 1 playbook, 1 agent and 4 rules; 2 journeys and 0 marketplaces\./);
+    expect(home).toMatch(/2 skills, 1 playbook, 1 agent and 4 rules; 2 journeys and 1 marketplace\./);
     for (const path of ['map/', 'skills/', 'skill-map/', 'rules/']) expect(home, path).toContain(`href="${path}"`);
     expect(home).toContain('href="reports/"');
     expect(home).toContain('Your software and skills, mapped.');

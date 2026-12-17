@@ -127,3 +127,10 @@ test('Document order of served products', () => {
   expect(result.served.systems.map(s => s.metadata.name)).toEqual(['b']);
   expect(result.served.domains.map(s => s.metadata.name)).toEqual(['d']);
 });
+
+// catalogue-site, Links on item pages: a title that is blank once cleaned falls back to the URL's host.
+test('Link title blank after cleaning', async () => {
+  const { shownLinks } = await import('../../src/site/products.js');
+  const shown = shownLinks({ links: [{ url: 'https://docs.example.com/a', title: '\u0000\u0007' }, { url: 'https://git.example.com/b', title: 'Source' }] });
+  expect(shown.map(link => link.text)).toEqual(['docs.example.com', 'Source']);
+});
