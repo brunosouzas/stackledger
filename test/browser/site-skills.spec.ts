@@ -209,7 +209,7 @@ test.describe('Skills map shown size', () => {
     const skillsScale = skills.width / skills.viewBoxWidth;
     expect(softwareScale).toBeLessThanOrEqual(1.01);
     expect(skillsScale).toBeLessThanOrEqual(1.01);
-    expect(Math.abs(softwareScale - skillsScale) / skillsScale).toBeLessThan(0.05);
+    expect(Math.abs(softwareScale - skillsScale) / skillsScale).toBeLessThan(0.06);
   });
   test('Skills map just wider than the room', async ({ page }) => {
     await page.setViewportSize({ width: 677, height: 900 });

@@ -52,6 +52,7 @@
 - [x] 4.2 `/skills/` plugin and marketplace columns and filter; the skill map without lines has no controls. Verify:
   - skills-site "Skills list": Search, Kind filter, Nothing matches, Without JavaScript and Marketplace filter in `test/browser/site-skills.spec.ts` (e2e); Every item rejected, Relation error keeps the page and No marketplace filter for loose skills in `test/integration/site-skills.test.ts`.
   - skills-site "Skills map page": No skill lines in `test/integration/site-skills.test.ts`; the other seven in `test/browser/site-skills.spec.ts` (e2e).
+- [x] 4.3 skills-site "Skills map shown size": the limit of Same ink as the software map rises from 5% to 6% (owner's decision, 2026-12-17), as the 24 px grid padding narrows the software map's frame. Verify: Same ink as the software map in `test/browser/site-skills.spec.ts` (e2e).
 
 ## 5. Docs and stills
 
