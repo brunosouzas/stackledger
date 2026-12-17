@@ -45,6 +45,7 @@ import { skillsReport } from './skills-build.js';
 import { withProjectJourneys } from './project-journeys.js';
 import { withSoftwareLinks } from './software-links.js';
 import { buildNamedMaps, namedLinesByRef } from './named-maps.js';
+import { buildProducts, itemLinkUrls, withProductOfComponents, withShippedBy } from './products.js';
 import type { SkillSet } from '../skills/source.js';
 import { itemsOf } from '../skills/refs.js';
 
@@ -242,7 +243,7 @@ async function buildSite(staging: string, data: SiteData, hooks: BuildHooks, cal
   if (fontProblems.length) throw new Error(`The site has style the build does not allow: ${fontProblems.join('; ')}`);
   relativise(dir);
   // The staging folder's absolute path and random name, and the working copy, must not leak into a file.
-  const problems = scan(dir, [staging, work, basename(staging)], data.home.links.map(link => link.url), data.map.credit);
+  const problems = scan(dir, [staging, work, basename(staging)], data.home.links.map(link => link.url), data.map.credit, itemLinkUrls(data));
   if (problems.length) throw new Error(`The site has URL forms or inline code the build does not allow: ${problems.join('; ')}`);
   writeFileSync(join(dir, '_headers'), HEADERS);
   writeFileSync(join(dir, 'robots.txt'), ROBOTS);
@@ -271,14 +272,16 @@ export async function prepareBuild(folder: string | Loaded, stagingPath: string,
   // Item pages list the named-map lines that stop at them (catalogue-site, Named map lines on item pages).
   const namedLines = namedLinesByRef(named.pages);
   const withLines = <T extends { ref: string }>(page: T): T => { const lines = namedLines.get(page.ref.toLowerCase()); return lines ? { ...page, namedLines: lines } : page; };
-  const lined = { ...linked.site, components: linked.site.components.map(withLines) };
-  const skillsWithLines = linked.skills ? { ...linked.skills, items: linked.skills.items.map(withLines) } : undefined;
-  const joinedData = { ...lined, ...(skillsWithLines ? { skills: skillsWithLines } : {}), ...(named.pages.length ? { maps: named.pages } : {}) } as SiteData & { view: 'full' };
+  // Products and families join the catalogue with the skill set and the named maps (catalogue-site, Products division pages).
+  const products = buildProducts(catalogue, owners, named.pages, skillSet, linked.skills);
+  const lined = withProductOfComponents({ ...linked.site, components: linked.site.components.map(withLines) }, products);
+  const skillsWithLines = withShippedBy(linked.skills ? { ...linked.skills, items: linked.skills.items.map(withLines) } : undefined, products, skillSet);
+  const joinedData = { ...lined, ...(skillsWithLines ? { skills: skillsWithLines } : {}), ...(named.pages.length ? { maps: named.pages } : {}), ...(products ? { products } : {}) } as SiteData & { view: 'full' };
   // The home's modules need the report, the map and the skill set (catalogue-site, Home page content).
   const workbench = buildHome({
     report: joinedData.report, deprecated: joinedData.deprecatedUsed, map: joinedData.journeys.length > 0,
     software: { components: joinedData.components.length, licences: joinedData.licences.length, journeys: joinedData.journeys.length },
-    licences: joinedData.licences.length, ...(joinedData.skills ? { skills: joinedData.skills } : {}), links: joinedData.home.links,
+    licences: joinedData.licences.length, ...(joinedData.skills ? { skills: joinedData.skills } : {}), ...(products ? { products } : {}), links: joinedData.home.links,
   });
   const data: SiteData = { ...joinedData, workbench };
   const site = await buildSite(staging, data, hooks, siteData.calendar!);

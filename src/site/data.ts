@@ -36,6 +36,7 @@ import type { ProjectJourneys } from './project-journeys.js';
 import type { AffectedSkill } from './software-links.js';
 import type { ItemLink, SkillsData } from './skills-data.js';
 import type { HomeModules } from './home.js';
+import { shownLinks, type ProductRef, type ProductsData, type ShownLink } from './products.js';
 import type { NamedLine, NamedMapPage } from './named-maps.js';
 import { buildReport, type Group, type LicenceLink, type OneOffRow, type RenewalEntry, type Report, type TotalRow } from '../reports.js';
 
@@ -57,9 +58,15 @@ export interface Impact {
   skillsNote?: string;
 }
 export interface LineSummary { ref: string; slug: string; title: string; badge: string; color: string; badgeSvg: string; stops: number; href: string }
-export interface SoftwareRow { ref: string; href: string; title: string; kind: 'component' | 'licence'; type: string; state: string; owner: string; zone: string }
+export interface SoftwareRow { ref: string; href: string; title: string; kind: 'component' | 'licence'; type: string; state: string; owner: string; zone: string;
+  /** The product the component is a part of, joined by the build (src/site/products.ts); absent for none. */
+  product?: ProductRef }
 export interface ComponentPage {
   ref: string; slug: string; name: string; title: string; description?: string; type: string; lifecycle: string; owner: string; zone?: string; tags: string[];
+  /** The shown `metadata.links` (src/links.ts); absent for none. */
+  links?: ShownLink[];
+  /** The product the component is a part of, joined by the build (src/site/products.ts). */
+  product?: ProductRef;
   licences: (Link & { fields: Field[] })[]; journeys: Link[]; unresolved: string[]; impact: Impact;
   /** The lines of named maps that stop here (src/site/named-maps.ts), joined by the build. */
   namedLines?: NamedLine[];
@@ -69,7 +76,7 @@ export interface ComponentPage {
   skillsUsing?: ItemLink[];
   neighbourhood: Themed & { dependencies: Link[]; dependants: Link[] };
 }
-export interface LicencePage { ref: string; slug: string; name: string; title: string; owner: string; fields: Field[]; usedBy: Link[]; impact: Impact }
+export interface LicencePage { ref: string; slug: string; name: string; title: string; owner: string; links?: ShownLink[]; fields: Field[]; usedBy: Link[]; impact: Impact }
 export interface JourneyPage extends LineSummary { strip: Themed; stopList: (Link & { lines: Link[] })[] }
 /** Report amounts as the page shows them: two decimals, or `—` when no complete licence adds to it. */
 export interface MoneyRow { currency: string; monthly: string; yearly: string; incomplete: number }
@@ -99,6 +106,8 @@ interface SiteBase {
   skills?: SkillsData;
   /** The named maps (src/site/named-maps.ts); absent when the catalogue has none. */
   maps?: NamedMapPage[];
+  /** The Products division (src/site/products.ts); absent without a valid system. */
+  products?: ProductsData;
   /** The Workbench home's modules (src/site/home.ts), joined by the build once the skill set is known. */
   workbench?: HomeModules;
 }
@@ -189,8 +198,10 @@ class PageBuilder {
       .sort((one, two) => compareRefs(one.ref, two.ref))
       .map(licence => ({ ...this.link(licence.ref), fields: fields(licence.entity) }));
     const zone = summary(item).zone;
+    const links = shownLinks(metadata);
     return {
       ref: item.ref, slug: item.name.toLowerCase(), name: item.name, title: titleOf(item),
+      ...(links.length ? { links } : {}),
       ...(metadata.description === undefined ? {} : { description: metadata.description }),
       type: spec.type, lifecycle: spec.lifecycle, owner: displayOwner(this.owners, spec.owner), ...(zone === undefined ? {} : { zone }),
       tags: (metadata.tags ?? []).filter(tag => typeof tag === 'string'),
@@ -208,8 +219,10 @@ class PageBuilder {
 
   licence(item: Extract<Item, { kind: 'licence' }>): LicencePage {
     const near = neighbourhood(this.graph, item);
+    const links = shownLinks(item.entity.metadata);
     return {
       ref: item.ref, slug: item.name.toLowerCase(), name: item.name, title: titleOf(item), owner: displayOwner(this.owners, item.entity.spec.owner),
+      ...(links.length ? { links } : {}),
       fields: fields(item.entity),
       usedBy: near.dependants.map(node => this.nodeLink(node)),
       impact: this.impact(item),

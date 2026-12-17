@@ -2,6 +2,7 @@
 // Licence page (catalogue-site, Licence page content): every licence field, the components
 // that use it and the impact of removing it.
 import Base from '../../layouts/Base.astro';
+import ItemLinks from '../../components/ItemLinks.astro';
 import Impact from '../../components/Impact.astro';
 import LinkOrText from '../../components/LinkOrText.astro';
 import { rootFor, site } from '../../lib/site';
@@ -36,6 +37,7 @@ const root = rootFor(Astro.url.pathname);
           }
         </dl>
       </section>
+      <ItemLinks root={root} links={page.links} />
       <section class="card" aria-labelledby="used-by">
         <h2 id="used-by" class="card-title">Used by</h2>
         {

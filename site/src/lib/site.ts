@@ -22,4 +22,4 @@ export function href(root: string, path: string): string {
 }
 
 /** A page's entry in its division's sub-navigation (components/SubNav.astro); 'not-found' has none. */
-export type Page = 'not-found' | 'home' | 'map' | 'maps' | 'software' | 'journeys' | 'reports' | 'skills' | 'skill-map' | 'rules';
+export type Page = 'not-found' | 'home' | 'map' | 'maps' | 'software' | 'journeys' | 'reports' | 'skills' | 'skill-map' | 'rules' | 'products';

@@ -154,6 +154,23 @@ test('Problem that breaks no rule', () => {
   expect(line).not.toMatch(/\[[A-Z]+-\d+\]$/);
 });
 
+test('Rule in both outputs', () => {
+  const text = run(['skills', 'validate', 'repo'], longDescription());
+  const json = JSON.parse(run(['skills', 'validate', 'repo', '--json'], longDescription()).stdout);
+  expect(text.stdout.split('\n')[0]!.endsWith(' [DESC-1]')).toBe(true);
+  expect(json.problems[0].rule).toBe('DESC-1');
+});
+
+test('Problem without a rule in JSON', () => {
+  const root = skillSet({ 'repo/skills/writer/SKILL.md': skill('writer'), 'repo/skills/empty/README.md': 'Not a skill.\n' });
+  mkdirSync(join(root, 'repo/other'), { recursive: true });
+  symlinkSync(join(root, 'repo/other'), join(root, 'repo/skills/linked'));
+  const json = JSON.parse(run(['skills', 'validate', 'repo', '--json'], root).stdout);
+  const found = json.problems.find((p: { path: string }) => p.path.includes('linked'));
+  expect(found).toBeDefined();
+  expect(Object.hasOwn(found, 'rule')).toBe(false);
+});
+
 test('Help names the standard', () => {
   const result = run(['--help']);
   expect(result.stdout).toContain('skill-standard 0.2.0');

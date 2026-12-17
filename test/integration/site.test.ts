@@ -654,7 +654,7 @@ test('Link with the brunosouzas icon', () => {
   }
 });
 
-test('Hostile icon title', () => {
+test('Hostile title in a new-tab link', () => {
   for (const site of [hostile.site]) {
     const html = read(site, 'index.html');
     const [anchor] = iconRow(html)!;

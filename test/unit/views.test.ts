@@ -2,7 +2,7 @@
 import { test, expect } from 'vitest';
 import { applyView, resolveHidden, type ViewName } from '../../src/views.js';
 import { buildGraph, findItems, itemDetail, impact, gaps, lookup, type Item } from '../../src/graph.js';
-import { component, licence, settings, check, checkFiles, set } from './helpers.js';
+import { component, licence, system, domain, settings, check, checkFiles, set } from './helpers.js';
 type Checked = ReturnType<typeof check>;
 const view = (result: Checked, name: ViewName = 'staff') => applyView(result.served, name, resolveHidden(result));
 const details = (result: Checked, name: ViewName = 'staff') => view(result, name).licences[0]!.spec.licence ?? {};
@@ -64,3 +64,17 @@ test('Order does not reveal the hidden field', () => {
  expect(itemDetail(graph, lookup(graph, 'resource:a-tool') as Item)).toMatchObject({ spec: { licence: { vendor: 'Northwind Studio', status: 'active' } } });
 });
 test('Views are deep copies', () => { const result = check(full()); view(result, 'full').licences[0]!.spec.licence.vendor = 'changed'; expect(result.served.licences[0]!.spec.licence.vendor).toBe('Northwind Studio'); });
+test('Links on a licence', () => { const result = view(check(set(licence(), 'metadata.links', [{ url: 'https://vendor.example.com/account' }]))); expect(result.licences[0]!.metadata).not.toHaveProperty('links'); expect(view(check(set(licence(), 'metadata.links', [{ url: 'https://vendor.example.com/account' }])), 'full').licences[0]!.metadata).toHaveProperty('links'); });
+test('Links and product on a component', () => {
+  const value = set(set(component(), 'metadata.links', [{ url: 'https://github.example.com/northwind/editor' }]), 'spec.system', 'loomwork-cli');
+  const result = view(check(value, system()));
+  expect(result.components[0]!.metadata).not.toHaveProperty('links');
+  expect(result.components[0]!.spec).not.toHaveProperty('system');
+});
+test('Full view', () => {
+  const value = set(system(), 'metadata.annotations', { 'stackledger/spdx': 'Apache-2.0' });
+  const result = view(check(value), 'full');
+  expect(result.systems).toHaveLength(1);
+  expect(result.systems[0]!.metadata.annotations).toEqual({ 'stackledger/spdx': 'Apache-2.0' });
+});
+test('Staff view', () => { const result = view(check(system(), domain())); expect(result.systems).toEqual([]); expect(result.domains).toEqual([]); });

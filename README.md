@@ -49,6 +49,7 @@ What it does:
 - **One private site.** Everything in the catalogue on one site behind sign-in, for the people who may see all of it, costs and renewal dates included. (The `staff` view that hid them is deprecated.)
 - **A local preview, with no repository.** `stackledger preview` serves a built site on `127.0.0.1` only; see [using it locally](docs/local.md).
 - **An MCP server**, so your AI agent can query and check the catalogue.
+- **What you build, not only what you use.** Backstage `System` (a product) and `Domain` (a family) documents give a Products division: each product with its parts, the channels it ships on, the licence it is published under, its links and the plugin marketplace it ships; each family with its products and a map. Components, licences, products and families can carry `metadata.links` to their repository, docs or registry page.
 - **Your agent skills on the same site.** Skills, playbooks and agents with their declared relations, rules and a skills metro map whose lines are your journeys (kinds of work) and whose zones are your plugin marketplaces. Skills that declare the software they need link to its pages, and a component shows which skills a change would affect.
 
 ## How it works
@@ -149,11 +150,11 @@ cd /path/to/skills && node /path/to/stackledger/dist/cli.js skills map . --out d
 
 ## The website
 
-`stackledger build` makes one static site from one catalogue, with every field: costs, renewal dates, payers, seats, password-manager references and notes. It has a **Software** division (the map at `/map/`, list, journeys and reports) and, when given a skill set, a **Skills** division. The site title (`stackledger` unless `spec.site.title` sets one) opens a **home page** at `/`, a workbench of modules that answer what needs attention, what the map looks like, what it costs, what renews next, what software and skills there are and, if you list them in `spec.site.home.links`, where else to go. Serve it only behind sign-in, for people who may see all of it, publishing every file of the output folder except its `.stackledger-build` marker; `spec.map.backdrop: london` (from 0.6.0) draws the software map over central London from OpenStreetMap data, with the credit in the map and under it on the map page ([the map](docs/map.md#backdrop)). [docs/site.md](docs/site.md) explains the pages, the hosting and the security rules. Screenshots from the fictitious [demo catalogue](examples/demo/), dated 2027-06-01; the [public demo](https://stackledger-demo.pages.dev/) is the same site, built with the latest release ([docs/demo.md](docs/demo.md)):
+`stackledger build` makes one static site from one catalogue, with every field: costs, renewal dates, payers, seats, password-manager references and notes. It has a **Software** division (the map at `/map/`, list, journeys and reports), when given a skill set a **Skills** division and, when the catalogue has a `System`, a **Products** division. The site title (`stackledger` unless `spec.site.title` sets one) opens a **home page** at `/`, a workbench of modules that answer what needs attention, what the map looks like, what it costs, what renews next, what software and skills there are, what you build (with a `System`) and, if you list them in `spec.site.home.links`, where else to go. Serve it only behind sign-in, for people who may see all of it, publishing every file of the output folder except its `.stackledger-build` marker; `spec.map.backdrop: london` (from 0.6.0) draws the software map over central London from OpenStreetMap data, with the credit in the map and under it on the map page ([the map](docs/map.md#backdrop)). [docs/site.md](docs/site.md) explains the pages, the hosting and the security rules. Screenshots from the fictitious [demo catalogue](examples/demo/), dated 2027-06-01; the [public demo](https://stackledger-demo.pages.dev/) is the same site, built with the latest release ([docs/demo.md](docs/demo.md)):
 
 | | |
 |---|---|
-| ![Home page with the attention, map, cost, renewals, software, skills and links modules](docs/images/site-home.png) | ![Map page with the metro map, line buttons and map symbols](docs/images/site-map-light.png) |
+| ![Home page with the attention, map, cost, renewals, software, skills, products and links modules](docs/images/site-home.png) | ![Map page with the metro map, line buttons and map symbols](docs/images/site-map-light.png) |
 | **Home**: the site title opens it; what needs attention, the map, costs, renewals, counts and your own links from `spec.site.home` | **Map** (`/map/`): zoom, pan, zone filter; the line buttons highlight a journey |
 | ![The same map page in the dark theme](docs/images/site-map-dark.png) | |
 | **Dark theme**, remembered across pages | |
@@ -163,8 +164,8 @@ cd /path/to/skills && node /path/to/stackledger/dist/cli.js skills map . --out d
 | **Licence**: cost, renewal, payer and seats | |
 | ![Journeys list with each line's badge and stop count](docs/images/site-journeys.png) | ![Journey page with its stops on a strip and the interchanges](docs/images/site-journey.png) |
 | **Journeys** | **Journey**: stops in order, with the other lines at each interchange |
-| ![Reports page with the recurring cost per currency and the renewals](docs/images/site-reports.png) | |
-| **Reports**: renewals, cost per month and year per currency and group, and the calendar file | |
+| ![Reports page with the recurring cost per currency and the renewals](docs/images/site-reports.png) | ![Products page with the families, products, channels and published under modules](docs/images/site-products.png) |
+| **Reports**: renewals, cost per month and year per currency and group, and the calendar file | **Products** (`/products/`): families, products, channels and the licences they are published under |
 
 ## Skills on the site
 
@@ -198,7 +199,7 @@ The skills map is drawn from `stackledger-skills.yaml`: `Line` and `MapLayout` d
 
 ## Catalogue format
 
-A catalogue is a folder of YAML files: Backstage `Component` documents for software, `Resource` documents with `spec.type: licence` for licences, plus `Line` journeys, one `MapLayout` with station positions and zones, and an optional `Settings` document for the site's title, home page, colours and map. The [format reference](docs/catalogue-format.md) describes every field, how references work, which problems are warnings, and how to share the folder with a Backstage instance. Keep real data in its own private repository; this example is fictitious. Save it as `catalogue.yaml` in an empty folder and run `validate` on that folder:
+A catalogue is a folder of YAML files: Backstage `Component` documents for software, `Resource` documents with `spec.type: licence` for licences, optional `System` (a product) and `Domain` (a family) documents, plus `Line` journeys, one `MapLayout` with station positions and zones, and an optional `Settings` document for the site's title, home page, colours and map. The [format reference](docs/catalogue-format.md) describes every field, how references work, which problems are warnings, and how to share the folder with a Backstage instance. Keep real data in its own private repository; this example is fictitious. Save it as `catalogue.yaml` in an empty folder and run `validate` on that folder:
 
 ```yaml
 apiVersion: backstage.io/v1alpha1

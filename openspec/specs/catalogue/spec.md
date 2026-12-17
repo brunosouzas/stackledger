@@ -79,8 +79,12 @@ A file with a YAML syntax error or a duplicate key SHALL get an error at the pos
 Each document SHALL be checked in this order, and SHALL stop at the first step that reports an error or says stop: `kind` present; ignored kind (stop); `apiVersion` and `kind` pair; name; non-licence `Resource` (stop); fields of its kind; secret scan. Cross-document rules run last and use only documents that passed the name step and are not later duplicates.
 
 #### Scenario: Ignored kind without a name
-- **WHEN** a `System` document has no `metadata.name`
+- **WHEN** an `API` document has no `metadata.name`
 - **THEN** it is counted as ignored and there is no problem
+
+#### Scenario: System without a name
+- **WHEN** a `System` document has no `metadata.name`
+- **THEN** it gets an error on `metadata.name` and is not counted as ignored
 
 #### Scenario: Unsupported pair without a name
 - **WHEN** a document has `apiVersion: example.com/v1`, `kind: Component` and no `metadata.name`
@@ -121,7 +125,7 @@ Two documents of the same kind SHALL NOT share a name, ignoring case. The later 
 - **THEN** it gets an error on `metadata.name`
 
 ### Requirement: Supported kinds
-A checked document SHALL be one of: `backstage.io/v1alpha1` `Component`; `backstage.io/v1alpha1` `Resource`; `stackledger/v1alpha1` `Line`; `stackledger/v1alpha1` `MapLayout`; `stackledger/v1alpha1` `Settings`. Any other `apiVersion` and `kind` pair SHALL be an error.
+A checked document SHALL be one of: `backstage.io/v1alpha1` `Component`; `backstage.io/v1alpha1` `Resource`; `backstage.io/v1alpha1` `System`; `backstage.io/v1alpha1` `Domain`; `stackledger/v1alpha1` `Line`; `stackledger/v1alpha1` `MapLayout`; `stackledger/v1alpha1` `Settings`. Any other `apiVersion` and `kind` pair SHALL be an error.
 
 #### Scenario: Unsupported pair
 - **WHEN** a document has `apiVersion: stackledger/v1alpha1` and `kind: Component`
@@ -129,18 +133,26 @@ A checked document SHALL be one of: `backstage.io/v1alpha1` `Component`; `backst
 
 #### Scenario: Kind in the wrong case
 - **WHEN** a document has `kind: component`
-- **THEN** it gets an error naming the supported kinds, `Settings` included
+- **THEN** it gets an error naming the supported kinds, `Settings`, `System` and `Domain` included
 
 #### Scenario: Settings is a supported kind
 - **WHEN** a document has `apiVersion: stackledger/v1alpha1`, `kind: Settings`, `metadata.name: settings` and `spec: {}`
 - **THEN** it has no problem
 
+#### Scenario: System in the wrong apiVersion
+- **WHEN** a document has `apiVersion: stackledger/v1alpha1` and `kind: System`
+- **THEN** it gets an error naming the supported pair for `System`
+
 ### Requirement: Ignored Backstage kinds
-A document whose `kind` is `System`, `API`, `Group`, `User`, `Domain`, `Location` or `Template` SHALL be counted as ignored, whatever its `apiVersion`, and SHALL NOT be checked further, secret scan included.
+A document whose `kind` is `API`, `Group`, `User`, `Location` or `Template` SHALL be counted as ignored, whatever its `apiVersion`, and SHALL NOT be checked further, secret scan included.
 
 #### Scenario: Backstage catalogue with extra kinds
-- **WHEN** the folder holds one `Component`, one `System`, and one `User` whose `spec.profile.email` is an e-mail address
+- **WHEN** the folder holds one `Component`, one `API`, and one `User` whose `spec.profile.email` is an e-mail address
 - **THEN** one component is checked, two documents are counted as ignored, and there is no problem
+
+#### Scenario: System is no longer ignored
+- **WHEN** the folder holds a `System` with no `spec.owner`
+- **THEN** it is not counted as ignored and gets an error on `spec.owner`
 
 ### Requirement: Resources that are not licences
 A `Resource` SHALL have `spec.type`. A `Resource` whose `spec.type` is not exactly `licence` SHALL be counted as ignored after the identity check, and it can still be the target of a reference. When `spec.type` is `license` or `Licence` in any case, it SHALL also get a warning that it is not read as a licence.
@@ -158,10 +170,14 @@ A `Resource` SHALL have `spec.type`. A `Resource` whose `spec.type` is not exact
 - **THEN** it gets an error on `spec.type`
 
 ### Requirement: Fields outside the format
-In a `Component` and in a `Resource` outside `spec.licence`, fields this spec does not list SHALL be accepted and ignored, so Backstage files read as they are. In `spec.licence`, a `Line`, a `MapLayout` and a `Settings` document, an unlisted field SHALL be an error.
+In a `Component`, a `System`, a `Domain` and a `Resource` outside `spec.licence`, fields this spec does not list SHALL be accepted and ignored, so Backstage files read as they are. In `spec.licence`, a `Line`, a `MapLayout` and a `Settings` document, an unlisted field SHALL be an error.
 
 #### Scenario: Backstage fields on a component
-- **WHEN** a component has `metadata.links`, `metadata.namespace: default`, `spec.system` and `spec.providesApis`
+- **WHEN** a component has `metadata.namespace: default`, `spec.providesApis` and `spec.subcomponentOf`
+- **THEN** there is no problem
+
+#### Scenario: Backstage fields on a system
+- **WHEN** a system has `spec.type: product` and `spec.providesApis`
 - **THEN** there is no problem
 
 #### Scenario: Typo in a licence
@@ -296,7 +312,7 @@ A `Line` SHALL have `spec.color` as `#` and six hexadecimal digits in any case, 
 - **THEN** the later one gets an error naming the earlier one
 
 ### Requirement: Line stops
-Each stop SHALL be a reference of kind `component` that matches a component, and SHALL appear at most once in its line. Two lines with the same colour, ignoring case, SHALL get a warning on the later one.
+Each stop SHALL be a reference of kind `component` that matches a component, or `skill:<name>`, `playbook:<name>` or `agent:<name>` naming an item of the skill set, and SHALL appear at most once in its line. Two lines with the same colour, ignoring case, SHALL get a warning on the later one.
 
 #### Scenario: Stop visited twice
 - **WHEN** a line's stops are `component:a`, `component:b`, `component:a`
@@ -304,7 +320,7 @@ Each stop SHALL be a reference of kind `component` that matches a component, and
 
 #### Scenario: Stop that is a licence
 - **WHEN** a stop is `resource:licence-slack`
-- **THEN** it gets an error saying stops must be components
+- **THEN** it gets an error saying stops must be components or skill items
 
 #### Scenario: Missing stop
 - **WHEN** a stop is `component:ghost` and no such component exists
@@ -314,12 +330,24 @@ Each stop SHALL be a reference of kind `component` that matches a component, and
 - **WHEN** two lines have the colours `#FF0000` and `#ff0000`
 - **THEN** the later one gets a warning on `spec.color`
 
+#### Scenario: Skill stop
+- **WHEN** a line's stops are `component:editor` and `skill:writer`
+- **THEN** the stop `skill:writer` is not read as a component and has no error of kind
+
+#### Scenario: Unknown kind of stop
+- **WHEN** a stop is `team:core`
+- **THEN** it gets an error saying stops must be components or skill items
+
 ### Requirement: Map layout
-A catalogue SHALL have at most one `MapLayout`; only the earliest is used. Its `spec.stations` maps references to a position `[column, row]` of two integers of zero or more. Each reference SHALL match a component, and two references SHALL NOT share a position.
+A catalogue SHALL have at most one `MapLayout` without `spec.lines`, the software map; only the earliest is used. Its `spec.stations` maps references to a position `[column, row]` of two integers of zero or more. Each reference SHALL match a component, and two references SHALL NOT share a position.
 
 #### Scenario: Second layout
-- **WHEN** two `MapLayout` documents exist
+- **WHEN** two `MapLayout` documents without `spec.lines` exist
 - **THEN** the later one gets an error and its stations are not used
+
+#### Scenario: Named layouts are not counted
+- **WHEN** one `MapLayout` without `spec.lines` and two with `spec.lines` exist
+- **THEN** no layout gets this error
 
 #### Scenario: Two stations in one cell
 - **WHEN** `component:a` and then `component:b` are both at `[3, 2]`
@@ -333,6 +361,10 @@ A catalogue SHALL have at most one `MapLayout`; only the earliest is used. Its `
 - **WHEN** `spec.stations` has `component:ghost` and no such component exists
 - **THEN** it gets an error on that station
 
+#### Scenario: Skill station on the software map
+- **WHEN** the software layout has the station `skill:writer`
+- **THEN** it gets an error saying a skill station belongs on a named map
+
 ### Requirement: Positions and lines agree
 A component that is a stop of a line and has no position SHALL get one warning, at its first stop in document order, saying the map will place it. A component with a position that is a stop of no line SHALL get one warning, at its station entry, saying the map will not show it.
 
@@ -345,7 +377,7 @@ A component that is a stop of a line and has no position SHALL get one warning, 
 - **THEN** each component that is a stop gets one warning, and there is no error
 
 ### Requirement: Zones
-A `MapLayout` MAY declare `spec.zones`, a list of zones each with `name` (unique, ignoring case), `title` (non-empty) and `color` (as for lines). A component joins a zone with the label `stackledger/zone: <zone name>`, which SHALL name a declared zone, compared ignoring case.
+A `MapLayout` MAY declare `spec.zones`, a list of zones each with `name` (unique, ignoring case), `title` (non-empty) and `color` (as for lines). A component of the software map joins a zone with the label `stackledger/zone: <zone name>`, which SHALL name a declared zone of the software layout, compared ignoring case. A zone of a named map MAY list `members`, references of its stations, instead.
 
 #### Scenario: Zone name in another case
 - **WHEN** a component has the label `stackledger/zone: Finance` and the zone `finance` is declared
@@ -355,9 +387,17 @@ A `MapLayout` MAY declare `spec.zones`, a list of zones each with `name` (unique
 - **WHEN** a component has the label `stackledger/zone: finance` and no zone `finance` is declared
 - **THEN** it gets an error on that label
 
+#### Scenario: Zone declared only on a named map
+- **WHEN** a component has the label `stackledger/zone: tools` and only a named map declares the zone `tools`
+- **THEN** it gets an error on that label
+
 #### Scenario: Duplicate zone
 - **WHEN** two zones are named `finance` and `Finance`
 - **THEN** the later one gets an error
+
+#### Scenario: Members on the software map
+- **WHEN** the software layout declares a zone with `members`
+- **THEN** it gets an error on `members` saying only a named map lists members
 
 ### Requirement: No secret keys
 In checked documents, a key at any depth whose name, or the part after its last `/`, is `password`, `secret`, `token`, `apikey` or `privatekey`, ignoring case, `-` and `_`, SHALL be an error. The message SHALL NOT repeat the value.
@@ -665,3 +705,171 @@ A valid `spec.views.staff.hide` SHALL get a warning on it saying the site shows 
 #### Scenario: Invalid hide list
 - **WHEN** `spec.views.staff.hide` lists `price`
 - **THEN** it gets the error on `spec.views.staff.hide[0]`, not the warning
+
+### Requirement: Named maps
+A `MapLayout` with `spec.lines`, a list of one to 50 distinct names of `Line` documents, SHALL be a named map: `metadata.name` its name, `metadata.title` its optional title, `spec.stations` and `spec.zones` its own. A station SHALL be a component or a skill item. A zone member SHALL name a station of the map. A line listed by a named map SHALL be drawn on named maps only.
+
+#### Scenario: Named map
+- **WHEN** a `MapLayout` named `family` has `spec.lines: [tools]` and the line `tools` exists
+- **THEN** it has no problem and the line `tools` is not a line of the software map
+
+#### Scenario: Line that does not exist
+- **WHEN** `spec.lines` has `ghost` and no `Line` has that name
+- **THEN** it gets an error on that entry
+
+#### Scenario: Line listed twice
+- **WHEN** `spec.lines` has `tools` and `Tools`
+- **THEN** the later entry gets an error
+
+#### Scenario: Empty list
+- **WHEN** `spec.lines` is empty
+- **THEN** it gets an error on `spec.lines`
+
+#### Scenario: Same line on two maps
+- **WHEN** two named maps list the line `tools`
+- **THEN** there is no problem and both draw it
+
+#### Scenario: Stop without position
+- **WHEN** a line of a named map has a stop that is not a station of that map
+- **THEN** it gets one warning at that stop, saying the map will place it
+
+#### Scenario: Position without stop
+- **WHEN** a station of a named map is a stop of none of its lines
+- **THEN** it gets one warning at the station entry
+
+#### Scenario: Member that is not a station
+- **WHEN** a zone lists `component:ghost` and the map has no such station
+- **THEN** it gets an error on that member
+
+#### Scenario: Skill stop on a line no named map lists
+- **WHEN** a line has the stop `skill:writer` and no named map lists the line
+- **THEN** it gets a warning on that stop saying no map draws it
+
+#### Scenario: Map name in a page path
+- **WHEN** a named map is named `family map`
+- **THEN** it gets an error on `metadata.name` (the catalogue name rule)
+
+### Requirement: Domain and System fields
+A `Domain` and a `System` SHALL have `spec.owner` as a non-empty string, and MAY have `metadata.title`, `metadata.description`, `metadata.labels`, `metadata.annotations` and `metadata.tags` with the types of "Metadata types". A domain or system that breaks this gets an error, as a component does; it is not valid.
+
+#### Scenario: Minimal system
+- **WHEN** a document has only `apiVersion: backstage.io/v1alpha1`, `kind: System`, `metadata.name: loomwork-cli` and `spec.owner: group:loomwork`
+- **THEN** it has no problem
+
+#### Scenario: Domain without owner
+- **WHEN** a `Domain` has no `spec.owner`
+- **THEN** it gets an error on `spec.owner`
+
+### Requirement: Product and family references
+`spec.domain` of a system and `spec.system` of a component SHALL be references written `<name>`, `<kind>:<name>` or `<kind>:default/<name>`, the kind `domain` or `system` respectively, in any case. Each SHALL match only a valid domain or system, ignoring case. One that matches none, names another kind or another namespace SHALL get a warning on the field, and the item belongs to no family or product.
+
+#### Scenario: Part of a product
+- **WHEN** a component has `spec.system: System:default/Loomwork-CLI` and the valid system `loomwork-cli` exists
+- **THEN** it has no problem and is a part of `loomwork-cli`
+
+#### Scenario: Product that does not exist
+- **WHEN** a component has `spec.system: ghost` and no system is named `ghost`
+- **THEN** it gets a warning on `spec.system`, no error, and is a part of no product
+
+#### Scenario: Product with an error
+- **WHEN** a component has `spec.system: loomwork-cli` and the system `loomwork-cli` has no `spec.owner`
+- **THEN** the component gets a warning on `spec.system` and is a part of no product
+
+#### Scenario: Family that does not exist
+- **WHEN** a system has `spec.domain: ghost` and no domain is named `ghost`
+- **THEN** it gets a warning on `spec.domain`, no error, and belongs to no family
+
+#### Scenario: Family in another kind or namespace
+- **WHEN** a system has `spec.domain: component:editor`, and another has `spec.domain: domain:payments/loomwork`
+- **THEN** each gets a warning on `spec.domain`
+
+### Requirement: Channel and published licence
+On a `System`, `stackledger/channel` SHALL be a comma list of one to 10 distinct identifiers of lowercase letters, digits and hyphens, a repeated one read once. `stackledger/spdx` SHALL be at most 100 characters of IDs (letters, digits, `.`, `-`, `+` and `:`, so `LicenseRef-` and `DocumentRef-` fit) joined by `AND`, `OR` or `WITH` in upper case, with balanced parentheses, an ID first and last. A malformed value SHALL be an error on the annotation.
+
+#### Scenario: Valid product annotations
+- **WHEN** a system has `stackledger/channel: npm, maven-central, npm` and `stackledger/spdx: (Apache-2.0 OR MIT) AND LicenseRef-Loom`
+- **THEN** it has no problem and its channels are `npm` and `maven-central`
+
+#### Scenario: Channel with a space inside
+- **WHEN** a system has `stackledger/channel: maven central`
+- **THEN** it gets an error on `metadata.annotations["stackledger/channel"]`
+
+#### Scenario: Eleven channels
+- **WHEN** a system's `stackledger/channel` lists 11 distinct identifiers
+- **THEN** it gets an error on that annotation
+
+#### Scenario: Not an SPDX expression
+- **WHEN** a system has `stackledger/spdx: <b>MIT</b>`, and others `MIT AND`, `(MIT` and `MIT or Apache-2.0`
+- **THEN** each gets an error on `metadata.annotations["stackledger/spdx"]`
+
+### Requirement: Marketplace and family map
+On a `System`, `stackledger/marketplace` SHALL be one marketplace name in the form of "Manifest names and positions" of skill-source, upper case accepted, compared ignoring ASCII case. On a `Domain`, `stackledger/map` SHALL name a named map, ignoring case. A malformed value, or a map that is not a named map, SHALL be an error on the annotation.
+
+#### Scenario: Valid marketplace and map
+- **WHEN** a system has `stackledger/marketplace: Loomwork-Skills` and a domain has `stackledger/map: family`, a named map
+- **THEN** neither has a problem
+
+#### Scenario: Marketplace with an underscore
+- **WHEN** a system has `stackledger/marketplace: loom_skills`
+- **THEN** it gets an error on `metadata.annotations["stackledger/marketplace"]`
+
+#### Scenario: Family map that does not exist
+- **WHEN** a domain has `stackledger/map: ghost` and no named map is named `ghost`
+- **THEN** it gets an error on `metadata.annotations["stackledger/map"]`
+
+#### Scenario: Family map that is the software map
+- **WHEN** a domain's `stackledger/map` names the `MapLayout` without `spec.lines`
+- **THEN** it gets an error on that annotation saying it must name a named map
+
+### Requirement: Annotations of products
+A `System` annotation whose key starts with `stackledger/` SHALL be `stackledger/channel`, `stackledger/spdx` or `stackledger/marketplace`; a `Domain` one SHALL be `stackledger/map`. Any other such key gets a warning on the key, naming the keys its kind allows.
+
+#### Scenario: Typo on a system
+- **WHEN** a system has `stackledger/channels: npm`
+- **THEN** it gets a warning on `metadata.annotations["stackledger/channels"]` naming the three keys of a system
+
+#### Scenario: Family key on a system
+- **WHEN** a system has `stackledger/map: family`
+- **THEN** it gets a warning on that key
+
+### Requirement: Products are scanned
+Systems and domains SHALL be checked documents for "No secret keys", "No secret values" and "E-mail addresses", as components are.
+
+#### Scenario: Token key on a system
+- **WHEN** a system has the annotation `deploy/token: abc123`
+- **THEN** it gets an error on that key whose message does not repeat `abc123`
+
+#### Scenario: E-mail on a domain
+- **WHEN** a domain's description contains `alex@example.com`
+- **THEN** it gets a warning and no error
+
+### Requirement: Entity links
+A `Component`, a licence, a `System` and a `Domain` MAY have `metadata.links`, a list of mappings with `url`, which SHALL pass the URL rule of "Home settings", optional `title` (1 to 60 characters) and optional `icon` (a string). An entry that breaks this, or a `metadata.links` that is not a list, SHALL get a warning and SHALL NOT be shown. The first 20 valid entries are shown; more SHALL get one warning on `metadata.links`.
+
+#### Scenario: Valid links
+- **WHEN** a component has `metadata.links` with `{url: https://github.example.com/northwind/editor, title: Source, icon: github, type: repository}`
+- **THEN** it has no problem and the link is shown
+
+#### Scenario: Relative URL
+- **WHEN** a link's `url` is `/docs/editor`
+- **THEN** it gets a warning on `metadata.links[0].url` and the link is not shown
+
+#### Scenario: Script URL
+- **WHEN** a link's `url` is `javascript:alert(1)`
+- **THEN** it gets a warning on that field and the link is not shown
+
+#### Scenario: URL past the home link rule
+- **WHEN** one link's `url` has 2,049 characters and another's holds a tab character
+- **THEN** each gets a warning on its `url` and neither is shown
+
+#### Scenario: Not a list
+- **WHEN** a system has `metadata.links: https://example.org/`
+- **THEN** it gets a warning on `metadata.links` and no link is shown
+
+#### Scenario: Twenty-one links
+- **WHEN** a system has 21 valid links
+- **THEN** it gets one warning on `metadata.links` and only the first 20 are shown
+
+#### Scenario: Long title
+- **WHEN** a link's `title` has 61 characters
+- **THEN** it gets a warning on that title and the link is not shown

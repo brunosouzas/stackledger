@@ -330,8 +330,8 @@ for (const [width, inset] of [[375, 16], [1024, 24]] as const) {
   });
 }
 
-// catalogue-site "Tab bar": Tab bar on a phone, with /extra/'s 60-character title and its skill set.
-test('Tab bar on a phone', async ({ page }) => {
+// catalogue-site "Tab bar": Four tabs on a phone, with /extra/'s 60-character title, its skill set and a system.
+test('Four tabs on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto('/extra/map/');
   const header = page.locator('header');
@@ -342,6 +342,27 @@ test('Tab bar on a phone', async ({ page }) => {
   });
   expect(outside).toEqual([]);
   const targets = header.locator('a.tab, [data-theme-switch]');
+  await expect(header.locator('a.tab')).toHaveText(['Overview', 'Software', 'Skills', 'Products']);
+  await expect(targets).toHaveCount(5);
+  for (const box of await targets.evaluateAll(elements => elements.map(element => { const { width, height } = element.getBoundingClientRect(); return { width, height}; }))) {
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+});
+
+// catalogue-site "Tab bar": Tab bar on a phone, with /extra-plain/'s 60-character title and its skill set, no system.
+test('Tab bar on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/extra-plain/map/');
+  const header = page.locator('header');
+  const outside = await header.evaluate(element => {
+    const width = document.documentElement.clientWidth;
+    return [...element.querySelectorAll('*')].filter(child => { const box = child.getBoundingClientRect(); return box.width > 0 && (box.right > width + 0.5 || box.width > width + 0.5); })
+      .map(child => `${child.tagName.toLowerCase()}.${child.className}`);
+  });
+  expect(outside).toEqual([]);
+  const targets = header.locator('a.tab, [data-theme-switch]');
+  await expect(header.locator('a.tab')).toHaveText(['Overview', 'Software', 'Skills']);
   await expect(targets).toHaveCount(4);
   for (const box of await targets.evaluateAll(elements => elements.map(element => { const { width, height } = element.getBoundingClientRect(); return { width, height}; }))) {
     expect(box.width).toBeGreaterThanOrEqual(24);

@@ -12,7 +12,8 @@
  * configuration that the installed packages then lack (catalogue-site, Missing font file), and
  * `pageEdit` { page, kind } changes one page right after Astro wrote it: kind
  * `style` adds <style>p{color:red}</style> to its head (Other style still fails), kind `font-css`
- * changes one character of its font CSS (Font CSS differs between pages).
+ * changes one character of its font CSS (Font CSS differs between pages), kind
+ * `html` adds the markup in `html` to the end of its body.
  * Failures are reported as src/cli.ts reports them (exit 1 for internal errors, 2 for usage errors).
  * When a swap happened, a last stderr line lists any change made after it ("changes after the swap: none").
  */
@@ -40,7 +41,8 @@ if (plan.pageEdit) {
   hooks.afterAstro = dir => {
     const path = join(dir, page);
     const html = readFileSync(path, 'utf8');
-    const edited = kind === 'style' ? html.replace('</head>', '<style>p{color:red}</style></head>') : html.replace('font-display:swap', 'font-display:swaq');
+    // kind `html`: `plan.pageEdit.html` is added before the end of the body (the scan's negative controls).
+    const edited = kind === 'html' ? html.replace('</body>', `${plan.pageEdit.html}</body>`) : kind === 'style' ? html.replace('</head>', '<style>p{color:red}</style></head>') : html.replace('font-display:swap', 'font-display:swaq');
     if (edited === html) throw new Error(`build-with-faults: could not edit ${page}`);
     writeFileSync(path, edited);
   };

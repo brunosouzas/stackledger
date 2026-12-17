@@ -20,9 +20,14 @@ test('Alias-backed nested fields point to the existing anchored key', () => {
  expect(problem).toMatchObject({ line: 10, column: 20, severity: 'error' }); expect(result.stdout).not.toContain('abc');
 });
 test('YAML conversion warnings never leak values', () => {
- const result = run(['validate', '--json', folder({ 'ignored.yaml': 'kind: System\n? [synthetic-private-value, other]\n: ignored\n' })]);
+ const result = run(['validate', '--json', folder({ 'ignored.yaml': 'kind: API\n? [synthetic-private-value, other]\n: ignored\n' })]);
  expect(result.status).toBe(0); expect(result.stderr).toBe(''); expect(result.stdout).not.toContain('synthetic-private-value');
  expect(JSON.parse(result.stdout).summary).toMatchObject({ ignored: 1, errors: 0, warnings: 0 });
+});
+test('System counted as a document', () => {
+ const value = { apiVersion: 'backstage.io/v1alpha1', kind: 'System', metadata: { name: 'loomwork-cli' }, spec: { owner: 'group:loomwork' } };
+ const result = run(['validate', folder({ 'a.yaml': component(), 'b.yaml': stringify(value) })]);
+ expect(result.stdout).toContain('files: 2, documents: 2, ignored: 0, errors: 0, warnings: 0');
 });
 test('Error line', () => { const result = run(['validate', folder({ 'apps/slack.yaml': component().replace('  owner: user:alex\n', '') })]); expect(result.stdout).toMatch(/^apps\/slack.yaml:1:1 error spec.owner /); });
 test('Clean catalogue', () => { const result = run(['validate', demo]); expect(result.stdout.split('\n')).toHaveLength(2); expect(result.stdout).toMatch(/^files: 1, documents: 5, ignored: 0, errors: 0, warnings: 0\n$/); });
@@ -34,7 +39,7 @@ test('Error on a nested field', () => {
  const result = run(['validate', folder({ 'licence.yaml': text })]); expect(result.stdout).toMatch(/^licence.yaml:12:11 error spec.licence.cost /);
 });
 test('Error on a station key', () => { const text = 'apiVersion: stackledger/v1alpha1\nkind: MapLayout\nmetadata:\n  name: map\nspec:\n  stations:\n    component:ghost: [0, 0]\n'; const result = run(['validate', folder({ 'map.yaml': text })]); expect(result.stdout).toMatch(/^map.yaml:7:5 error spec.stations\["component:ghost"\] /); });
-test('Mixed folder', () => { const result = run(['validate', folder({ 'a.yaml': component(), 'b.yaml': 'kind: System\n---\n# empty\n', 'c.yaml': 'x'.repeat(MAX_FILE_BYTES + 1) })]); expect(result.stdout).toContain('files: 3, documents: 1, ignored: 1, errors: 1, warnings: 0'); });
+test('Mixed folder', () => { const result = run(['validate', folder({ 'a.yaml': component(), 'b.yaml': 'kind: API\n---\n# empty\n', 'c.yaml': 'x'.repeat(MAX_FILE_BYTES + 1) })]); expect(result.stdout).toContain('files: 3, documents: 1, ignored: 1, errors: 1, warnings: 0'); });
 test('JSON for a pipeline', () => { const result = run(['validate', '--json', folder({ 'a.yaml': component().replace('  owner: user:alex\n', '') })]); expect(result.status).toBe(1); const value = JSON.parse(result.stdout); expect(Object.keys(value)).toEqual(['problems', 'summary']); expect(value.summary.errors).toBe(1); expect(value.problems).toEqual([{ path: 'a.yaml', line: 1, column: 1, field: 'spec.owner', severity: 'error', message: 'Expected string' }]); expect(result.stderr).toBe(''); });
 test('Two runs', () => {
  const root = folder({ 'a.yaml': component().replace('  owner: user:alex\n', '').replace('  name: a', '  name: a\n  namespace: team'), 'B.yaml': 'kind: nope\n', 'c.yaml': component('c').replace('  name: c', '  name: c\n  namespace: other\n  description: alex@example.com') });

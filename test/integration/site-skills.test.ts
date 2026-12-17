@@ -4,10 +4,10 @@
  */
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { component, licence, line, set, settings } from '../unit/helpers.js';
+import { component, licence, line, set, settings, system } from '../unit/helpers.js';
 import { yaml } from './mcp-helpers.js';
 import { cli, root } from './helpers.js';
 import { agent, playbook, skill } from '../skills-helpers.js';
@@ -117,14 +117,15 @@ test('Home without skills', () => {
     expect(home).not.toContain('>Skills<'); expect(home).not.toMatch(/skills\//);
   }
 });
-test.concurrent('Home in full and staff', async () => {
+test.concurrent('Home counts and links', async () => {
   const counted = writeFolder(join(base, 'home-catalogue'), { 'catalog-info.yaml': yaml(
     set(component('editor'), 'spec.dependsOn', ['resource:licence-editor', 'resource:licence-forge']), component('forge'), component('vault'),
     licence('licence-editor'), licence('licence-forge'), stops('ship', ['editor', 'forge'])) });
   const kit = writeFolder(join(base, 'home-kit'), {
-    'writer/SKILL.md': skill('writer'), 'writer/rules.md': '# Rules\n\n## Writing (WR)\n\n- **WR-1** One.\n- **WR-2** Two.\n- **WR-3** Three.\n',
-    'editor/SKILL.md': skill('editor'), 'release/SKILL.md': playbook('release', 'writer editor', 'reviewer'),
-    'release/rules.md': '# Rules\n\n## Release (REL)\n\n- **REL-1** Review first.\n', 'agents/reviewer.md': agent('reviewer'),
+    '.claude-plugin/marketplace.json': JSON.stringify({ name: 'northwind-skills', plugins: [{ name: 'main', source: './plugins/main' }] }),
+    'plugins/main/skills/writer/SKILL.md': skill('writer'), 'plugins/main/skills/writer/rules.md': '# Rules\n\n## Writing (WR)\n\n- **WR-1** One.\n- **WR-2** Two.\n- **WR-3** Three.\n',
+    'plugins/main/skills/editor/SKILL.md': skill('editor'), 'plugins/main/skills/release/SKILL.md': playbook('release', 'writer editor', 'reviewer'),
+    'plugins/main/skills/release/rules.md': '# Rules\n\n## Release (REL)\n\n- **REL-1** Review first.\n', 'plugins/main/agents/reviewer.md': agent('reviewer'),
     'stackledger-skills.yaml': ['draft', 'ship'].map(name => `apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: ${name}\nspec:\n  color: "#E4002B"\n  stops: ["skill:writer", "skill:editor"]\n`).join('---\n'),
   });
   const target = join(base, 'home-out');
@@ -133,7 +134,7 @@ test.concurrent('Home in full and staff', async () => {
   {
     const home = main(html(target, ''));
     expect(home).toMatch(/3 components, 2 licences and 1 journey\./);
-    expect(home).toMatch(/2 skills, 1 playbook, 1 agent and 4 rules; 2 journeys and 0 marketplaces\./);
+    expect(home).toMatch(/2 skills, 1 playbook, 1 agent and 4 rules; 2 journeys and 1 marketplace\./);
     for (const path of ['map/', 'skills/', 'skill-map/', 'rules/']) expect(home, path).toContain(`href="${path}"`);
     expect(home).toContain('href="reports/"');
     expect(home).toContain('Your software and skills, mapped.');
@@ -284,4 +285,21 @@ test('Zoom buttons with icons (skills map)', () => {
     }
     expect(page).toMatch(/<button[^>]*data-zoom="in"[^>]*aria-label="Zoom in"/);
   }
+});
+
+// skills-site "Product that ships a skill".
+test.concurrent('Product that ships a skill', async () => {
+  const shipping = writeFolder(join(base, 'shipping-catalogue'), { 'catalog-info.yaml': yaml(component('editor'),
+    set(set(system('loomwork-skills'), 'metadata.title', 'Loomwork skills'), 'metadata.annotations', { 'stackledger/marketplace': 'Loomwork-Skills' })) });
+  const market = join(base, 'shipping-market'), loose = writeFolder(join(base, 'shipping-loose'), { 'writer/SKILL.md': skill('writer') });
+  cpSync(join(root, 'examples/northwind-family/skills'), market, { recursive: true });
+  const target = join(base, 'shipping-out');
+  const result = await run([shipping, '--out', target, '--date', DATE, '--skills', market, '--skills', loose]);
+  expect(result.status, result.stderr).toBe(0);
+  // Skill of a product marketplace
+  for (const item of ['skills/loom--build-connector', 'agents/loom--connector-reviewer']) {
+    expect(main(html(target, item)), item).toContain('Shipped by <a href="../../products/loomwork-skills/">Loomwork skills</a>');
+  }
+  // Loose skill
+  expect(main(html(target, 'skills/writer'))).not.toContain('Shipped by');
 });

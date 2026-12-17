@@ -2,7 +2,7 @@
 import { test, expect } from 'vitest';
 import { join } from 'node:path';
 import { chmodSync } from 'node:fs';
-import { run, demo } from './helpers.js';
+import { run, demo, root } from './helpers.js';
 import { folder, component } from '../helpers.js';
 test('Default folder', () => { const result = run(['validate'], demo); expect(result.status).toBe(0); expect(result.stderr).toBe(''); expect(result.stdout).toContain('documents: 5'); });
 test('Help', () => { const result = run(['validate', '--help']); expect(result.status).toBe(0); expect(result.stdout).toContain('Usage: stackledger validate'); expect(result.stderr).toBe(''); });
@@ -53,4 +53,22 @@ test('Hostile option in a usage error', () => {
   expect(result.stderr).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/);
  }
  expect(run(['drift', '--nw\u009b2J']).stderr).toContain("'--nw2J'");
+});
+
+// validate-command: Marketplace that a product ships (the skill set is examples/northwind-family/skills, marketplace loomwork-skills).
+const market = (name: string) => folder({ 'a.yaml': `apiVersion: backstage.io/v1alpha1\nkind: System\nmetadata:\n  name: loomwork-skills\n  annotations:\n    stackledger/marketplace: ${name}\nspec:\n  owner: group:loomwork\n` });
+const kit = join(root, 'examples/northwind-family/skills');
+test('Marketplace in the set', () => {
+  const result = run(['validate', market('Loomwork-Skills'), '--skills', kit]);
+  expect(result.status).toBe(0); expect(result.stdout).toBe('files: 1, documents: 1, ignored: 0, errors: 0, warnings: 0\n');
+});
+test('Marketplace not in the set', () => {
+  const result = run(['validate', market('ghost'), '--skills', kit]);
+  expect(result.status).toBe(0);
+  expect(result.stdout).toMatch(/^a\.yaml:\d+:\d+ warning metadata\.annotations\["stackledger\/marketplace"\] .*ghost/);
+  expect(result.stdout).toContain('errors: 0, warnings: 1');
+});
+test('No skill set', () => {
+  const result = run(['validate', market('ghost')]);
+  expect(result.status).toBe(0); expect(result.stdout).toBe('files: 1, documents: 1, ignored: 0, errors: 0, warnings: 0\n');
 });

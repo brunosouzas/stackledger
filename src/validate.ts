@@ -6,7 +6,9 @@ import { z } from 'zod';
 import { reference, type Reference } from './identity.js';
 export { reference, type Reference } from './identity.js';
 import { isMap, isScalar, type Node } from 'yaml';
-import { name, schemas, type Entity, type Component, type Licence, type Line, type MapLayout, type Settings } from './schema.js';
+import { name, schemas, type Entity, type Component, type Licence, type System, type Domain, type Line, type MapLayout, type Settings } from './schema.js';
+import { CHANNEL_KEY, DOMAIN_KEYS, MAP_KEY, MARKETPLACE_KEY, SPDX_KEY, SYSTEM_KEYS, isSpdxExpression, lowerAscii, marketplaceName, parseChannels, targetName } from './product.js';
+import { readLinks } from './links.js';
 import { scanSecrets } from './secrets.js';
 import type { SetItem } from './skills/lines.js';
 import { lookupIn, lookupMessage, parseSkillRef } from './skills/refs.js';
@@ -17,12 +19,12 @@ export interface Result { problems: Problem[]; summary: Summary }
 /** A non-licence resource is served by identity only: none of its other fields was checked or scanned. */
 export interface OtherResource { ref: string; type?: string }
 /** Documents that passed every document check, secret scan included, without later duplicates, in document order. */
-export interface Served { components: Component[]; licences: Licence[]; resources: OtherResource[]; lines: Line[]; layouts: MapLayout[]; settings: Settings[] }
+export interface Served { components: Component[]; licences: Licence[]; resources: OtherResource[]; systems: System[]; domains: Domain[]; lines: Line[]; layouts: MapLayout[]; settings: Settings[] }
 /** `entities` predates the secret scan and duplicate removal; consumers read `served`. */
 export interface Catalogue extends Result { entities: Entity[]; served: Served; settingsBroken: boolean }
 interface Identified { source: Source; kind: keyof typeof schemas; name: string; passed?: Entity; other?: OtherResource }
-const ignoredKinds = new Set(['System', 'API', 'Group', 'User', 'Domain', 'Location', 'Template']);
-const pairs: Record<string, string> = { Component: 'backstage.io/v1alpha1', Resource: 'backstage.io/v1alpha1', Line: 'stackledger/v1alpha1', MapLayout: 'stackledger/v1alpha1', Settings: 'stackledger/v1alpha1' };
+const ignoredKinds = new Set(['API', 'Group', 'User', 'Location', 'Template']);
+const pairs: Record<string, string> = { Component: 'backstage.io/v1alpha1', Resource: 'backstage.io/v1alpha1', System: 'backstage.io/v1alpha1', Domain: 'backstage.io/v1alpha1', Line: 'stackledger/v1alpha1', MapLayout: 'stackledger/v1alpha1', Settings: 'stackledger/v1alpha1' };
 const typePattern = /^[A-Za-z0-9._-]{1,63}$/;
 function object(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -56,6 +58,20 @@ export function sortProblems(problems: Problem[]): Problem[] {
   return problems.sort((a, b) => compareText(a.path, b.path) || a.line - b.line || a.column - b.column
     || compareText(a.field ?? '', b.field ?? '') || (a.severity === b.severity ? 0 : a.severity === 'error' ? -1 : 1) || compareText(a.message, b.message));
 }
+/** The `stackledger/` annotations of a `System` or a `Domain`: a malformed value is an error on the annotation
+ * (its value is never repeated), an unknown key a warning on the key. Whether a map or a marketplace exists is checked across documents. */
+function productAnnotations(source: Source, kind: 'System' | 'Domain', annotations: Record<string, string>): Problem[] {
+  const found: Problem[] = [], allowed = kind === 'System' ? SYSTEM_KEYS : DOMAIN_KEYS;
+  for (const [key, value] of Object.entries(annotations)) {
+    if (!key.startsWith('stackledger/')) continue;
+    const path: FieldPath = ['metadata', 'annotations', key];
+    if (!allowed.includes(key)) { found.push(problem(source, path, `Unknown ${kind === 'System' ? 'product' : 'family'} annotation; allowed keys: ${allowed.join(', ')}`, 'warning', true)); continue; }
+    if (key === CHANNEL_KEY && !parseChannels(value)) found.push(problem(source, path, `Channels must be one to 10 distinct identifiers of lowercase letters, digits and hyphens, separated by commas`));
+    else if (key === SPDX_KEY && !isSpdxExpression(value)) found.push(problem(source, path, 'Must be an SPDX licence expression of at most 100 characters, such as MIT or (Apache-2.0 OR MIT)'));
+    else if (key === MARKETPLACE_KEY && !marketplaceName(value)) found.push(problem(source, path, 'Marketplace name must be lowercase letters and digits with hyphens between them'));
+  }
+  return found;
+}
 /** Warnings for settings the one-site build no longer uses (ADR 13): `spec.sites` is ignored and
  * `spec.views.staff.hide` no longer hides anything on the site. A key with an error of its own gets
  * the error only. */
@@ -87,7 +103,7 @@ export function validateLoaded(loaded: Loaded, skillItems?: readonly SetItem[]):
     if (ignoredKinds.has(kind)) { ignored++; return; }
     if (!Object.hasOwn(pairs, kind) || value.apiVersion !== pairs[kind]) {
       problems.push(problem(source, [Object.hasOwn(pairs, kind) ? 'apiVersion' : 'kind'],
-        Object.hasOwn(pairs, kind) ? `Supported pair: ${pairs[kind]} ${kind}` : 'Supported kinds: Component, Resource, Line, MapLayout, Settings')); return;
+        Object.hasOwn(pairs, kind) ? `Supported pair: ${pairs[kind]} ${kind}` : 'Supported kinds: Component, Resource, System, Domain, Line, MapLayout, Settings')); return;
     }
     const entityName = object(value.metadata).name;
     const parsedName = name.safeParse(entityName);
@@ -108,7 +124,7 @@ export function validateLoaded(loaded: Loaded, skillItems?: readonly SetItem[]):
     }
     const parsed = schemas[entity.kind].safeParse(value);
     const fieldProblems = parsed.success ? [] : schemaProblems(source, parsed.error.issues);
-    if (kind === 'Component' || kind === 'Resource') {
+    if (kind === 'Component' || kind === 'Resource' || kind === 'System' || kind === 'Domain') {
       // JavaScript coerces mapping keys to strings; retain YAML's original key types for this rule.
       for (const field of ['labels', 'annotations']) {
         const mapping = resolveNode(source, sourceNode(source, ['metadata', field]));
@@ -120,9 +136,15 @@ export function validateLoaded(loaded: Loaded, skillItems?: readonly SetItem[]):
         }
       }
     }
+    if (parsed.success && (kind === 'System' || kind === 'Domain')) fieldProblems.push(...productAnnotations(source, kind, (parsed.data.metadata as { annotations?: Record<string, string> }).annotations ?? {}));
+    // Links are warnings: an entry that breaks the rule is not shown, and never stops the document.
+    if (parsed.success && (kind === 'Component' || kind === 'Resource' || kind === 'System' || kind === 'Domain')) {
+      for (const link of readLinks((parsed.data.metadata as { links?: unknown }).links).problems) problems.push(problem(source, link.path, link.message, 'warning'));
+    }
     // Deprecated settings (catalogue: Deprecated site settings, Deprecated staff hide list): a warning, never a silent change.
     if (kind === 'Settings') problems.push(...deprecatedSettings(source, fieldProblems));
-    if (fieldProblems.length || !parsed.success) { problems.push(...fieldProblems); return; }
+    if (fieldProblems.some(p => p.severity === 'error') || !parsed.success) { problems.push(...fieldProblems); return; }
+    problems.push(...fieldProblems);
     entities.push(parsed.data);
     const secrets = scanSecrets(source);
     problems.push(...secrets);
@@ -147,12 +169,14 @@ export function validateLoaded(loaded: Loaded, skillItems?: readonly SetItem[]):
   discoveryAnnotations(unique, problems);
   if (unique.filter(e => e.kind === 'Settings').length > 1) settingsBroken = true;
   sortProblems(problems);
-  const served: Served = { components: [], licences: [], resources: [], lines: [], layouts: [], settings: [] };
+  const served: Served = { components: [], licences: [], resources: [], systems: [], domains: [], lines: [], layouts: [], settings: [] };
   for (const entity of unique) {
     if (entity.other) served.resources.push(entity.other);
     else if (entity.passed) {
       if (entity.kind === 'Component') served.components.push(entity.passed as Component);
       else if (entity.kind === 'Resource') served.licences.push(entity.passed as Licence);
+      else if (entity.kind === 'System') served.systems.push(entity.passed as System);
+      else if (entity.kind === 'Domain') served.domains.push(entity.passed as Domain);
       else if (entity.kind === 'Line') served.lines.push(entity.passed as Line);
       else if (entity.kind === 'MapLayout') served.layouts.push(entity.passed as MapLayout);
       else served.settings.push(entity.passed as Settings);
@@ -312,6 +336,40 @@ function crossCheck(unique: Identified[], first: Map<string, Identified>, proble
         if (key && !stations.has(key)) add(map, path, 'Member is not a station of this map');
       });
     });
+  }
+  // Products and families (catalogue: Product and family references, Marketplace and family map): only valid documents are targets.
+  const validNames = (kind: Identified['kind']) => new Set(unique.filter(e => e.kind === kind && e.passed).map(e => e.name.toLowerCase()));
+  const domainNames = validNames('Domain'), systemNames = validNames('System');
+  const annotationOf = (entity: Identified, key: string): string | undefined => {
+    const value = object(metadata(entity).annotations)[key];
+    return typeof value === 'string' ? value : undefined;
+  };
+  for (const system of unique.filter(e => e.kind === 'System' && e.passed)) {
+    const domain = spec(system).domain;
+    if (domain !== undefined) {
+      const target = targetName(domain, 'domain');
+      if (target === undefined || !domainNames.has(target)) add(system, ['spec', 'domain'], 'Family does not exist or is not a valid domain; this product belongs to no family', 'warning');
+    }
+  }
+  for (const component of components) {
+    const product = spec(component).system;
+    if (product === undefined) continue;
+    const target = targetName(product, 'system');
+    if (target === undefined || !systemNames.has(target)) add(component, ['spec', 'system'], 'Product does not exist or is not a valid system; this component is a part of no product', 'warning');
+  }
+  const passedMaps = (wanted: (layout: Identified) => boolean) => new Set(layouts.filter(layout => layout.passed && wanted(layout)).map(layout => layout.name.toLowerCase()));
+  const namedMaps = passedMaps(isNamed), softwareMaps = passedMaps(layout => !isNamed(layout));
+  const markets = skillItems ? new Set(skillItems.flatMap(item => item.marketplace ? [lowerAscii(item.marketplace)] : [])) : undefined;
+  for (const domain of unique.filter(e => e.kind === 'Domain' && e.passed)) {
+    const map = annotationOf(domain, MAP_KEY);
+    if (map === undefined) continue;
+    const path: FieldPath = ['metadata', 'annotations', MAP_KEY];
+    if (namedMaps.has(lowerAscii(map))) continue;
+    add(domain, path, softwareMaps.has(lowerAscii(map)) ? 'Must name a named map, not the software map' : 'Reference target does not exist: no named map has this name');
+  }
+  for (const system of unique.filter(e => e.kind === 'System' && e.passed)) {
+    const market = annotationOf(system, MARKETPLACE_KEY);
+    if (market !== undefined && markets && !markets.has(lowerAscii(market))) add(system, ['metadata', 'annotations', MARKETPLACE_KEY], `Marketplace ${market} is not in the skill set`, 'warning');
   }
   for (const component of components) {
     const zone = object(metadata(component).labels)['stackledger/zone'];

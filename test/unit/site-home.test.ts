@@ -88,11 +88,11 @@ test('Nothing recurring', () => {
 
 // catalogue-site "Home grid": every subset of the optional modules tiles a rectangle at every column count.
 test('No empty cell', () => {
-  const optional: ModuleName[] = ['map', 'cost', 'skills', 'links'];
+  const optional: ModuleName[] = ['map', 'cost', 'skills', 'products', 'links'];
   for (let mask = 0; mask < 1 << optional.length; mask++) {
     const present = new Set(optional.filter((_, i) => mask & (1 << i)));
     const modules = modulesDrawn({ map: present.has('map'), cost: present.has('cost') ? { state: 'healthy', word: 'Complete', rows: [] } : undefined,
-      skills: present.has('skills') ? { skills: 0, playbooks: 0, agents: 0, rules: 0, journeys: 0, marketplaces: 0, map: false } : undefined, links: present.has('links') });
+      skills: present.has('skills') ? { skills: 0, playbooks: 0, agents: 0, rules: 0, journeys: 0, marketplaces: 0, map: false } : undefined, products: present.has('products') ? { products: 1, families: 0, items: [] } : undefined, links: present.has('links') });
     expect(modules.filter(module => module === 'renewals').length).toBe(present.has('cost') ? 1 : 0);
     expect(modules).toEqual(MODULE_ORDER.filter(module => modules.includes(module)));
     for (const columns of COLUMN_COUNTS) {
@@ -119,4 +119,13 @@ test('State badges: a coloured disc beside the sign, inert', () => {
     expect(activeParts(svg), state).toEqual([]);
   }
   expect(stateBadge('failure')).toContain('#E04848');
+});
+
+// catalogue-site "Products module": the counts and the first five products.
+test('Products module counts', () => {
+  const data = (n: number) => ({ products: Array.from({ length: n }, (_, i) => ({ title: `P${i}`, href: `products/p${i}/` })), families: [{}] } as never);
+  const input = (n: number) => { const base = buildSiteData(check(component()), 'full', '0.1.0', DATE).data as FullSiteData; return buildHome({ report: base.report, deprecated: [], map: false, software: { components: 1, licences: 0, journeys: 0 }, licences: 0, products: data(n), links: [] }); };
+  expect(input(7).products).toEqual({ products: 7, families: 1, items: ['P0', 'P1', 'P2', 'P3', 'P4'].map((title, i) => ({ title, href: `products/p${i}/` })) });
+  expect(input(0).products).toEqual({ products: 0, families: 1, items: [] });
+  expect(input(3).placed.map(module => module.module)).toContain('products');
 });

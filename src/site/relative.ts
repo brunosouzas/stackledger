@@ -342,8 +342,9 @@ export function relativise(siteDir: string): void {
 
 /** `homeLinks`: the validated URLs of spec.site.home.links, allowed only as the href of an `a` element
  * in the site's root index.html; with `mapCredit` (a city backdrop), the OpenStreetMap copyright URL is
- * allowed only as the href of an `a` element in map/index.html (site-security, No external requests and Map credit link). */
-function scanHtml(file: string, html: string, homeLinks: readonly string[] = [], mapCredit = false): string[] {
+ * allowed only as the href of an `a` element in map/index.html (site-security, No external requests and Map credit link);
+ * `itemLinks` are the shown `metadata.links` URLs of the item whose page this is, allowed as the href of an `a` element (Item links on item pages). */
+function scanHtml(file: string, html: string, homeLinks: readonly string[] = [], mapCredit = false, itemLinks: readonly string[] = []): string[] {
   const problems: string[] = [];
   const policies: string[] = [];
   for (const [, rawName, attrText] of html.matchAll(TAG)) {
@@ -356,6 +357,7 @@ function scanHtml(file: string, html: string, homeLinks: readonly string[] = [],
       if (attr.name === 'style') problems.push(`${file}: style attribute`);
       if (attr.name.startsWith('on')) problems.push(`${file}: event-handler attribute ${attr.name}`);
       if (name === 'a' && attr.name === 'href' && file === 'index.html' && isHomeLink(attr, homeLinks)) continue;
+      if (name === 'a' && attr.name === 'href' && isHomeLink(attr, itemLinks)) continue;
       if (name === 'a' && attr.name === 'href' && file === 'map/index.html' && mapCredit && isHomeLink(attr, [BACKDROP_CREDIT_URL])) continue;
       if (URL_ATTRIBUTES.has(attr.name) || attr.name === 'srcset') problems.push(...urlAttributeProblems(file, attr));
     }
@@ -428,12 +430,13 @@ function scanJs(file: string, js: string): string[] {
 /** Every problem in a built site; an empty list means it may be published. `buildPaths` are the
  * build's own paths (the staging folder, the working copy): none may appear in an output file.
  * Only these exact paths count, so catalogue text that mentions `.stackledger-tmp-*` is fine.
- * `mapCredit`: the map is drawn over a city, so its page may link the OpenStreetMap copyright page. */
-export function scan(siteDir: string, buildPaths: readonly string[] = [], homeLinks: readonly string[] = [], mapCredit = false): string[] {
+ * `mapCredit`: the map is drawn over a city, so its page may link the OpenStreetMap copyright page.
+ * `itemLinks`: for each item page (`software/editor/index.html`), the URLs of that item's shown links; a URL is allowed only on its own page. */
+export function scan(siteDir: string, buildPaths: readonly string[] = [], homeLinks: readonly string[] = [], mapCredit = false, itemLinks: ReadonlyMap<string, readonly string[]> = new Map()): string[] {
   const problems: string[] = [];
   for (const file of listFiles(siteDir)) {
     const text = readFileSync(join(siteDir, file), 'utf8');
-    if (file.endsWith('.html')) problems.push(...scanHtml(file, text, homeLinks, mapCredit));
+    if (file.endsWith('.html')) problems.push(...scanHtml(file, text, homeLinks, mapCredit, itemLinks.get(file) ?? []));
     else if (file.endsWith('.css')) problems.push(...scanCss(file, text));
     else if (file.endsWith('.js') || file.endsWith('.mjs')) problems.push(...scanJs(file, text));
     if (buildPaths.some(path => text.includes(path))) problems.push(`${file}: staging path in the output`);

@@ -101,6 +101,16 @@ Run the same anonymous checks as above, plus: sign in as a reader and as a signe
 
 The rules above are for a catalogue with real data, which always sits behind sign-in ([ADR 13](adr/0013-one-private-site-at-the-root.md)). A site built only from fictitious files that nobody pays for, such as [the demo](demo.md), may be public: there is nothing in it to protect. Its pages keep `noindex`. Before you remove the sign-in from a site, check that every file of its catalogue and skill set is fictitious; one real licence makes it a real catalogue again.
 
+## Links to other sites
+
+The site makes no request to another host: no script, style, font or image comes from one, and the policy (`connect-src 'none'`) refuses the rest. The only absolute URLs in the pages are anchors the reader may follow, and the build lists them as exceptions, each allowed in one place:
+
+- the home links of `spec.site.home.links`, only on the home page;
+- the links of an item (`metadata.links`), only on that item's own page (`software/<name>/`, `licences/<name>/`, `products/<name>/` or `families/<name>/`);
+- the OpenStreetMap copyright page, only on the map page, when the map has a city backdrop.
+
+Each opens in a new tab with `rel="noopener noreferrer"`, and `Referrer-Policy: no-referrer` keeps the site's address out of the other host's logs. A URL anywhere else, in another attribute, or one a link was not shown for (it got a warning, or is past the 20th of its item) fails the build, so a reverse proxy or a firewall that allows only the hosts you list needs no rule for these anchors: the browser, not the server, reaches them. Write only addresses you are content for every reader of the site to see.
+
 ## Unknown addresses
 
 The build writes `404.html` at the root: a short "Page not found" page with the tab bar and a link to the home page. Cloudflare Pages answers any address without a file with it and status 404, at that address ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/)); without it, Pages would treat the site as a single-page app and answer the home page with 200. Behind Access, the sign-in still answers first. The `/*` rule of `_headers` matches any unknown address too, so the 404 answer is expected to carry the same headers; check it with `curl -sI` on an unknown address after a deploy.

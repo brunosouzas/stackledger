@@ -2,6 +2,7 @@
 // Component page (catalogue-site, Component page): fields of the view, licences, journeys,
 // neighbourhood diagram with its text alternative, impact of removal and unresolved references.
 import Base from '../../layouts/Base.astro';
+import ItemLinks from '../../components/ItemLinks.astro';
 import Impact from '../../components/Impact.astro';
 import LinkOrText from '../../components/LinkOrText.astro';
 import Themed from '../../components/Themed.astro';
@@ -45,6 +46,7 @@ const journeys = page.journeys.filter((line) => line.href || !namedRefs.has(line
           <dd>{page.owner}</dd>
           <dt>Zone</dt>
           <dd>{page.zone ?? 'None'}</dd>
+          {page.product && <><dt>Product</dt><dd><a href={href(root, page.product.href)}>{page.product.title}</a></dd></>}
           <dt>Tags</dt>
           <dd>
             {
@@ -59,6 +61,7 @@ const journeys = page.journeys.filter((line) => line.href || !namedRefs.has(line
           </dd>
         </dl>
       </section>
+      <ItemLinks root={root} links={page.links} />
       {
         (journeys.length > 0 || namedLines.length > 0) && (
           <section class="card" aria-labelledby="journeys" data-journeys-section>

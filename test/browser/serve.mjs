@@ -11,6 +11,7 @@
  * `404.html`, as Cloudflare Pages does (catalogue-site, Not-found page).
  * The temporary folder is removed when the process ends.
  */
+import { cpSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -27,13 +28,15 @@ execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root
 
 const extra = join(base, 'extra');
 const write = (path, text) => { mkdirSync(join(path, '..'), { recursive: true }); writeFileSync(path, text); };
-const doc = (kind, name, spec, metadata = '') => `apiVersion: ${kind === 'Component' || kind === 'Resource' ? 'backstage.io/v1alpha1' : 'stackledger/v1alpha1'}\nkind: ${kind}\nmetadata:\n  name: ${name}\n${metadata}spec:\n${spec}`;
+const doc = (kind, name, spec, metadata = '') => `apiVersion: ${kind === 'Component' || kind === 'Resource' || kind === 'System' ? 'backstage.io/v1alpha1' : 'stackledger/v1alpha1'}\nkind: ${kind}\nmetadata:\n  name: ${name}\n${metadata}spec:\n${spec}`;
 const team = '  labels:\n    stackledger/zone: Team tools\n';
 const owned = '  type: service\n  lifecycle: production\n  owner: team-a\n';
 write(join(extra, 'catalogue', 'catalog-info.yaml'), [
   doc('Component', 'wiki', owned, team), doc('Component', 'chat', owned, team), doc('Component', 'ledger', owned),
   // A licence, so this site has a map, licences, a skill set and links (catalogue-site, Placement drawn as computed).
   doc('Resource', 'licence-chat', '  type: licence\n  owner: team-a\n  licence:\n    vendor: Northwind Chat (fictitious)\n    status: active\n    cycle: monthly\n    cost: 8\n    currency: EUR\n    renewsOn: "2027-06-20"\n'),
+  // A system, so this site has the Products tab too (catalogue-site, Four tabs on a phone); /extra-plain/ lacks it.
+  doc('System', 'notes-suite', '  owner: team-a\n'),
   doc('Line', 'work', '  color: "#0072CE"\n  stops: ["component:wiki", "component:chat", "component:ledger"]\n'),
   doc('MapLayout', 'layout', '  stations:\n    "component:wiki": [0, 0]\n    "component:chat": [2, 0]\n    "component:ledger": [4, 0]\n  zones:\n    - { name: Team tools, title: Team tools, color: "#F5A623" }\n'),
 ].join('---\n'));
@@ -60,11 +63,21 @@ for (const plugin of ['writing', 'review']) {
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(extra, 'catalogue'), '--out', join(extra, 'out'), '--date', '2027-06-01',
   '--skills', join(extra, 'kit'), '--skills', join(extra, 'market')], { stdio: 'inherit' });
 
+// The same small site without its system (catalogue-site, Tab bar on a phone: three tabs), served under /extra-plain/.
+cpSync(join(extra, 'catalogue'), join(extra, 'plain'), { recursive: true });
+const plainFile = join(extra, 'plain', 'catalog-info.yaml');
+writeFileSync(plainFile, readFileSync(plainFile, 'utf8').split('---\n').filter(part => !part.includes('kind: System')).join('---\n'));
+execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(extra, 'plain'), '--out', join(extra, 'plain-out'), '--date', '2027-06-01',
+  '--skills', join(extra, 'kit'), '--skills', join(extra, 'market')], { stdio: 'inherit' });
+
 // The journeys example (skills-site, Skills map page): three marketplaces and a loose skill as zones, the map file named by the Settings; its site is served under /skills-journeys/.
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root, 'examples', 'northwind-journeys', 'catalogue'), '--out', join(base, 'journeys'), '--date', '2027-06-01'], { stdio: 'inherit' });
 
 // The family example (catalogue-site, Named map pages): a named map of software and skills; its site is served under /family-site/.
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root, 'examples', 'northwind-family', 'catalogue'), '--out', join(base, 'family'), '--date', '2027-06-01'], { stdio: 'inherit' });
+
+// The demo (catalogue-site, Products page): a family, three products and their links; its site is served under /demo-site/.
+execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root, 'examples', 'demo', 'catalogue'), '--out', join(base, 'demo'), '--date', '2027-06-01'], { stdio: 'inherit' });
 
 /** `_headers` lines under `/*` as [name, value] pairs. */
 const headers = readFileSync(join(out, '_headers'), 'utf8').split('\n').slice(1).filter(Boolean)
@@ -89,8 +102,8 @@ const server = createServer((request, response) => {
   const path = decodeURIComponent(url.pathname).replace(/^\/catalogue(?=\/)/, '');
   const atRoot = path === decodeURIComponent(url.pathname);
   // /extra/ is the small catalogue's site and /skills-journeys/ the journeys example's; everything else is the example's, at the root.
-  const prefix = /^\/(extra|skills-journeys|family-site)(\/|$)/.exec(path)?.[1];
-  const top = prefix === 'extra' ? join(extra, 'out') : prefix === 'family-site' ? join(base, 'family') : prefix ? join(base, 'journeys') : out;
+  const prefix = /^\/(extra-plain|extra|skills-journeys|family-site|demo-site)(\/|$)/.exec(path)?.[1];
+  const top = prefix === 'extra' ? join(extra, 'out') : prefix === 'extra-plain' ? join(extra, 'plain-out') : prefix === 'family-site' ? join(base, 'family') : prefix === 'demo-site' ? join(base, 'demo') : prefix ? join(base, 'journeys') : out;
   // The example's site at the root answers an unknown path with its 404.html; a prefixed site gets plain text.
   const notFound = () => {
     if (prefix || !atRoot) return response.writeHead(404).end('Not found');

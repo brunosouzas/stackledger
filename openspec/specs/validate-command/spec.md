@@ -92,11 +92,15 @@ A problem SHALL point to the line and column, from 1, of the value of its field.
 - **THEN** the problem line starts with `<path>:7:5`
 
 ### Requirement: Counts
-`files` SHALL count the YAML files found, read or not. `ignored` SHALL count the ignored documents (ignored kinds and non-licence resources). `documents` SHALL count every other document that was read. Skipped empty documents SHALL count in none of them.
+`files` SHALL count the YAML files found, read or not. `ignored` SHALL count the ignored documents (ignored kinds and non-licence resources). `documents` SHALL count every other document that was read, systems and domains included. Skipped empty documents SHALL count in none of them.
 
 #### Scenario: Mixed folder
-- **WHEN** the folder holds a valid component file, a file with a `System` and an empty document, and an oversized file
+- **WHEN** the folder holds a valid component file, a file with an `API` and an empty document, and an oversized file
 - **THEN** the counts are 3 files, 1 document, 1 ignored and 1 error
+
+#### Scenario: System counted as a document
+- **WHEN** the folder holds one valid component and one valid system
+- **THEN** the counts are 2 documents and 0 ignored
 
 ### Requirement: JSON output
 With `--json`, the command SHALL print one JSON object on stdout with `problems` (each with `path`, `line`, `column`, `severity`, `field`, `message`) and `summary` (`files`, `documents`, `ignored`, `errors`, `warnings`), and nothing else on stdout.
@@ -133,3 +137,71 @@ When `validate` reads a skill set, each name a skill or playbook declares in `st
 #### Scenario: No skill set
 - **WHEN** `validate` reads no skill folders
 - **THEN** no warning is about declared software
+
+### Requirement: Skills for named maps
+`stackledger validate [folder] [--skills <folder>]...` SHALL, when skill folders are given or `spec.skills.folders` of a Settings without error lists some, read the skill set as `stackledger build` does and check each `skill:`, `playbook:` and `agent:` stop and station against it. An item that does not exist or is ambiguous SHALL be an error naming the file, line and field. Without a skill set, each such reference SHALL be a warning saying it was not checked.
+
+#### Scenario: Skill found
+- **WHEN** a line stops at `skill:writer`, `--skills` names a folder with the skill `writer`, and nothing else is wrong
+- **THEN** the command exits 0
+
+#### Scenario: Qualified name
+- **WHEN** a stop is `skill:studio:writer` and the set has the plugin item `studio:writer`
+- **THEN** there is no problem
+
+#### Scenario: Plain name of a plugin item
+- **WHEN** a stop is `skill:writer` and the only plugin item with that plain name is `studio:writer`
+- **THEN** there is no problem
+
+#### Scenario: Skill missing
+- **WHEN** a stop is `skill:ghost` and the set has no such item
+- **THEN** the command prints an error on that stop and exits 1
+
+#### Scenario: Ambiguous name
+- **WHEN** a stop is `skill:review` and two plugins have a skill `review`
+- **THEN** the error names both and says to use the qualified name
+
+#### Scenario: Wrong kind
+- **WHEN** a stop is `agent:writer` and `writer` is a skill
+- **THEN** it gets an error saying the item is a skill
+
+#### Scenario: No skill set
+- **WHEN** a stop is `skill:writer` and no skill folder is given or configured
+- **THEN** the command prints a warning on that stop saying it was not checked, and the exit code is 0 if nothing else is wrong
+
+### Requirement: Skill folders of validate
+A skill folder that cannot be read SHALL be a usage error (exit 2) naming it. Reading the set SHALL change nothing.
+
+#### Scenario: Folder that cannot be read
+- **WHEN** `--skills` names a folder that does not exist
+- **THEN** the exit code is 2 and stderr names the folder
+
+#### Scenario: Read-only
+- **WHEN** the command reads a skill set
+- **THEN** no file in or outside the folders is created, changed or deleted
+
+### Requirement: Skill standard rule on a skill-software warning
+The warning of "Software that skills declare" SHALL name the rule of the skill standard it breaks, `REL-6`: its text line SHALL end with ` [REL-6]` and its JSON problem SHALL have `rule` `REL-6`. No other problem of `validate` has a rule.
+
+#### Scenario: Missing component
+- **WHEN** a skill declares `ghost`, which the catalogue lacks, and `validate --skills` runs
+- **THEN** the warning line ends with ` [REL-6]` and the JSON problem has `rule` `REL-6`
+
+### Requirement: Marketplace that a product ships
+When `validate` reads a skill set, a system's `stackledger/marketplace` that names no marketplace of the set, ignoring ASCII case, SHALL be one warning on the annotation, naming it. It never changes the exit code. `stackledger build` with a skill set SHALL count it among the catalogue warnings. Without a skill set the name is not checked.
+
+#### Scenario: Marketplace in the set
+- **WHEN** a system has `stackledger/marketplace: Loomwork-Skills` and the skill set has the marketplace `loomwork-skills`
+- **THEN** there is no warning about it
+
+#### Scenario: Marketplace not in the set
+- **WHEN** a system has `stackledger/marketplace: ghost` and the skill set has no marketplace `ghost`
+- **THEN** there is one warning on `metadata.annotations["stackledger/marketplace"]` naming `ghost`, and the exit code is 0
+
+#### Scenario: No skill set
+- **WHEN** `validate` reads no skill folders and a system has `stackledger/marketplace: ghost`
+- **THEN** there is no warning about it
+
+#### Scenario: Build counts the warning
+- **WHEN** `stackledger build` runs with a skill set that lacks the marketplace a system names
+- **THEN** the build succeeds and its catalogue warning count includes that warning

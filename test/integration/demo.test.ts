@@ -67,3 +67,14 @@ test('Delivery map mixes software and skills', () => {
   expect(delivery).toMatch(/href="[^"]*skills\/release--ship\/"/);
   expect(delivery).toMatch(/href="[^"]*agents\/engineering--reviewer\/"/);
 });
+
+test('Demo has products and a family', () => {
+  const files = pages(site);
+  for (const page of ['products/index.html', 'products/loomwork-cli/index.html', 'products/loomwork-connectors/index.html', 'products/loomwork-skills/index.html', 'families/loomwork/index.html'])
+    expect(files).toContain(page);
+  expect(read(site, 'index.html')).toContain('data-module="products"');
+  // The family draws its named map, and the skills product lists the plugin of its marketplace.
+  expect(read(site, 'families/loomwork/index.html')).toContain('href="../../maps/family/"');
+  expect(read(site, 'products/loomwork-skills/index.html')).toMatch(/href="[^"]*skills\/loom--build-connector\//);
+  expect(read(site, 'software/loomwork-cli/index.html')).toMatch(/href="[^"]*products\/loomwork-cli\//);
+});
