@@ -22,11 +22,11 @@ Option 2.
 - **Structure only.** A process has a title, an owner, a lifecycle (`active` or `deprecated`), a summary of at most 300 characters, a `source` (a skill reference or a link) and 2 to 12 steps. There is no body field: the prose stays where it lives and the site links it, as it does not publish the body of a `SKILL.md`.
 - **Flat steps.** Steps are an ordered list with no branches and no loops. A step may carry a gate: who decides (a role) and what (`merge`, `release` or `production`). A step lists what it uses: components and skill items.
 - **Followers declare it.** A `System` or a `Component` names the processes it follows in the annotation `stackledger/processes`, as a component names its journeys. A new product does not edit the process.
-- **Declared, never verified.** Coverage (products with no process, processes nobody follows, followers of a deprecated process) is computed from what the catalogue declares, and the site says so. It does not read pipelines or repositories.
+- **Declared, never verified.** Coverage (products with no process, active processes nobody follows, followers of a deprecated process) is computed from what the catalogue declares, and the site says so. It does not read pipelines or repositories.
 - **Drawn with the design system.** A process page draws its steps with signwright's `flow` format, wide on a large screen and standing on a phone, in both themes, gates as decision nodes.
 
 ## Consequences
 
 - The catalogue gains its first kind that describes how people work. Processes join the site as a Processes division (ADR 14: a division gets its tab when it has data).
 - A process that needs a branch is written as two processes or as steps in order; this is a deliberate limit.
-- The flow drawing has size limits: steps wrap in rows of up to 6, and a step name must fit its node. A process that does not fit is listed as text instead, and the build says so.
+- The flow drawing has size limits: steps wrap in rows of up to 4, a row must fit the drawing's width, and each word of a step name must fit its node. A process whose drawing does not fit shows only the ordered list of its steps, which every process page carries anyway, and the build says so.

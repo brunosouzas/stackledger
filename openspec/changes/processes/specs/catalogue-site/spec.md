@@ -180,7 +180,7 @@ With a valid process the site SHALL have `/processes/` and `/processes/<name>/` 
 - **THEN** the site has no `/processes/` page
 
 ### Requirement: Processes module
-With a valid process, the home SHALL draw the processes module, titled `How do we work?`: the numbers of processes and gates, the coverage state (`All declared` with no gap, else `<n> gap` or `<n> gaps` with the transitional state), and up to 5 processes by shown name, each linking its page.
+With a valid process, the home SHALL draw the processes module, titled `How do we work?`: the numbers of processes and gates, the coverage state (`All declared` with no gap, else `1 gap` or `<n> gaps` with the transitional state), and up to 5 processes by shown name, each linking its page.
 
 #### Scenario: Processes on the home
 - **WHEN** the catalogue has 2 processes with 3 gates in all and no coverage gap
@@ -195,7 +195,7 @@ With a valid process, the home SHALL draw the processes module, titled `How do w
 - **THEN** the module lists the first 5 by shown name and still shows `7 processes`
 
 ### Requirement: Processes page
-`/processes/` SHALL be a grid of Workbench modules laid out as "Products page" is: Processes (each shown name linking its page, its lifecycle, its number of steps and of followers), Gates (each gate's process, step, role and decision) and Coverage ("Process coverage"). A module with nothing to show SHALL NOT be drawn.
+`/processes/` SHALL be a grid of Workbench modules laid out as "Products page" is: Processes (each shown name linking its page, its lifecycle, its number of steps and of followers), Gates (each gate's process, step, role and decision) and Coverage ("Process coverage"). A module with nothing to show SHALL NOT be drawn, except Coverage, always drawn.
 
 #### Scenario: Two processes
 - **WHEN** the catalogue has `deliver-change`, with 2 gates and 3 followers, and `release`, deprecated with 1 gate
@@ -206,11 +206,15 @@ With a valid process, the home SHALL draw the processes module, titled `How do w
 - **THEN** `/processes/` draws no Gates module
 
 ### Requirement: Process coverage
-Coverage SHALL list, as declared in the catalogue: valid products whose own `stackledger/processes` names no valid process (parts neither cover nor inherit), active processes nobody follows, and items that follow a deprecated process. Its heading SHALL say `Declared in the catalogue`, and it SHALL never say compliant. With no entry it SHALL say `Every product declares a process`.
+Coverage SHALL list, as declared in the catalogue: valid products whose own `stackledger/processes` names no valid process (parts neither cover nor inherit), active processes nobody follows, and each pair of an item and a deprecated process it follows. Its heading SHALL say `Declared in the catalogue`, and it SHALL never say compliant. With no entry it SHALL say `Every product declares a process`.
 
 #### Scenario: Gaps
 - **WHEN** the system `loomwork-skills` follows no process, the process `audit` has no follower, and the component `forge` follows the deprecated `release`
 - **THEN** the Coverage module lists those three, each linking its page, and the count of gaps is 3
+
+#### Scenario: No gap
+- **WHEN** every product follows a valid process, every active process has a follower, and nothing follows a deprecated one
+- **THEN** `/processes/` draws Coverage with `Every product declares a process` and the home module shows `All declared`
 
 #### Scenario: Parts do not cover a product
 - **WHEN** the system `loomwork-cli` has no `stackledger/processes` and its part, the component `loomwork-cli`, follows `deliver-change`
@@ -240,19 +244,19 @@ Coverage SHALL list, as declared in the catalogue: valid products whose own `sta
 - **THEN** the page draws no Gates, Software used or Skills used module
 
 ### Requirement: The path
-"The path" SHALL draw the steps with signwright's `flow` format in one lane, one node per step in order, a gate's step as a decision node, in rows of up to 6, in the wide layout from 1024 CSS px and the standing layout below, each in the light and dark theme. Its text SHALL hold no backtick markup.
+"The path" SHALL list the steps in order and draw them with signwright's `flow` format in one lane, one node per step in order, a gate's step as a decision node, in rows of up to 4, in the wide layout from 1024 CSS px and the standing layout below, each in the light and dark theme. Its text SHALL hold no backtick markup.
 
 #### Scenario: Path on a desktop and a phone
 - **WHEN** a process of 4 steps, one with a gate, is shown 1280 px and 375 px wide
 - **THEN** the wide drawing shows 4 nodes, one a decision node, at 1280 px, and the standing drawing at 375 px, each in the current theme only
 
 #### Scenario: Twelve steps
-- **WHEN** a process has 12 steps with short names
-- **THEN** it is drawn in 2 rows of 6 and no list is shown
+- **WHEN** a process has 12 steps, each name of at most 40 characters with no word over 12 letters, and every step has a gate
+- **THEN** it is drawn in 3 rows of 4, beside the ordered list, and the build report has no `Process` line
 
 #### Scenario: Path that does not fit
 - **WHEN** signwright reports that a process's flow does not fit, for example a step name too long for its node
-- **THEN** the page shows the steps as an ordered list instead, and the build report names the process
+- **THEN** the page shows only the ordered list of the steps, and the build report names the process
 
 ### Requirement: Processes on item pages
 A component or system page SHALL show `Follows` with each valid process it follows, linking its page. A component page SHALL show `Used in` with each step that uses it, the step's name and the process's shown name linking its page, ordered by process then step order.

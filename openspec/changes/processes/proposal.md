@@ -13,11 +13,11 @@ Phase 6 of SW-445. The site shows what a team uses (Software), what its agents l
   - the tab, after Products, when there is a valid process;
   - `/processes/`, a grid of modules: processes, gates and coverage;
   - `/processes/<name>/`: summary, source, "The path" drawn with signwright's `flow`, gates, the software used with its removal impact, the skills used, and followers.
-- **Coverage:** products without a process, processes nobody follows, and followers of a deprecated process, labelled "declared in the catalogue". It appears on `/processes/` and in the new home module "How do we work?".
+- **Coverage:** products without a process, active processes nobody follows, and followers of a deprecated process, labelled "declared in the catalogue". It appears on `/processes/` and in the new home module "How do we work?".
 - **On item pages:**
   - component and product pages show `Follows`;
   - component and skill pages show `Used in`, with the step and the process.
-- **Demo:** two fictitious Loomwork processes, followed by the Loomwork products.
+- **Demo:** two fictitious Loomwork processes, followed by two Loomwork products; the third follows none, so coverage shows a gap.
 
 ## Out of scope
 

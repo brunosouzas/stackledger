@@ -53,10 +53,37 @@ A `System` annotation whose key starts with `stackledger/` SHALL be `stackledger
 - **WHEN** a system has `stackledger/map: family`
 - **THEN** it gets a warning on that key
 
+### Requirement: Fields outside the format
+In a `Component`, a `System`, a `Domain` and a `Resource` outside `spec.licence`, fields this spec does not list SHALL be accepted and ignored, so Backstage files read as they are. In `spec.licence`, a `Line`, a `MapLayout`, a `Settings` and a `Process` document, an unlisted field SHALL be an error.
+
+#### Scenario: Backstage fields on a component
+- **WHEN** a component has `metadata.namespace: default`, `spec.providesApis` and `spec.subcomponentOf`
+- **THEN** there is no problem
+
+#### Scenario: Backstage fields on a system
+- **WHEN** a system has `spec.type: product` and `spec.providesApis`
+- **THEN** there is no problem
+
+#### Scenario: Typo in a licence
+- **WHEN** a licence has `spec.licence.renews_on`
+- **THEN** it gets an error on `spec.licence.renews_on`
+
+#### Scenario: Typo in a line
+- **WHEN** a line has `spec.stop` instead of `spec.stops`
+- **THEN** it gets an error on `spec.stop` and one saying `spec.stops` is missing
+
+#### Scenario: Typo in settings
+- **WHEN** a `Settings` document has `spec.view.staff.hide`
+- **THEN** it gets an error on `spec.view`
+
+#### Scenario: Typo in a process
+- **WHEN** a process has `spec.step` instead of `spec.steps`
+- **THEN** it gets an error on `spec.step` and one saying `spec.steps` is missing
+
 ## ADDED Requirements
 
 ### Requirement: Process fields
-A `Process` SHALL have `metadata.name`, `spec.owner` (a non-empty string), `spec.lifecycle` (`active` or `deprecated`), `spec.summary` (1 to 300 characters), `spec.source` and `spec.steps`, and MAY have `metadata.title` (1 to 60 characters). Its `metadata` SHALL hold only `name`, `title` and `namespace`; any other field SHALL be an error on its path.
+A `Process` SHALL have `metadata.name`, `spec.owner` (a non-empty string), `spec.lifecycle` (`active` or `deprecated`), `spec.summary` (1 to 300 characters), `spec.source` and `spec.steps`, and MAY have `metadata.title` (1 to 60 characters). Its `metadata` SHALL hold only `name`, `title` and `namespace`, and its `spec` only those five fields; any other field SHALL be an error on its path.
 
 #### Scenario: Minimal process
 - **WHEN** a process has a name, `spec.owner: group:loomwork`, `spec.lifecycle: active`, a summary, `spec.source: https://wiki.example.com/handbook/change` and two steps with a name each
@@ -98,7 +125,7 @@ A `Process` SHALL have `metadata.name`, `spec.owner` (a non-empty string), `spec
 - **THEN** it gets an error on `spec.source`
 
 ### Requirement: Process steps
-`spec.steps` SHALL be a list of 2 to 12 steps, each with `name` (1 to 40 characters, not blank, no control character, unique in the process ignoring case), optional `gate` and optional `uses`. A `gate` SHALL have `role` (1 to 60 characters, as a name is) and `decides`, one of `merge`, `release` or `production`. Any other field of a step or gate SHALL be an error on its path.
+`spec.steps` SHALL be a list of 2 to 12 steps, each with `name` (1 to 40 characters, not blank, no control character, unique in the process ignoring case), optional `gate` and optional `uses`. A `gate` SHALL have `role` (1 to 60 characters, not blank, no control character) and `decides`, one of `merge`, `release` or `production`. Any other field of a step or gate SHALL be an error on its path.
 
 #### Scenario: Step with a gate
 - **WHEN** a step has `gate: {role: group:loomwork, decides: merge}`
@@ -152,12 +179,23 @@ A step's `uses` SHALL be a list of at most 10 distinct references: `component:<n
 - **THEN** it gets an error on that entry saying a step uses components and skill items
 
 ### Requirement: Processes annotation
-A `Component` or a `System` MAY name the processes it follows in `stackledger/processes`, a comma list of process names, each kept once ignoring ASCII case. A name that matches no valid process SHALL get a warning on the annotation, naming it, and is not followed.
+A `Component` or a `System` MAY name the processes it follows in `stackledger/processes`, a comma list of process names, each kept once ignoring ASCII case. A name that matches no valid process, an empty name or a repeated one SHALL get a warning on the annotation, and is not followed twice. On a `Resource` it is not read and gets no warning.
 
 #### Scenario: Product follows a process
 - **WHEN** the system `loomwork-cli` has `stackledger/processes: Deliver-Change` and the valid process `deliver-change` exists
 - **THEN** there is no problem and `loomwork-cli` follows `deliver-change`
 
+#### Scenario: Component follows a process
+- **WHEN** the component `forge` has `stackledger/processes: deliver-change, deliver-change` and that process is valid
+- **THEN** it gets a warning on the repeated name and follows `deliver-change` once
+
 #### Scenario: Process that does not exist
 - **WHEN** a component has `stackledger/processes: ghost`
 - **THEN** it gets a warning naming `ghost`, no error, and follows no process
+
+### Requirement: Processes are scanned
+A process SHALL pass the secret scan as every checked document does: a secret-looking value in any of its fields gets that scan's error.
+
+#### Scenario: Card number in a step
+- **WHEN** a step's name holds a card number that passes the Luhn check
+- **THEN** it gets the secret scan's error on that `name`
