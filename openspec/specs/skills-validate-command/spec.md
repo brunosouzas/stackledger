@@ -85,7 +85,11 @@ By default each problem SHALL be one line on stdout, `<path>:<line>:<column> <er
 
 #### Scenario: Problem line
 - **WHEN** `repo/skills/writer/SKILL.md` has a description of 1025 code points at line 3, column 14
-- **THEN** stdout starts with the line `repo/skills/writer/SKILL.md:3:14 warning description ` followed by the message
+- **THEN** stdout starts with the line `repo/skills/writer/SKILL.md:3:14 warning description ` followed by the message and ` [DESC-1]`
+
+#### Scenario: Problem that breaks no rule
+- **WHEN** a symbolic link in the set leads to a folder without `SKILL.md`
+- **THEN** its warning line ends with the message, with no brackets
 
 #### Scenario: Control characters in a file name
 - **WHEN** a skill folder's name holds ESC and U+009B and its skill has a problem
@@ -96,7 +100,7 @@ By default each problem SHALL be one line on stdout, `<path>:<line>:<column> <er
 - **THEN** stdout is exactly `skills: 3, playbooks: 1, agents: 2, rules: 10, ignored: 0, errors: 0, warnings: 0` and a newline
 
 ### Requirement: Skills JSON output
-With `--json`, stdout SHALL be one JSON object and a newline with, in this order: `problems` (objects with `path`, `line`, `column`, `severity`, `field` and `message`), `ignored` (the sorted paths of the entries skipped by ignore files) and `summary` (the counts in the text output's order, `ignored` after `rules`). U+007F to U+009F SHALL be written as `\u` escapes as in `stackledger validate`.
+With `--json`, stdout SHALL be one JSON object and a newline with, in this order: `problems` (objects with `path`, `line`, `column`, `severity`, `field` and `message`), `ignored` (the sorted paths of the entries skipped by ignore files), `summary` (the counts in the text output's order, `ignored` after `rules`) and `standard` (the version of the skill standard the command checks, a string). U+007F to U+009F SHALL be written as `\u` escapes as in `stackledger validate`.
 
 #### Scenario: JSON with one error
 - **WHEN** the set has one error and `--json` is given
@@ -105,6 +109,10 @@ With `--json`, stdout SHALL be one JSON object and a newline with, in this order
 #### Scenario: JSON ignored list
 - **WHEN** the ignore file of `repo` skips `fixtures/` and `templates/`, and `--json` is given
 - **THEN** `ignored` is `["repo/fixtures", "repo/templates"]` and `summary.ignored` is 2
+
+#### Scenario: Rule and standard version
+- **WHEN** a playbook names a skill that is not in the set and `--json` is given
+- **THEN** its problem has `rule` `REL-2` and the object ends with `standard` set to the pinned version
 
 ### Requirement: Skills map file problems in the output
 Problems of a skills map file SHALL be reported like every other problem of the set: one line each with the map file's path, line, column and field, counted in `errors` and `warnings`, deciding the exit code. No count is added to the counts line or to `summary`.
@@ -131,3 +139,29 @@ Problems of a skills map file SHALL be reported like every other problem of the 
 #### Scenario: Map path is a folder
 - **WHEN** `--map` names a folder
 - **THEN** there is one error on it and the exit code is 1
+
+### Requirement: Skill standard rule IDs
+Every problem that breaks a rule of the skill standard SHALL name that rule, and only rules of the pinned version SHALL be named. The rules named SHALL be exactly those the pinned version of the standard marks as checked by stackledger, plus the relation rules (`REL-1` to `REL-7`) that it marks as checked on the legacy `stackledger-*` keys.
+
+#### Scenario: Marks match the code
+- **WHEN** the copy of the standard's `SPEC.md` kept for the tests is read
+- **THEN** its `Version:` equals the pinned version, and the rules it marks as checked equal the rules the code can name
+
+#### Scenario: Each checked rule is reported
+- **WHEN** a set breaks one rule the standard marks as checked, for each such rule
+- **THEN** a problem of the output has that rule's ID
+
+#### Scenario: Help names the standard
+- **WHEN** `stackledger --help` is run
+- **THEN** its output names `skill-standard` and the pinned version
+
+### Requirement: Rule IDs in the output
+In the text output the rule's ID SHALL end the problem line, after a space, in brackets (` [FM-3]`); in the JSON output it SHALL be the problem's `rule` field, absent when the problem breaks no rule. `--help` SHALL name the pinned version of the standard.
+
+#### Scenario: Rule in both outputs
+- **WHEN** a skill's description breaks `DESC-1`, and the command runs with and without `--json`
+- **THEN** the text line ends with ` [DESC-1]` and the JSON problem has `rule` `DESC-1`
+
+#### Scenario: Problem without a rule in JSON
+- **WHEN** a symbolic link in the set leads to a folder without `SKILL.md` and `--json` is given
+- **THEN** its problem has no `rule` field
