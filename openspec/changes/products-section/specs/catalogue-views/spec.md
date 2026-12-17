@@ -11,6 +11,21 @@ In the `staff` view a component SHALL contain only `apiVersion`, `kind`, the `me
 - **WHEN** a component has `metadata.links` and `spec.system: loomwork-cli`, and the view is `staff`
 - **THEN** the component in the view has neither `metadata.links` nor `spec.system`
 
+### Requirement: Staff licence fields
+In the `staff` view a licence SHALL contain only `apiVersion`, `kind`, the `metadata` fields the catalogue spec lists except `metadata.links`, `spec.type`, `spec.owner`, and the `spec.licence` fields that are not hidden. Every other field SHALL be removed, so a field written in the wrong place cannot reach staff.
+
+#### Scenario: Cost in the wrong place
+- **WHEN** a licence has `spec.cost: 98765` next to `spec.licence` and the view is `staff`
+- **THEN** the licence in the view has no `spec.cost`
+
+#### Scenario: Dependencies on a licence
+- **WHEN** a licence has `spec.dependsOn: ["98765 GBP"]` and the view is `staff`
+- **THEN** the licence in the view has no `spec.dependsOn`
+
+#### Scenario: Links on a licence
+- **WHEN** a licence has `metadata.links` and the view is `staff`
+- **THEN** the licence in the view has no `metadata.links`
+
 ## ADDED Requirements
 
 ### Requirement: Products in the views

@@ -28,6 +28,10 @@ The header SHALL be a tab bar: the Signature mark and the site title linking `/`
 - **THEN** the header still has the Skills tab, targeting `/skills/`, which says there are no skills
 
 #### Scenario: Tab bar on a phone
+- **WHEN** `spec.site.title` holds 60 characters, the build has a skill set and no system, and a page is shown 375 px wide
+- **THEN** no element of the header is wider than the window or past its right edge, and the three tabs and the theme switch are each at least 24 × 24 px
+
+#### Scenario: Four tabs on a phone
 - **WHEN** `spec.site.title` holds 60 characters, the build has a skill set and a system, and a page is shown 375 px wide
 - **THEN** no element of the header is wider than the window or past its right edge, and the four tabs and the theme switch are each at least 24 × 24 px
 
@@ -36,7 +40,7 @@ The header SHALL be a tab bar: the Signature mark and the site title linking `/`
 - **THEN** no tab of the header is named `Processes`
 
 ### Requirement: External links in a new tab
-On every page, an anchor to another site (an `href` that is an absolute URL: the home links, the item links and the map credit, the only ones site-security allows) SHALL have `target="_blank"` and `rel="noopener noreferrer"`, and its accessible name SHALL end with ` (opens in a new tab)`: in `aria-label` for an icon link, in visually hidden text inside the anchor otherwise, so the text on screen does not change. It SHALL NOT get a `title` attribute.
+On every page, an anchor to another site (an `href` that is an absolute URL: the home links, the item links and the map credit, the only ones site-security allows) SHALL have `target="_blank"` and `rel="noopener noreferrer"`, and its accessible name SHALL end with ` (opens in a new tab)`: in `aria-label` for a link whose only content is an icon, in visually hidden text inside the anchor otherwise, so the text on screen does not change. It SHALL NOT get a `title` attribute.
 
 #### Scenario: Text link in a new tab
 - **WHEN** `spec.site.home.links` lists `Blog` (`https://blog.example.com/`, no icon)
@@ -104,7 +108,137 @@ The home's modules SHALL be one grid: 4 columns from 1024 CSS px, 2 from 640 px,
 - **WHEN** the catalogue has no licence, no drawn line and no system, and the build has no skill set and no links
 - **THEN** the home has the attention and software modules only, and no cost, renewals, map, skills, products or links module
 
+### Requirement: Internal links in the same tab
+Every anchor whose `href` is relative (a page or file of the same site: header, sub-navigation, home modules, tables, item, journey, report, product, family and skills pages, the calendar download) SHALL have no `target` attribute and no ` (opens in a new tab)` in its name or text.
+
+#### Scenario: Only external anchors open a new tab
+- **WHEN** the site is built from catalogues with home icon links, home text links, item links and `spec.map.backdrop: london`, and from a catalogue with a skill set
+- **THEN** across every HTML page, each anchor with `target` has an absolute `href` and `target="_blank"`, each anchor with an absolute `href` has `target="_blank"`, `rel="noopener noreferrer"` and no `title`, and no anchor with a relative `href` has `target` or the text `opens in a new tab`
+
+#### Scenario: No external link, no new tab
+- **WHEN** the site is built from the example catalogue, which has no home links, no item links and no city backdrop
+- **THEN** no page has an anchor with `target` or the text `opens in a new tab`
+
+#### Scenario: Internal link in the same tab
+- **WHEN** the reader clicks the software module's `Map` link in a browser
+- **THEN** the map page opens in the same tab and no new tab opens
+
+### Requirement: Software list
+The software list SHALL be a table of every served component and licence with its title or name, kind, type, lifecycle or status, owner, product (when any component has one) and zone, sorted by reference, each row linking to its page, shown on a phone as "Lists on a phone" says. A search box SHALL hide rows that do not contain the typed text, ignoring case, in their shown cells; filters SHALL restrict by kind, zone, lifecycle and owner. Filtering works on the table rows themselves.
+
+#### Scenario: Search
+- **WHEN** the reader types `north` in the search box
+- **THEN** only rows with `north` in a shown cell, in any case, remain
+
+#### Scenario: Nothing matches
+- **WHEN** the search matches no row
+- **THEN** the page says no item matches
+
+#### Scenario: Without JavaScript
+- **WHEN** JavaScript is disabled
+- **THEN** the full table is shown, unfiltered
+
+#### Scenario: Product column
+- **WHEN** the component `loomwork-cli` is a part of the product titled `Loomwork CLI`
+- **THEN** `/software/` has a Product column after Owner, and that row's cell links `/products/loomwork-cli/`
+
+#### Scenario: No product anywhere
+- **WHEN** no component is a part of a product
+- **THEN** `/software/` has no Product column
+
+### Requirement: Layout
+Every page SHALL share one layout: the tab bar ("Tab bar") with the site title (from `spec.site.title`, default `stackledger`) linking the home page `/`; under it the division's sub-navigation, for Software: Map (`/map/`), Maps when there is a named map, List (`/software/`), Journeys and Reports, and none for Products; a footer with the stackledger version and no view name; and a theme switch following `prefers-color-scheme` until the reader picks one, then remembering it.
+
+#### Scenario: Theme remembered
+- **WHEN** the reader chooses dark on one page and opens another page
+- **THEN** the other page opens in dark
+
+#### Scenario: Site title
+- **WHEN** `spec.site.title` is `Northwind software`
+- **THEN** every page's header and `title` element show `Northwind software`
+
+#### Scenario: Default title
+- **WHEN** the catalogue has no `spec.site.title`, or its `Settings` has an error
+- **THEN** every page's header and `title` element show `stackledger`, also on the Skills pages
+
+#### Scenario: Title opens the home
+- **WHEN** the reader clicks the site title on `/skills/` or on `/software/editor/`
+- **THEN** the home page `/` of the same site opens
+
+#### Scenario: View in the footer
+- **WHEN** any page is opened
+- **THEN** its footer shows `stackledger` and its version and no view name
+
+#### Scenario: Reports link
+- **WHEN** any Software page is opened
+- **THEN** its sub-navigation links Reports (`/reports/`)
+
+#### Scenario: Software sub-navigation
+- **WHEN** the reader opens `/journeys/`, then the page of the journey `ship`
+- **THEN** the header marks Software, the sub-navigation links Map (`/map/`), List and Journeys, Map first, and only on `/journeys/` is Journeys marked with `aria-current="page"`
+
+#### Scenario: Skills link
+- **WHEN** the site is built with a skill set, and again without one
+- **THEN** every page's header has a Skills tab in the first build and none in the second
+
+#### Scenario: Products without sub-navigation
+- **WHEN** `/products/` or a product page is opened
+- **THEN** the header marks Products and there is no sub-navigation
+
+### Requirement: Workbench module
+A home module SHALL be an `article` with the site's ink frame and no shadow, whose `h2` is the question it answers, optionally followed by one state badge (a disc of `color.state.<state>` beside a `stateSign`, `aria-hidden="true"`) and its visible word, then its content and its closing links ("Home page content"). Outside the map drawing it SHALL NOT use a colour without a state, a decorative drawing, or a board or dotted ground.
+
+#### Scenario: Module parts
+- **WHEN** the home is built from a catalogue with licences
+- **THEN** the cost module is an `article` with a 3px ink border and computed box shadow `none`, an `h2`, one inline `svg` with `aria-hidden="true"` followed by a visible state word, and a last link to `/reports/`
+
+#### Scenario: Sign never alone
+- **WHEN** any module of the home shows a state
+- **THEN** a visible word follows its badge: on the attention module `Nothing needs attention` or the word of its first item; on the cost module `Complete` or `<n> incomplete`; on the renewals module `Overdue`, `Renews` or `Nothing renews`
+
+#### Scenario: Module without a state
+- **WHEN** the software, skills, products, map or links module is shown, or a module of `/products/`
+- **THEN** it holds no state badge and no `color.state.*` colour outside the map drawing
+
+#### Scenario: State badge is inert
+- **WHEN** a built home is parsed
+- **THEN** every state badge `svg` has no `script`, `foreignObject` or `style` element, no `style` or `on*` attribute, and no `href` or `url(…)`
+
+### Requirement: Home module links
+Each module SHALL close with its links: attention and cost `/reports/`; renewals `renewals.ics`; map `/map/`; software Map, List, Journeys and Reports; skills Map (only when the skills map draws a line), List and Rules; products `See all products`; links none of its own. The software module SHALL count components, licences and drawn journeys; the skills module skills, playbooks, agents, rules, journeys and marketplaces; the products module products and families.
+
+#### Scenario: Skills module without lines
+- **WHEN** the skill set's map draws no line
+- **THEN** the skills module links List and Rules and not `/skill-map/`, and counts `0 journeys`
+
+#### Scenario: Products module link
+- **WHEN** the catalogue has a valid system
+- **THEN** the products module's last link is `See all products`, targeting `/products/`
+
 ## ADDED Requirements
+
+### Requirement: Products division pages
+With a valid system the site SHALL have `/products/`, `/products/<name>/` per valid system and `/families/<name>/` per valid domain, `<name>` the `metadata.name` in lower case. Without a valid system it SHALL have none of them, even with a domain.
+
+#### Scenario: Product pages
+- **WHEN** the catalogue has the valid system `Loomwork-CLI` and the valid domain `loomwork`
+- **THEN** the site has `/products/`, `/products/loomwork-cli/` and `/families/loomwork/`
+
+#### Scenario: Domain without any system
+- **WHEN** the catalogue has a valid domain and no valid system
+- **THEN** the site has no `/products/` and no `/families/` page
+
+### Requirement: Product names and order
+A product's or family's shown name SHALL be its `metadata.title`, else its `metadata.name`. Products, families and parts SHALL be ordered by shown name, ignoring case, then by name; channels and SPDX expressions by number of products, then alphabetically. A missing family, channel, SPDX expression or description SHALL leave its line out.
+
+#### Scenario: Name without a title
+- **WHEN** the system `loomwork-cli` has no `metadata.title` and no annotations
+- **THEN** it is shown as `loomwork-cli`, and its page has no family, channel or `Published under` line
+
+#### Scenario: Order
+- **WHEN** the systems are titled `beta`, `Alpha` and `gamma`
+- **THEN** they are listed `Alpha`, `beta`, `gamma`
+
 
 ### Requirement: Products module
 With a valid system, the home SHALL draw the products module, titled `What do we build?`: the numbers of products and families, and up to 5 products by title, each linking its page, then `See all products` linking `/products/`.
@@ -113,12 +247,16 @@ With a valid system, the home SHALL draw the products module, titled `What do we
 - **WHEN** the catalogue has 3 systems in 1 domain
 - **THEN** the products module shows `3 products`, `1 family`, the 3 titles linking `/products/<name>/` and `See all products`
 
+#### Scenario: No family
+- **WHEN** the catalogue has 2 systems and no domain
+- **THEN** the products module shows `2 products` and `0 families`
+
 #### Scenario: Seven products
 - **WHEN** the catalogue has 7 systems
 - **THEN** the module lists the first 5 by title and still shows `7 products`
 
 ### Requirement: Products page
-`/products/` SHALL be a grid of Workbench modules: Families (each domain's title, linking `/families/<name>/`, with its number of products), Products (each system's title linking its page, its family and its channels), Channels (each channel with its number of products) and Published under (each SPDX expression with its number of products). A module with nothing to show SHALL NOT be drawn.
+`/products/` SHALL be a grid of Workbench modules, one column each with the column counts of "Home grid", the last one spanning the rest of its row: Families (each domain's title, linking `/families/<name>/`, with its number of products), Products (each system's title linking its page, its family and its channels), Channels (each channel with its number of products) and Published under (each SPDX expression with its number of products). A module with nothing to show SHALL NOT be drawn.
 
 #### Scenario: Products of a family
 - **WHEN** the catalogue has the domain `loomwork` with 3 systems, two with `stackledger/channel: maven-central` and one with `npm`
@@ -154,6 +292,10 @@ When a system names a marketplace of the skill set in `stackledger/marketplace`,
 - **WHEN** the build has no skill set and the system names `loomwork-skills`
 - **THEN** its page shows `loomwork-skills` and no plugin
 
+#### Scenario: Marketplace the set lacks
+- **WHEN** the build has a skill set without the marketplace `ghost` and the system names `ghost`
+- **THEN** its page shows `ghost` and no plugin
+
 ### Requirement: Family page content
 `/families/<domain>/` SHALL show the domain's title, description, owner and links, and its products, each linking its page with its channels. When the domain names a named map in `stackledger/map`, the page SHALL draw that map as `/maps/<name>/` does and link that page.
 
@@ -162,19 +304,23 @@ When a system names a marketplace of the skill set in `stackledger/marketplace`,
 - **THEN** `/families/loomwork/` lists its products, draws the map and links `/maps/family/`
 
 #### Scenario: Family without products
-- **WHEN** no system names the domain
+- **WHEN** no valid system names the domain
 - **THEN** its page says it has no products
 
+#### Scenario: Family map without lines
+- **WHEN** the domain's named map draws no line
+- **THEN** the family page says the map draws no journey, shows no map tools, and still links `/maps/<name>/`
+
 ### Requirement: Product of a component on the site
-A component page whose component is a part of a product SHALL show `Product` and the product's title, linking `products/<system>/`. The software list SHALL have a Product column, after Owner, when any component is a part of a product, and none otherwise.
+A component page whose component is a part of a valid product SHALL show `Product` and the product's shown name, linking `products/<system>/`; otherwise it shows no `Product` line.
 
 #### Scenario: Part on its page
 - **WHEN** the component `loomwork-cli` names the system `loomwork-cli`, titled `Loomwork CLI`
-- **THEN** its page shows `Product` `Loomwork CLI`, linking `/products/loomwork-cli/`, and its row in `/software/` has that link in the Product column
+- **THEN** its page shows `Product` `Loomwork CLI`, linking `/products/loomwork-cli/`
 
-#### Scenario: No product anywhere
-- **WHEN** no component names a system
-- **THEN** `/software/` has no Product column
+#### Scenario: Product with an error
+- **WHEN** a component names a system that has no `spec.owner`
+- **THEN** its page shows no `Product` line and no link to `/products/`
 
 ### Requirement: Links on item pages
 The page of a component, licence, system or domain SHALL show its shown `metadata.links` in their order under `Links`, each with its title (or its URL's host when it has none) and, when its `icon` is a home link icon, that icon; an item without links SHALL show no `Links`.

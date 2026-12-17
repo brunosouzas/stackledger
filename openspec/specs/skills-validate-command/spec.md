@@ -151,10 +151,6 @@ Every problem that breaks a rule of the skill standard SHALL name that rule, and
 - **WHEN** a set breaks one rule the standard marks as checked, for each such rule
 - **THEN** a problem of the output has that rule's ID
 
-#### Scenario: Help names the standard
-- **WHEN** `stackledger --help` is run
-- **THEN** its output names `skill-standard` and the pinned version
-
 ### Requirement: Rule IDs in the output
 In the text output the rule's ID SHALL end the problem line, after a space, in brackets (` [FM-3]`); in the JSON output it SHALL be the problem's `rule` field, absent when the problem breaks no rule. `--help` SHALL name the pinned version of the standard.
 
@@ -165,3 +161,7 @@ In the text output the rule's ID SHALL end the problem line, after a space, in b
 #### Scenario: Problem without a rule in JSON
 - **WHEN** a symbolic link in the set leads to a folder without `SKILL.md` and `--json` is given
 - **THEN** its problem has no `rule` field
+
+#### Scenario: Help names the standard
+- **WHEN** `stackledger --help` is run
+- **THEN** its output names `skill-standard` and the pinned version

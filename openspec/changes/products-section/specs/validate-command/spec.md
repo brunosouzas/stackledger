@@ -14,7 +14,7 @@
 ## ADDED Requirements
 
 ### Requirement: Marketplace that a product ships
-When `validate` reads a skill set, a system's `stackledger/marketplace` that names no marketplace of the set, ignoring ASCII case, SHALL be one warning on the annotation, naming it. It never changes the exit code. Without a skill set the name is not checked.
+When `validate` reads a skill set, a system's `stackledger/marketplace` that names no marketplace of the set, ignoring ASCII case, SHALL be one warning on the annotation, naming it. It never changes the exit code. `stackledger build` with a skill set SHALL count it among the catalogue warnings. Without a skill set the name is not checked.
 
 #### Scenario: Marketplace in the set
 - **WHEN** a system has `stackledger/marketplace: Loomwork-Skills` and the skill set has the marketplace `loomwork-skills`
@@ -27,3 +27,7 @@ When `validate` reads a skill set, a system's `stackledger/marketplace` that nam
 #### Scenario: No skill set
 - **WHEN** `validate` reads no skill folders and a system has `stackledger/marketplace: ghost`
 - **THEN** there is no warning about it
+
+#### Scenario: Build counts the warning
+- **WHEN** `stackledger build` runs with a skill set that lacks the marketplace a system names
+- **THEN** the build succeeds and its catalogue warning count includes that warning
