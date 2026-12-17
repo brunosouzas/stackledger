@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.0](https://github.com/brunosouzas/stackledger/compare/v0.20.0...v0.21.0) (2026-12-17)
+
+
+### Features
+
+* processes as structure, with a Processes division (SW-445) ([#104](https://github.com/brunosouzas/stackledger/issues/104)) ([29846a7](https://github.com/brunosouzas/stackledger/commit/29846a7dd0583e39af723d73fa3d32ce08da2926))
+
 ## [0.20.0](https://github.com/brunosouzas/stackledger/compare/v0.19.0...v0.20.0) (2026-12-17)
 
 
