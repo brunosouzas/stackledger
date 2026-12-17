@@ -52,7 +52,7 @@ beforeAll(async () => {
     'reviewer/SKILL.md': skill('reviewer'), 'agents/reviewer.md': agent('reviewer'),
     [`w${RLO}r/SKILL.md`]: skill(`w${RLO}r`),
     'release/SKILL.md': playbook('release', 'writer ghost', 'reviewer'), 'release/rules.md': '# Rules\n\n## Release (REL)\n\n- **REL-1** Review first.\n',
-    'stackledger-skills.yaml': `apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: publish\n  title: "Pub${RLO}lish"\nspec:\n  color: "#E4002B"\n  stops: ["playbook:release", "skill:writer", "agent:reviewer"]\n`,
+    'stackledger-skills.yaml': `apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: publish\n  title: "Pub${RLO}lish"\nspec:\n  color: "#E4002B"\n  stops: ["playbook:release", "skill:writer", "agent:reviewer"]\n---\napiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: solo\n  title: Solo\nspec:\n  color: "#00A651"\n  stops: ["skill:writer", "skill:ghost"]\n`,
   });
   out = join(base, 'public');
   plain = join(base, 'plain');
@@ -215,6 +215,22 @@ test('Legend of a skills map on the site', () => {
   for (const label of labels) expect(symbols).toContain(label);
   expect(labels.map(label => symbols.indexOf(label))).toEqual([...labels.map(label => symbols.indexOf(label))].sort((a, b) => a - b));
   expect(symbols).not.toContain('Licence');
+});
+// skills-site "Skill line links".
+test('Line link with its anchor', () => {
+  const lines = /<ul class="line-chips" data-lines>([\s\S]*?)<\/ul>/.exec(html(out, 'skills/writer'))![1]!;
+  expect(lines).toContain('href="../../skill-map/#journey-publish"');
+  expect(html(out, 'skill-map')).toContain('<h3 id="journey-publish">');
+});
+test('Line not drawn', () => {
+  const lines = /<ul class="line-chips" data-lines>([\s\S]*?)<\/ul>/.exec(html(out, 'skills/writer'))![1]!;
+  expect(lines).toContain('<li data-undrawn><span class="muted">Solo (not drawn)</span></li>');
+  expect(lines).not.toMatch(/<a [^>]*>[^<]*Solo/);
+});
+// skills-site "Skills list": No marketplace filter for loose skills.
+test('No marketplace filter for loose skills', () => {
+  const list = html(out, 'skills');
+  expect(list).not.toContain('data-filter="marketplace"');
 });
 test('Relation error keeps the page', () => {
   expect(html(out, 'skills')).toContain('href="../playbooks/release/"'); expect(html(out, 'playbooks/release')).not.toContain('ghost');

@@ -61,6 +61,42 @@ test.describe('Skills list', () => {
   });
 });
 
+// skills-site "Skills list": Marketplace filter, on the journeys example (three marketplaces and a loose folder).
+test('Marketplace filter', async ({ page }) => {
+  await page.goto('/skills-journeys/skills/');
+  const filter = page.locator('select[data-filter="marketplace"]');
+  expect(await filter.locator('option').allTextContents()).toEqual(expect.arrayContaining(['Foundry', 'Integration', 'Studio']));
+  const loose = page.locator('[data-software] tbody tr').filter({ has: page.locator('[data-column="marketplace"]:text-is("")') });
+  expect(await loose.count()).toBeGreaterThan(0);
+  await filter.selectOption({ label: 'Foundry' });
+  const shown = visibleRows(page);
+  expect(await shown.count()).toBeGreaterThan(0);
+  for (const market of await page.locator('[data-software] tbody tr:visible [data-column="marketplace"]').allTextContents()) expect(market).toBe('Foundry');
+  for (const plugin of await page.locator('[data-software] tbody tr:visible [data-column="plugin"]').allTextContents()) expect(plugin).not.toBe('');
+  await expect(loose.first()).toBeHidden();
+});
+
+// catalogue-site "Lists on a phone": Other lists at 375 px.
+test('Other lists at 375 px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  for (const path of ['/skills/', '/rules/', '/reports/']) {
+    await page.goto(path);
+    const wide = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      // The header row of a list table stays for screen readers, clipped to nothing (site.css), so it is not shown.
+      return [...document.querySelectorAll('body *')].filter(element => !element.closest('.list-table thead'))
+        .filter(element => { const box = element.getBoundingClientRect(); return box.width > 0 && (box.right > width + 0.5 || box.width > width + 0.5); })
+        .map(element => `${element.tagName.toLowerCase()}.${element.className}`).slice(0, 5)
+        .concat(document.documentElement.scrollWidth > width ? ['page scrolls sideways'] : []);
+    });
+    expect(wide, path).toEqual([]);
+    const cells = await page.locator('table tbody tr:visible td').evaluateAll(list => list.filter(cell => getComputedStyle(cell).display !== 'none')
+      .map(cell => [cell.getAttribute('data-label'), getComputedStyle(cell, '::before').content]));
+    expect(cells.length, path).toBeGreaterThan(0);
+    for (const [label, before] of cells) expect(before, `${path} ${label}`).toBe(`"${label}"`);
+  }
+});
+
 test.describe('Skills map page', () => {
   test.beforeEach(async ({ page }) => { await page.goto('/skill-map/'); });
   const svg = (page: Page) => page.locator('.map-canvas.themed-light svg');
@@ -238,7 +274,9 @@ test.describe('Project journeys', () => {
     await expect(section.locator('h2')).toHaveText('Skill journeys');
     // `integration, change` is shown in the order of the map's lines; each item once.
     expect(await section.locator('[data-skills] li').count()).toBe(new Set(await section.locator('[data-skills] a').allInnerTexts()).size);
-    expect(await section.locator('[data-marketplaces] li').allInnerTexts()).toEqual(['northwind-foundry', 'Loose skills', 'northwind-integration']);
+    expect(await section.locator('[data-marketplaces] li').allInnerTexts()).toEqual(['Foundry', 'Loose skills', 'Integration']);
+    // Each journey links its place on the skills map (skills-site, Journeys followed by a project).
+    for (const target of await section.locator('[data-journeys] a').evaluateAll(links => links.map(link => link.getAttribute('href')))) expect(target).toMatch(/skill-map\/#journey-[a-z0-9-]+$/);
     await section.locator('[data-skills] a').first().click();
     await expect(page.locator('h1')).toBeVisible();
   });
@@ -246,7 +284,7 @@ test.describe('Project journeys', () => {
     await page.goto('/skills-journeys/software/northwind-wiki/');
     await expect(page.locator('[data-journeys] li')).toHaveCount(1);
     await expect(page.locator('[data-journeys] li')).toContainText('Publish an article');
-    expect(await page.locator('[data-marketplaces] li').allInnerTexts()).toEqual(['northwind-studio']);
+    expect(await page.locator('[data-marketplaces] li').allInnerTexts()).toEqual(['Studio']);
   });
   test('Followed by', async ({ page }) => {
     await page.goto('/skills-journeys/skill-map/');

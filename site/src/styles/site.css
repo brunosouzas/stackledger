@@ -241,12 +241,14 @@ svg[font-family] {
 .theme-switch {
   position: relative;
   display: inline-flex;
+  /* Sized in px and never squeezed by the tab bar: the root font is smaller on a phone, and the switch stays a 44 × 28 target. */
+  flex: none;
   align-items: center;
-  width: 2.75rem;
-  height: 1.75rem;
+  width: 44px;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 1rem;
+  border-radius: 16px;
   background: transparent;
   cursor: pointer;
 }
@@ -254,8 +256,8 @@ svg[font-family] {
 .theme-switch::before {
   content: "";
   position: absolute;
-  inset: 0.25rem 0;
-  border-radius: 1rem;
+  inset: 4px 0;
+  border-radius: 16px;
   background: var(--color-border);
 }
 
@@ -266,15 +268,15 @@ svg[font-family] {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--color-dark);
   transition: left 0.3s;
 }
 
 .theme-switch[aria-checked="true"] .theme-switch-knob {
-  left: 1rem;
+  left: 16px;
 }
 
 .theme-switch .icon-moon,

@@ -266,6 +266,17 @@ test('Accent override', () => {
   expect(accents(main.site)).toEqual({ light: '#e4002b', dark: DEFAULT_ACCENTS.dark });
 });
 
+// catalogue-site "No Astroplate base": Colour override still written (the bundle's last rule, after site.css).
+test('Colour override still written', () => {
+  const css = [...tree(main.site)].filter(([file]) => file.endsWith('.css') && !file.endsWith('fonts.css')).map(([, text]) => text);
+  expect(css).toHaveLength(1);
+  const rules = [...css[0]!.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+  expect(rules.at(-1)![2]).toMatch(/--color-accent:\s*#e4002b/i);
+  expect(css[0]!.indexOf('.home-grid')).toBeLessThan(css[0]!.lastIndexOf('#e4002b'));
+  const links = [...read(main.site, 'index.html').matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(match => match[1]);
+  expect(links.filter(link => !link!.endsWith('fonts.css'))).toHaveLength(1);
+});
+
 // catalogue-site "Override keeps the dark accent".
 test('Override keeps the dark accent', () => {
   for (const site of [main.site]) {

@@ -18,7 +18,7 @@ import { renderSvg, renderSymbol } from '../map/svg.js';
 import { inkOf, themes, widestInk, type Theme } from '../map/themes.js';
 import { buildGraph, compareListed, incoming, outgoing, reachedThrough, type MapNode, type NodeKind, type RelationKind } from '../skills/graph.js';
 import { KIND_FOLDERS, pageFileName } from '../skills/mermaid.js';
-import { buildSkillsMapModel, cleanText, stationRef } from '../skills/metro.js';
+import { buildSkillsMapModel, skillLines, cleanText, stationRef } from '../skills/metro.js';
 import type { SkillSet } from '../skills/source.js';
 import type { Follower } from './project-journeys.js';
 import type { SoftwareLink } from './software-links.js';
@@ -36,6 +36,8 @@ export interface SkillItemPage extends ItemLink {
   diagram?: Themed; relationCount: number;
   broughtInBy: RelationLink[]; bringsIn: RelationLink[]; reachedThrough: ItemLink[];
   lines: LineChip[]; rules: RuleRow[]; files: string[];
+  /** The titles of the skill lines that stop here but are not drawn (fewer than two stops in the set): named as text (Skill line links). */
+  undrawn?: string[];
   /** The lines of named maps that stop here, joined by the build (catalogue-site, Named map lines on item pages). */
   namedLines?: { ref: string; title: string; badgeSvg: string; map: string; href: string }[];
   /** The component names the item declares (`stackledger-software`); `software` is their links, joined with the catalogue by src/site/software-links.ts. */
@@ -93,6 +95,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
   for (const skill of set.skills) sources.set(`${skill.kind}:${skill.name}`, skill);
   for (const agent of set.agents) sources.set(`agent:${agent.name}`, agent);
 
+  const undrawn = skillLines(set).filter(line => line.stops.length < 2);
   const listed = [...graph.nodes].sort(compareListed);
   const items: SkillItemPage[] = listed.map(node => {
     const source = sources.get(`${node.kind}:${node.name}`)!;
@@ -109,6 +112,7 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
       bringsIn: right.map(edge => ({ ...link(edge.to), relation: edge.kind })),
       reachedThrough: reachedThrough(graph, node).map(link),
       lines: model.lines.filter(line => line.stops.includes(ref)).map(chip),
+      ...(undrawn.some(line => line.stops.includes(ref)) ? { undrawn: undrawn.filter(line => line.stops.includes(ref)).map(line => line.title) } : {}),
       rules: rules.map(rule => ({ id: cleanText(rule.id), group: cleanText(rule.group ?? ''), text: cleanText(rule.text), why: cleanText(rule.why ?? ''), check: cleanText(rule.check ?? '') })),
       files: source.files.map(file => cleanText(file.below)),
       ...(declared.length ? { declaredSoftware: declared } : {}),

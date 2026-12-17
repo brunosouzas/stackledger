@@ -99,7 +99,7 @@ const kinds: Record<string, string> = { skill: 'Skill', playbook: 'Playbook', ag
     <section aria-labelledby="lines">
       <h2 id="lines">Journeys</h2>
       {
-        page.lines.length === 0 && !page.namedLines ? (
+        page.lines.length === 0 && !page.namedLines && !page.undrawn ? (
           <p>No journey stops here.</p>
         ) : (
           <ul class="line-chips" data-lines>
@@ -108,6 +108,9 @@ const kinds: Record<string, string> = { skill: 'Skill', playbook: 'Playbook', ag
             ))}
             {(page.namedLines ?? []).map((line: { badgeSvg: string; title: string; map: string; href: string }) => (
               <li data-named-line><a class="btn" href={href(root, line.href)}><span class="badge" set:html={line.badgeSvg} />{line.title} <span class="muted">({line.map})</span></a></li>
+            ))}
+            {(page.undrawn ?? []).map((title: string) => (
+              <li data-undrawn><span class="muted">{title} (not drawn)</span></li>
             ))}
           </ul>
         )
