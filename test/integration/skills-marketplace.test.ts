@@ -4,7 +4,7 @@
  * Uses examples/northwind-marketplace, a fictitious marketplace.
  */
 import { afterAll, expect, test } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { run } from './helpers.js';
@@ -34,6 +34,22 @@ test('Agents with one name in two plugins get two pages', () => {
   }
   expect(run(['skills', 'map', MARKET, '--out', out, '--check']).status).toBe(0);
 });
+
+// skills-site "Plugin on skills pages": a marketplace's title comes from its zone even when no drawn line passes through it.
+test('Titled zone with no drawn line', () => {
+  const copy = join(temp, 'journeys');
+  cpSync('examples/northwind-journeys', copy, { recursive: true });
+  const file = join(copy, 'catalogue', 'stackledger-skills.yaml');
+  const docs = readFileSync(file, 'utf8').split(/^---$/m).filter(text => !/kind: Line\s*\nmetadata:\s*\n\s*name: integration\b/.test(text));
+  writeFileSync(file, docs.join('---'));
+  const out = join(temp, 'journeys-site');
+  const result = run(['build', join(copy, 'catalogue'), '--out', out, '--date', '2027-06-01']);
+  expect(result.status, result.stderr).toBe(0);
+  expect(readFileSync(join(out, 'skills', 'mule--contract', 'index.html'), 'utf8')).toContain('Marketplace <strong>Integration</strong>');
+  const list = readFileSync(join(out, 'skills', 'index.html'), 'utf8');
+  expect(list).toContain('<option value="Integration">Integration</option>');
+  expect(list).not.toContain('northwind-integration');
+}, 240_000);
 
 test('Loose skill page has no plugin line', () => {
   const root = skillSet({ 'skills/writer/SKILL.md': skill('writer') });

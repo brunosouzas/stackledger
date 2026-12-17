@@ -23,7 +23,7 @@ import { itemHref, type LineChip } from './skills-data.js';
 
 export interface Themed { light: string; dark: string }
 /** A stop of a named map's line; `title` is what the map's label shows (catalogue-site, Named map page words). */
-export interface NamedMapStop { ref: string; name: string; title: string; kind: 'component' | 'skill' | 'playbook' | 'agent'; href: string }
+export interface NamedMapStop { ref: string; name: string; title: string; kind: string; href?: string }
 /** A named map's line as an item page lists it (catalogue-site, Named map lines on item pages). */
 export interface NamedLine { ref: string; title: string; badgeSvg: string; map: string; href: string }
 export interface NamedMapPage {
@@ -45,13 +45,13 @@ export function buildNamedMaps(catalogue: Catalogue, date: string, set?: Pick<Sk
   const pages: NamedMapPage[] = [], notes: string[] = [];
   const ink = widestInk(inkOf(themes.light), inkOf(themes.dark));
   for (const layout of view.maps ?? []) {
-    const { model, missing } = buildNamedMapModel(view, layout, date, set);
+    const { model, missing, written } = buildNamedMapModel(view, layout, date, set);
     const geometry: MapGeometry = layoutMap(model, themes.light.lineWidth, ink);
     const darkGeometry = themes.dark.lineWidth === themes.light.lineWidth ? geometry : layoutMap(model, themes.dark.lineWidth, ink);
     const name = layout.metadata.name;
     const stations = new Map(model.stations.map(station => [station.ref, station]));
     const stop = (ref: string): NamedMapStop => {
-      const station = stations.get(ref)!, kind = ref.slice(0, ref.indexOf(':')) as NamedMapStop['kind'];
+      const station = stations.get(ref)!, kind = ref.slice(0, ref.indexOf(':')) as 'component' | 'skill' | 'playbook' | 'agent';
       return { ref, name: cleanText(station.name), title: cleanText(station.title) || cleanText(station.name), kind, href: kind === 'component' ? `software/${station.name.toLowerCase()}/` : itemHref(kind, station.name) };
     };
     for (const entry of missing) notes.push(`Map ${withoutControls(name)}: ${withoutControls(entry.written)} is not drawn: ${entry.reason}`);
@@ -70,7 +70,7 @@ export function buildNamedMaps(catalogue: Catalogue, date: string, set?: Pick<Sk
       empty: model.lines.length === 0,
       lineCount: model.lines.length, stationCount: model.stations.length,
       lines: model.lines.map(line => ({ ref: line.ref, slug: line.name.toLowerCase(), title: line.title, badge: line.badge, color: line.color,
-        badgeSvg: renderLineBadge(line), stops: line.stops.map(stop) })),
+        badgeSvg: renderLineBadge(line), stops: (written.get(line.ref) ?? line.stops.map(ref => ({ ref }))).map((entry, index): NamedMapStop => 'ref' in entry ? stop(entry.ref) : { ref: `text:${index}`, name: entry.text, title: entry.text, kind: entry.kind }) })),
       zones: geometry.zones.map(zone => ({ name: zone.name, title: zone.title })),
       symbols: geometry.legend.symbols.map(symbol => ({ label: symbol[0]!.toUpperCase() + symbol.slice(1), ...themed(theme => renderSymbol(symbol, theme)) })),
     });
@@ -82,7 +82,7 @@ export function buildNamedMaps(catalogue: Catalogue, date: string, set?: Pick<Sk
 /** Each stop's lines on the named maps, by its lower-cased station reference, in map then line order. */
 export function namedLinesByRef(pages: readonly NamedMapPage[]): Map<string, NamedLine[]> {
   const found = new Map<string, NamedLine[]>();
-  for (const page of pages) for (const line of page.lines) for (const ref of new Set(line.stops.map(stop => stop.ref.toLowerCase()))) {
+  for (const page of pages) for (const line of page.lines) for (const ref of new Set(line.stops.filter(stop => stop.href).map(stop => stop.ref.toLowerCase()))) {
     found.set(ref, [...(found.get(ref) ?? []), { ref: line.ref, title: line.title, badgeSvg: line.badgeSvg, map: page.title, href: page.href }]);
   }
   return found;

@@ -19,7 +19,9 @@ import { compareLines, componentStation, type MapLine, type MapModel, type MapSt
 import { isDate } from '../identity.js';
 
 export interface MissingStop { written: string; reason: 'not in the skill set' | 'no skill set is read' }
-export interface NamedMap { model: MapModel; missing: MissingStop[] }
+/** A line's stop as written, in order: the station it is (a drawn line's stop), or the name of what is not a station (a resource, an unknown name). */
+export type WrittenStop = { ref: string } | { text: string; kind: string };
+export interface NamedMap { model: MapModel; missing: MissingStop[]; written: Map<string, WrittenStop[]> }
 
 export const mapTitle = (layout: MapLayout): string => cleanText(layout.metadata.title ?? '') || layout.metadata.name;
 
@@ -95,5 +97,19 @@ export function buildNamedMapModel(view: View, layout: MapLayout, date: string, 
     // Keys naming nothing drawable still reserve their cell, as on the other maps.
     cells.add(cell);
   }
-  return { model: { kind: 'named', title: mapTitle(layout), view: view.name, lines, stations, positions, occupied, zones }, missing };
+  // Each drawn line's stops as written, for the page's list (catalogue-site, Named map page words): a value that names no
+  // station (a resource, a missing component) is kept as text where it was written; a skill that is not in the set is left out, as it is reported.
+  const written = new Map<string, WrittenStop[]>();
+  for (const line of chosen.filter(item => lines.some(drawn => drawn.ref === `line:${item.metadata.name}`))) {
+    const stops: WrittenStop[] = [];
+    for (const value of line.spec.stops) {
+      const ref = resolve(value, false);
+      if (ref) { if (!stops.some((stop, index) => index === stops.length - 1 && 'ref' in stop && stop.ref === ref)) stops.push({ ref }); continue; }
+      if (parseSkillRef(value)) continue;
+      const target = reference(value);
+      stops.push({ text: cleanText(target?.name ?? value), kind: target?.kind ?? 'item' });
+    }
+    written.set(`line:${line.metadata.name}`, stops);
+  }
+  return { model: { kind: 'named', title: mapTitle(layout), view: view.name, lines, stations, positions, occupied, zones }, missing, written };
 }

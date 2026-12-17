@@ -399,14 +399,15 @@ const laidOut = (page: Page) => page.locator('.home-grid').evaluate(grid => {
 
 // catalogue-site "Home grid": Placement drawn as computed, and Map two by two.
 test('Placement drawn as computed', async ({ page }) => {
-  for (const width of [1280, 800, 375]) {
+  // The example (map, licences, skill set) and /extra/ (map, a licence, skill set and links).
+  for (const [home, width] of ['/', '/extra/'].flatMap(path => [1280, 800, 375].map(size => [path, size] as const))) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/');
+    await page.goto(home);
     const { columns, modules } = await laidOut(page);
-    expect(columns, `${width}`).toBe(width >= 1024 ? 4 : width >= 640 ? 2 : 1);
+    expect(columns, `${home} ${width}`).toBe(width >= 1024 ? 4 : width >= 640 ? 2 : 1);
     for (const module of modules) {
       const computed = new Map(module.place.split(' ').map(entry => entry.split(':') as [string, string]));
-      expect(module.laid, `${width} ${module.name}`).toBe(computed.get(String(columns)));
+      expect(module.laid, `${home} ${width} ${module.name}`).toBe(computed.get(String(columns)));
     }
   }
 });

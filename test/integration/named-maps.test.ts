@@ -205,7 +205,9 @@ spec:
   test('Stop without a title or page', () => {
     const stops = /<section aria-labelledby="stops">([\s\S]*?)<\/section>/.exec(page('maps/family'))![1]!;
     expect(stops).toContain('<a href="../../software/forge/">forge</a>');
-    // A resource is never a station of a named line, so orders-db is not linked.
+    // A resource is never a station, so orders-db is plain text, where the line lists it.
+    expect(stops).toContain('<li><span>orders-db</span> <span class="muted">(resource)</span></li>');
     expect(stops).not.toMatch(/<a [^>]*>orders-db</);
+    expect(stops.indexOf('>forge<')).toBeLessThan(stops.indexOf('>orders-db<'));
   });
 });

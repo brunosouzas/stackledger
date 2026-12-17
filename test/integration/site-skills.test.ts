@@ -52,7 +52,7 @@ beforeAll(async () => {
     'reviewer/SKILL.md': skill('reviewer'), 'agents/reviewer.md': agent('reviewer'),
     [`w${RLO}r/SKILL.md`]: skill(`w${RLO}r`),
     'release/SKILL.md': playbook('release', 'writer ghost', 'reviewer'), 'release/rules.md': '# Rules\n\n## Release (REL)\n\n- **REL-1** Review first.\n',
-    'stackledger-skills.yaml': `apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: publish\n  title: "Pub${RLO}lish"\nspec:\n  color: "#E4002B"\n  stops: ["playbook:release", "skill:writer", "agent:reviewer"]\n---\napiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: solo\n  title: Solo\nspec:\n  color: "#00A651"\n  stops: ["skill:writer", "skill:ghost"]\n`,
+    'stackledger-skills.yaml': `apiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: publish\n  title: "Pub${RLO}lish"\nspec:\n  color: "#E4002B"\n  stops: ["playbook:release", "skill:writer", "agent:reviewer"]\n---\napiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: solo\n  title: Solo\nspec:\n  color: "#00A651"\n  stops: ["skill:writer", "skill:ghost"]\n---\napiVersion: stackledger/v1alpha1\nkind: Line\nmetadata:\n  name: review\nspec:\n  color: "#0072CE"\n  stops: ["skill:writer", "skill:developer"]\n`,
   });
   out = join(base, 'public');
   plain = join(base, 'plain');
@@ -137,6 +137,10 @@ test.concurrent('Home in full and staff', async () => {
     for (const path of ['map/', 'skills/', 'skill-map/', 'rules/']) expect(home, path).toContain(`href="${path}"`);
     expect(home).toContain('href="reports/"');
     expect(home).toContain('Your software and skills, mapped.');
+    // catalogue-site "Workbench module": Module without a state, the skills module.
+    const skills = /<article class="module[^"]*" data-module="skills"[\s\S]*?<\/article>/.exec(home)![0];
+    expect(skills).not.toContain('state-badge');
+    expect(skills).not.toContain('module-state');
   }
 }, 180_000);
 test('Item pages', () => {
@@ -219,8 +223,10 @@ test('Legend of a skills map on the site', () => {
 // skills-site "Skill line links".
 test('Line link with its anchor', () => {
   const lines = /<ul class="line-chips" data-lines>([\s\S]*?)<\/ul>/.exec(html(out, 'skills/writer'))![1]!;
-  expect(lines).toContain('href="../../skill-map/#journey-publish"');
-  expect(html(out, 'skill-map')).toContain('<h3 id="journey-publish">');
+  for (const name of ['publish', 'review']) {
+    expect(lines).toContain(`href="../../skill-map/#journey-${name}"`);
+    expect(html(out, 'skill-map')).toContain(`<h3 id="journey-${name}">`);
+  }
 });
 test('Line not drawn', () => {
   const lines = /<ul class="line-chips" data-lines>([\s\S]*?)<\/ul>/.exec(html(out, 'skills/writer'))![1]!;
@@ -243,6 +249,9 @@ test.concurrent('No rules and no skill lines', async () => {
   expect(html(target, 'rules')).toContain('No rules');
   const map = html(target, 'skill-map');
   expect(map).toContain('No skill lines yet'); expect(map).toContain('stackledger-skills.yaml');
+  // skills-site "Skills map page", No skill lines: no controls, chips or legend, and the Settings key named.
+  for (const absent of ['data-map-tools', 'map-symbols', 'data-zone-filter', 'line-chips', 'data-zoom']) expect(map, absent).not.toContain(absent);
+  expect(map).toContain('spec.skills.map');
   // catalogue-site "Tab bar", Skills tab without skill lines; skills-site "Skills sub-navigation", No Map without lines.
   expect(tabs(html(target, 'skills'))).toContain('Skills ../skills/ *');
   const nav = /<nav class="sub-nav[^"]*" aria-label="Skills">[\s\S]*?<\/nav>/.exec(html(target, 'skills'))![0];

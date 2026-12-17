@@ -64,6 +64,7 @@ The owner chose the Workbench direction in the studio of 2026-12-16 (vault `10-p
 - `README.md`: the screenshot line and the identity paragraph.
 - `docs/site.md`: the layout, the home modules, the marks, fonts and accent, the phone lists, and no Astroplate.
 - `docs/architecture.md`: the module map, for the home data and grid helper.
+- `docs/skills.md`: the "What the site shows" rows for the skills list, the skills map without lines and the item pages.
 - `docs/roadmap.md`: a row for this change.
 - `docs/demo.md`: no change (phase 4).
 - `AGENTS.md`: its identity line (Source fonts, accent and art).

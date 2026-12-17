@@ -16,9 +16,9 @@ const lic = (name: string, fields: Record<string, unknown> = {}) => {
 const stops = (name: string, names: string[]) => set(line(name), 'spec.stops', names.map(item => `component:${item}`));
 const uses = (name: string, refs: string[]) => set(component(name), 'spec.dependsOn', refs);
 
-let attention: Built, six: Built, bare: Built, city: Built, broken: Built;
+let attention: Built, six: Built, bare: Built, city: Built, broken: Built, cancelled: Built;
 beforeAll(async () => {
-  [attention, six, bare, city, broken] = await Promise.all([
+  [attention, six, bare, city, broken, cancelled] = await Promise.all([
     buildSites({ 'catalogue.yaml': yaml(
       lic('a', { renewsOn: '2027-05-01' }), lic('b', { cost: 'unknown', renewsOn: '2028-01-01' }), lic('c', { renewsOn: '2027-06-20' }),
       set(component('old'), 'spec.lifecycle', 'deprecated'), uses('editor', ['component:old', 'resource:a', 'resource:b', 'resource:c']), component('forge'),
@@ -27,6 +27,7 @@ beforeAll(async () => {
     buildSites({ 'catalogue.yaml': yaml(component('editor')) }),
     buildSites({ 'catalogue.yaml': yaml(component('editor'), component('forge'), stops('ship', ['editor', 'forge']), settings('settings', { map: { backdrop: 'london' } })) }),
     buildSites({ 'catalogue.yaml': yaml(component('editor'), settings('settings', { site: { title: 'Northwind', colors: { accent: 'red' } } })) }),
+    buildSites({ 'catalogue.yaml': yaml(lic('a', { status: 'cancelled' }), component('editor')) }),
   ]);
 }, 180_000);
 afterAll(cleanup, 60_000);
@@ -80,6 +81,15 @@ test('Renewals with the calendar', () => {
   expect(state(block)!.slice(1)).toEqual([stateBadge('transitional'), 'Renews']);
   expect(block).toMatch(/<a href="renewals\.ics" download="renewals\.ics">/);
   expect(state(module(home(six), 'cost')!)![2]).toBe('Complete');
+});
+
+// catalogue-site "Cost and renewals modules": Nothing recurring, on the built home.
+test('Nothing recurring (built home)', () => {
+  const cost = module(home(cancelled), 'cost')!;
+  expect(cost).toContain('<p>No recurring cost.</p>');
+  expect(cost).not.toContain('<table');
+  expect(state(cost)!.slice(1)).toEqual([stateBadge('healthy'), 'Complete']);
+  expect(state(module(home(cancelled), 'renewals')!)!.slice(1)).toEqual([stateBadge('healthy'), 'Nothing renews']);
 });
 
 // catalogue-site "Map module".

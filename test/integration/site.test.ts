@@ -474,6 +474,14 @@ test('Home chrome', () => {
   expect(read(main.site, 'index.html')).toContain('<title>Northwind software</title>');
 });
 
+// catalogue-site "Workbench module": Module without a state, the links module.
+test('Links module without a state', () => {
+  const module = /<article class="module[^"]*" data-module="links"[\s\S]*?<\/article>/.exec(read(linked.site, 'index.html'))![0];
+  expect(module).toContain('<h2>Where else?</h2>');
+  expect(module).not.toContain('state-badge');
+  expect(module).not.toContain('module-state');
+});
+
 test('Home text', () => {
   const html = homeMain(read(linked.site, 'index.html'));
   expect(html).toContain('Northwind tools');

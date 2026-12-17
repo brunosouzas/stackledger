@@ -90,7 +90,8 @@ export function buildSkillsData(set: SkillSet): { data: SkillsData; geometry: Ma
     return { ref, name: cleanText(station.name), kind, href: itemHref(kind, station.name) };
   };
   // A marketplace is named by the title the skills map gives its zone, else its manifest name (Plugin on skills pages).
-  const marketplaceTitles = new Map(geometry.zones.filter(zone => zone.name.startsWith('marketplace--')).map(zone => [zone.name.slice('marketplace--'.length), zone.title]));
+  // From the model, which keeps every zone with members, drawn or not (geometry.zones holds only zones with a drawn station).
+  const marketplaceTitles = new Map(model.zones.filter(zone => zone.name.startsWith('marketplace--')).map(zone => [zone.name.slice('marketplace--'.length), zone.title]));
   const sources = new Map<string, SkillSet['skills'][number] | SkillSet['agents'][number]>();
   for (const skill of set.skills) sources.set(`${skill.kind}:${skill.name}`, skill);
   for (const agent of set.agents) sources.set(`agent:${agent.name}`, agent);

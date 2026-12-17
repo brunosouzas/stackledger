@@ -68,7 +68,7 @@ A module "has no data" when its source is empty:
 - At 1 column, every module is 1 × 1.
 - The function packs the modules in order. Each row that would be left short gets its last module stretched to the row's end, and a map without a module beside it takes the full width.
 
-The template writes the spans as classes (`span-c2`, `span-r2` and so on), one set for each breakpoint, so the CSS needs no script. A unit test checks that the boxes tile a rectangle for every subset of modules.
+The template writes the spans as classes (`w4-2 h4-2` for 4 columns, `w2-N h2-N` for 2, none for 1), one set for each breakpoint, so the CSS needs no script. A unit test checks that the boxes tile a rectangle for every subset of modules.
 
 ## 4. State badges
 

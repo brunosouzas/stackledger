@@ -938,7 +938,7 @@ tbody tr:last-child td {
   font-size: 0.9rem;
 }
 
-.module-links {
+.module .module-links {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ds-site-space-xxs) var(--ds-site-space-md);
