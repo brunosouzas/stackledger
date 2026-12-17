@@ -22,6 +22,8 @@ It has two jobs, so the deploy token never exists while the released package or 
 - **build**, with no environment and no secret, installs the released package outside the checkout with `--ignore-scripts`, runs `validate` and `skills validate` on the demo, builds it with that day's date, and hands on every entry of the build folder except its `.stackledger-build` marker as an artifact;
 - **deploy**, in the GitHub environment `demo`, installs only wrangler, with `npm ci` from the lockfile in `scripts/demo-deploy/`, uploads the artifact to the Cloudflare Pages project `stackledger-demo`, and checks the public site: the home serves the version it built and carries `noindex`, and the map, both named maps, the skills map, the reports and the calendar file answer 200.
 
+The build job also audits that lockfile (`npm audit`, any advisory fails), since those packages run with the token. To move wrangler, change its version in `scripts/demo-deploy/package.json`, run `npm install --prefix scripts/demo-deploy --package-lock-only --ignore-scripts`, and commit both files.
+
 `test/unit/demo-workflow.test.ts` checks that shape: the pins, the permissions, the token in the deploy step alone, and the skill folders.
 
 ## Setup, once
