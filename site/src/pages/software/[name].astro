@@ -47,6 +47,7 @@ const journeys = page.journeys.filter((line) => line.href || !namedRefs.has(line
           <dt>Zone</dt>
           <dd>{page.zone ?? 'None'}</dd>
           {page.product && <><dt>Product</dt><dd><a href={href(root, page.product.href)}>{page.product.title}</a></dd></>}
+          {page.follows && <><dt>Follows</dt><dd data-follows>{page.follows.map((process: { title: string; href: string }, index: number) => <>{index > 0 && ', '}<a href={href(root, process.href)}>{process.title}</a></>)}</dd></>}
           <dt>Tags</dt>
           <dd>
             {
@@ -200,6 +201,19 @@ const journeys = page.journeys.filter((line) => line.href || !namedRefs.has(line
             {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {(page as any).skillsUsing.map((item: { href: string; name: string; kind: string }) => (
               <li><a href={href(root, item.href)}>{item.name}</a> <span class="muted">({item.kind})</span></li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      page.usedIn && (
+        <section aria-labelledby="used-in" data-used-in>
+          <h2 id="used-in">Used in</h2>
+          <ul class="plain-list">
+            {page.usedIn.map((entry: { step: string; process: { title: string; href: string } }) => (
+              <li>{entry.step} of <a href={href(root, entry.process.href)}>{entry.process.title}</a></li>
             ))}
           </ul>
         </section>

@@ -14,6 +14,7 @@ import { el, stateSign, toSvg, tokens } from '@brunosouzas/signwright';
 import type { HomeLink, Link, MoneyRow, ReportPage, ReportRenewal } from './data.js';
 import type { SkillsData } from './skills-data.js';
 import type { ProductRef, ProductsData } from './products.js';
+import type { ProcessRef, ProcessesData } from './processes.js';
 
 export type State = 'healthy' | 'transitional' | 'blocked' | 'failure';
 export const STATES: readonly State[] = ['healthy', 'transitional', 'blocked', 'failure'];
@@ -36,12 +37,16 @@ export interface Renewals { state: State; word: string; items: (ReportRenewal & 
 export interface SoftwareCounts { components: number; licences: number; journeys: number }
 export interface SkillsCounts { skills: number; playbooks: number; agents: number; rules: number; journeys: number; marketplaces: number; map: boolean }
 
-export type ModuleName = 'attention' | 'map' | 'cost' | 'renewals' | 'software' | 'skills' | 'products' | 'links';
-export const MODULE_ORDER: readonly ModuleName[] = ['attention', 'map', 'cost', 'renewals', 'software', 'skills', 'products', 'links'];
+export type ModuleName = 'attention' | 'map' | 'cost' | 'renewals' | 'software' | 'skills' | 'products' | 'processes' | 'links';
+export const MODULE_ORDER: readonly ModuleName[] = ['attention', 'map', 'cost', 'renewals', 'software', 'skills', 'products', 'processes', 'links'];
 /** The most products the home module lists. */
 export const HOME_PRODUCTS = 5;
 /** The products module: the numbers of products and families and the first products by shown name (catalogue-site, Products module). */
 export interface ProductsModule { products: number; families: number; items: ProductRef[] }
+/** The processes module: the numbers of processes and gates, the coverage state and the first processes by shown name
+ * (catalogue-site, Processes module). The state is `healthy` with no coverage gap, else `transitional`. */
+export interface ProcessesModule { processes: number; gates: number; state: State; word: string; items: ProcessRef[] }
+export const HOME_PROCESSES = 5;
 export type Columns = 4 | 2 | 1;
 export const COLUMN_COUNTS: readonly Columns[] = [4, 2, 1];
 /** One module's box in the grid, counted from 1 like CSS grid lines. */
@@ -58,6 +63,7 @@ export interface HomeModules {
   software: SoftwareCounts;
   skills?: SkillsCounts;
   products?: ProductsModule;
+  processes?: ProcessesModule;
   links: boolean;
   /** One inline badge per state (design §4), written before the module's visible word. */
   badges: Record<State, string>;
@@ -75,6 +81,7 @@ export interface HomeInput {
   licences: number;
   skills?: SkillsData;
   products?: ProductsData;
+  processes?: ProcessesData;
   links: readonly HomeLink[];
 }
 
@@ -126,7 +133,7 @@ export function skillsCounts(skills: SkillsData): SkillsCounts {
 /** A module's width and height at a column count (design §3), before a short row stretches it. */
 function size(module: ModuleName, columns: Columns): [number, number] {
   if (columns === 1) return [1, 1];
-  const wide: Record<ModuleName, [number, number]> = { attention: [2, 1], map: [2, 2], cost: [1, 1], renewals: [1, 1], software: [1, 1], skills: [1, 1], products: [1, 1], links: [2, 1] };
+  const wide: Record<ModuleName, [number, number]> = { attention: [2, 1], map: [2, 2], cost: [1, 1], renewals: [1, 1], software: [1, 1], skills: [1, 1], products: [1, 1], processes: [1, 1], links: [2, 1] };
   const [width, height] = wide[module];
   return [Math.min(width, columns), height];
 }
@@ -169,13 +176,14 @@ export function placeModules<M extends string = ModuleName>(modules: readonly M[
 }
 
 /** The modules drawn, in order: a module without data is not drawn (design §3, its table). */
-export function modulesDrawn(input: Pick<HomeModules, 'map' | 'cost' | 'skills' | 'products' | 'links'>): ModuleName[] {
+export function modulesDrawn(input: Pick<HomeModules, 'map' | 'cost' | 'skills' | 'products' | 'processes' | 'links'>): ModuleName[] {
   return MODULE_ORDER.filter(module => {
     switch (module) {
       case 'map': return input.map;
       case 'cost': case 'renewals': return input.cost !== undefined;
       case 'skills': return input.skills !== undefined;
       case 'products': return input.products !== undefined;
+      case 'processes': return input.processes !== undefined;
       case 'links': return input.links;
       default: return true;
     }
@@ -200,6 +208,14 @@ export function productsModule(products: ProductsData): ProductsModule {
   return { products: products.products.length, families: products.families.length, items: products.products.slice(0, HOME_PRODUCTS).map(({ title, href }) => ({ title, href })) };
 }
 
+/** The processes module's data: counts, the coverage state ("All declared", "1 gap" or "<n> gaps") and the first processes (listed by shown name already). */
+export function processesModule(processes: ProcessesData): ProcessesModule {
+  const gaps = processes.coverage.length;
+  return { processes: processes.processes.length, gates: processes.gates.length, state: gaps ? 'transitional' : 'healthy',
+    word: gaps === 0 ? 'All declared' : gaps === 1 ? '1 gap' : `${gaps} gaps`,
+    items: processes.processes.slice(0, HOME_PROCESSES).map(({ title, href }) => ({ title, href })) };
+}
+
 /** The modules of /products/: families, products, channels and published under, each one cell, the last stretched to close its row. */
 export function productModulesPlaced(modules: readonly string[]): Placed<string>[] { return place(modules, () => [1, 1]); }
 
@@ -220,6 +236,7 @@ export function buildHome(input: HomeInput): HomeModules {
     software: input.software,
     ...(input.skills ? { skills: skillsCounts(input.skills) } : {}),
     ...(input.products ? { products: productsModule(input.products) } : {}),
+    ...(input.processes ? { processes: processesModule(input.processes) } : {}),
     links: input.links.length > 0,
   };
   return { ...parts, badges: Object.fromEntries(STATES.map(state => [state, stateBadge(state)])) as Record<State, string>, placed: place(modulesDrawn(parts)) };

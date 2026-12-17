@@ -281,6 +281,17 @@ test('Link that was not shown', () => {
   const site = folder({ 'software/editor/index.html': page(`<a href="${link}/21">Source</a>`) });
   expect(scan(site, [], [], false, own)).toEqual([`software/editor/index.html: href="${link}/21"`]);
 });
+test('Process source on its page', () => {
+  const source = 'https://wiki.example.com/handbook/change';
+  const processes = new Map([['processes/deliver-change/index.html', [source]]]);
+  const own = folder({ 'processes/deliver-change/index.html': page(`<a href="${source}" target="_blank" rel="noopener noreferrer">wiki.example.com</a>`) });
+  expect(scan(own, [], [], false, processes)).toEqual([]);
+  // The same URL on another page, in another attribute of its own page, or in the home's href fails.
+  const elsewhere = folder({ 'processes/index.html': page(`<a href="${source}">x</a>`), 'index.html': page(`<a href="${source}">x</a>`),
+    'processes/deliver-change/index.html': page(`<img src="${source}" alt="">`), 'processes/audit/index.html': page(`<a href="${source}">x</a>`) });
+  expect(scan(elsewhere, [], [], false, processes)).toEqual([`index.html: href="${source}"`, `processes/audit/index.html: href="${source}"`,
+    `processes/deliver-change/index.html: src="${source}"`, `processes/index.html: href="${source}"`]);
+});
 test('Item link anchors are matched after decoding', () => {
   const url = 'https://example.org/a?x=1&y=2';
   const site = folder({ 'products/p/index.html': page(`<a href="${url.replaceAll('&', '&amp;')}">p</a>`) });

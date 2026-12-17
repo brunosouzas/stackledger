@@ -13,7 +13,7 @@ import Themed from '../components/Themed.astro';
 import { href, rootFor, site } from '../lib/site';
 
 const root = rootFor(Astro.url.pathname);
-const plural = (count: number, word: string) => `${count} ${count === 1 ? word : `${word}s`}`;
+const plural = (count: number, word: string) => `${count} ${count === 1 ? word : word.endsWith('s') ? `${word}es` : `${word}s`}`;
 const home = site.workbench;
 // The home's map draws no city backdrop (Map module): homeMap when the map page has one, else the map itself.
 const map = site.homeMap ?? site.map;
@@ -141,6 +141,21 @@ const cls = (name: string) => `module ${placed[name].classes}`;
           </ul>
           <ul class="module-links">
             <li><a href={href(root, 'products/')}>See all products</a></li>
+          </ul>
+        </article>
+      )}
+      {home.processes && (
+        <article class={cls('processes')} data-module="processes" data-place={placed.processes.place}>
+          <h2>How do we work?</h2>
+          <p class="module-state"><Fragment set:html={home.badges[home.processes.state]} /><span>{home.processes.word}</span></p>
+          <p>{plural(home.processes.processes, 'process')} and {plural(home.processes.gates, 'gate')}.</p>
+          <ul class="module-items">
+            {home.processes.items.map((item: { title: string; href: string }) => (
+              <li><a href={href(root, item.href)}>{item.title}</a></li>
+            ))}
+          </ul>
+          <ul class="module-links">
+            <li><a href={href(root, 'processes/')}>See all processes</a></li>
           </ul>
         </article>
       )}

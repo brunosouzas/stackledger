@@ -101,6 +101,19 @@ const kinds: Record<string, string> = { skill: 'Skill', playbook: 'Playbook', ag
       )
     }
 
+    {
+      page.usedIn && (
+        <section aria-labelledby="used-in" data-used-in>
+          <h2 id="used-in">Used in</h2>
+          <ul class="plain-list">
+            {page.usedIn.map((entry: { step: string; process: { title: string; href: string } }) => (
+              <li>{entry.step} of <a href={href(root, entry.process.href)}>{entry.process.title}</a></li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
     <section aria-labelledby="lines">
       <h2 id="lines">Journeys</h2>
       {
