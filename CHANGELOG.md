@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/brunosouzas/stackledger/compare/v0.18.1...v0.19.0) (2026-12-17)
+
+
+### Features
+
+* the Workbench layout on signwright 0.30.0 (SW-445) ([#98](https://github.com/brunosouzas/stackledger/issues/98)) ([622831d](https://github.com/brunosouzas/stackledger/commit/622831dcc199aa4274da66135afeedc432f50e46))
+
 ## [0.18.1](https://github.com/brunosouzas/stackledger/compare/v0.18.0...v0.18.1) (2026-12-16)
 
 
