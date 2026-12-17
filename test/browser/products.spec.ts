@@ -31,12 +31,13 @@ test('Products pages work under the policy', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+// A build without processes: /extra/ has a system and a skill set and no process, so its tab list ends at Products.
 test('Products tab', async ({ page }) => {
-  await page.goto(SITE);
+  await page.goto('/extra/');
   const tabs = page.locator('header a.tab');
   await expect(tabs).toHaveText(['Overview', 'Software', 'Skills', 'Products']);
   await tabs.last().click();
-  await expect(page).toHaveURL(/\/demo-site\/products\/$/);
+  await expect(page).toHaveURL(/\/extra\/products\/$/);
   await expect(page.locator('header a.tab[aria-current="page"]')).toHaveText('Products');
   await expect(page.locator('.sub-nav')).toHaveCount(0);
 });
@@ -63,8 +64,8 @@ test('Products module on the home', async ({ page }) => {
   await expect(page).toHaveURL(/\/products\/$/);
 });
 
-test('Placement drawn as computed on the home and on the products page', async ({ page }) => {
-  for (const path of ['', 'products/']) for (const width of [1280, 800, 375]) {
+test('Placement drawn as computed on the home, the products page and the processes page', async ({ page }) => {
+  for (const path of ['', 'products/', 'processes/']) for (const width of [1280, 800, 375]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(SITE + path);
     const result = await page.locator('.home-grid').evaluate(grid => {

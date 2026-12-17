@@ -350,6 +350,24 @@ test('Four tabs on a phone', async ({ page }) => {
   }
 });
 
+// catalogue-site "Tab bar": Five tabs on a phone, with /extra-processes/'s 60-character title, its skill set, a system and a process (test/browser/processes.spec.ts holds the other process scenarios).
+test('Five tabs on a phone (site)', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/extra-processes/map/');
+  const header = page.locator('header');
+  const outside = await header.evaluate(element => {
+    const width = document.documentElement.clientWidth;
+    return [...element.querySelectorAll('*')].filter(child => { const box = child.getBoundingClientRect(); return box.width > 0 && (box.right > width + 0.5 || box.width > width + 0.5); })
+      .map(child => `${child.tagName.toLowerCase()}.${child.className}`);
+  });
+  expect(outside).toEqual([]);
+  await expect(header.locator('a.tab')).toHaveText(['Overview', 'Software', 'Skills', 'Products', 'Processes']);
+  for (const box of await header.locator('a.tab, [data-theme-switch]').evaluateAll(elements => elements.map(element => { const { width, height } = element.getBoundingClientRect(); return { width, height }; }))) {
+    expect(box.width).toBeGreaterThanOrEqual(24);
+    expect(box.height).toBeGreaterThanOrEqual(24);
+  }
+});
+
 // catalogue-site "Tab bar": Tab bar on a phone, with /extra-plain/'s 60-character title and its skill set, no system.
 test('Tab bar on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
@@ -419,6 +437,15 @@ test('Module parts', async ({ page }) => {
   expect(parts.hidden).toBe('true');
   expect(parts.word).toMatch(/^(?:Complete|\d+ incomplete)$/);
   expect(parts.last).toBe('reports/');
+  // The processes module has the same parts: the frame, a badge and its word, the closing link.
+  await page.goto('/extra-processes/');
+  const processes = await page.locator('article.module[data-module="processes"]').evaluate(element => {
+    const style = getComputedStyle(element), badge = element.querySelector('.module-state svg')!;
+    return { heading: element.querySelector('h2')!.textContent, border: style.borderTopWidth, shadow: style.boxShadow, hidden: badge.getAttribute('aria-hidden'),
+      word: badge.nextElementSibling?.textContent?.trim() ?? '', last: [...element.querySelectorAll('a')].at(-1)!.getAttribute('href') };
+  });
+  expect(processes).toMatchObject({ heading: 'How do we work?', border: '3px', shadow: 'none', hidden: 'true', last: 'processes/' });
+  expect(processes.word).toMatch(/^(?:All declared|\d+ gaps?)$/);
 });
 
 /** Each module's grid row and column as the browser lays them out: `row,column,width,height` (1-based, spans),
@@ -445,8 +472,8 @@ const laidOut = (page: Page) => page.locator('.home-grid').evaluate(grid => {
 
 // catalogue-site "Home grid": Placement drawn as computed, and Map two by two.
 test('Placement drawn as computed', async ({ page }) => {
-  // The example (map, licences, skill set) and /extra/ (map, a licence, skill set and links).
-  for (const [home, width] of ['/', '/extra/'].flatMap(path => [1280, 800, 375].map(size => [path, size] as const))) {
+  // The example (map, licences, skill set), /extra/ (map, a licence, skill set and links) and /extra-processes/ (the same with products and processes).
+  for (const [home, width] of ['/', '/extra/', '/extra-processes/'].flatMap(path => [1280, 800, 375].map(size => [path, size] as const))) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(home);
     const { columns, modules } = await laidOut(page);
@@ -460,14 +487,17 @@ test('Placement drawn as computed', async ({ page }) => {
 
 test('Map two by two', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/');
+  for (const path of ['/', '/extra-processes/']) await mapTwoByTwo(page, path);
+});
+async function mapTwoByTwo(page: Page, path: string) {
+  await page.goto(path);
   const box = (name: string) => page.locator(`article.module[data-module="${name}"]`).evaluate(element => { const { width, height, top } = element.getBoundingClientRect(); return { width, height, top }; });
   const gap = await page.locator('.home-grid').evaluate(grid => parseFloat(getComputedStyle(grid).columnGap));
   const map = await box('map'), cost = await box('cost');
   expect(map.width).toBeCloseTo(cost.width * 2 + gap, 0);
   const { modules } = await laidOut(page);
   expect(modules.find(module => module.name === 'map')!.laid.split(',').slice(2)).toEqual(['2', '2']);
-});
+}
 
 /** Which of the light and dark images of `selector` are shown, and whether each shown one is inline. */
 const shownImages = (page: Page, selector: string) => page.locator(selector).evaluateAll(images => images

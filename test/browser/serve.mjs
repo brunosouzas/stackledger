@@ -70,6 +70,19 @@ writeFileSync(plainFile, readFileSync(plainFile, 'utf8').split('---\n').filter(p
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(extra, 'plain'), '--out', join(extra, 'plain-out'), '--date', '2027-06-01',
   '--skills', join(extra, 'kit'), '--skills', join(extra, 'market')], { stdio: 'inherit' });
 
+// The same small site with processes (catalogue-site, Five tabs on a phone, The path), served under /extra-processes/: a process of
+// four steps with one gate that the system follows, and a process of twelve steps, all with gates, that nobody follows (a coverage gap).
+cpSync(join(extra, 'catalogue'), join(extra, 'with-processes'), { recursive: true });
+const twelve = ['Write the proposal', 'Review the spec', 'Implement the change', 'Open a draft pull request', 'Independent review', 'Mark ready for review',
+  'Approve and merge', 'Verify after merge', 'Release the package', 'Deploy to production', 'Announce the release', 'Close the card'];
+const processFile = join(extra, 'with-processes', 'catalog-info.yaml');
+writeFileSync(processFile, readFileSync(processFile, 'utf8').replace('name: notes-suite\n', 'name: notes-suite\n  annotations:\n    stackledger/processes: deliver-change\n') + '---\n' + [
+  doc('Process', 'deliver-change', '  owner: team-a\n  lifecycle: active\n  summary: How a change reaches users.\n  source: https://wiki.example.com/handbook/change\n  steps:\n    - { name: Write, uses: ["component:wiki"] }\n    - { name: Review the change, gate: { role: team-a, decides: merge } }\n    - { name: Merge }\n    - { name: Release }\n', '  title: Deliver a change\n'),
+  doc('Process', 'long-path', `  owner: team-a\n  lifecycle: active\n  summary: Twelve steps, each with a gate.\n  source: https://wiki.example.com/handbook/long\n  steps:\n${twelve.map(name => `    - { name: ${name}, gate: { role: team-a, decides: merge } }\n`).join('')}`),
+].join('---\n'));
+execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(extra, 'with-processes'), '--out', join(extra, 'with-processes-out'), '--date', '2027-06-01',
+  '--skills', join(extra, 'kit'), '--skills', join(extra, 'market')], { stdio: 'inherit' });
+
 // The journeys example (skills-site, Skills map page): three marketplaces and a loose skill as zones, the map file named by the Settings; its site is served under /skills-journeys/.
 execFileSync(process.execPath, [join(root, 'dist', 'cli.js'), 'build', join(root, 'examples', 'northwind-journeys', 'catalogue'), '--out', join(base, 'journeys'), '--date', '2027-06-01'], { stdio: 'inherit' });
 
@@ -102,8 +115,8 @@ const server = createServer((request, response) => {
   const path = decodeURIComponent(url.pathname).replace(/^\/catalogue(?=\/)/, '');
   const atRoot = path === decodeURIComponent(url.pathname);
   // /extra/ is the small catalogue's site and /skills-journeys/ the journeys example's; everything else is the example's, at the root.
-  const prefix = /^\/(extra-plain|extra|skills-journeys|family-site|demo-site)(\/|$)/.exec(path)?.[1];
-  const top = prefix === 'extra' ? join(extra, 'out') : prefix === 'extra-plain' ? join(extra, 'plain-out') : prefix === 'family-site' ? join(base, 'family') : prefix === 'demo-site' ? join(base, 'demo') : prefix ? join(base, 'journeys') : out;
+  const prefix = /^\/(extra-plain|extra-processes|extra|skills-journeys|family-site|demo-site)(\/|$)/.exec(path)?.[1];
+  const top = prefix === 'extra' ? join(extra, 'out') : prefix === 'extra-plain' ? join(extra, 'plain-out') : prefix === 'extra-processes' ? join(extra, 'with-processes-out') : prefix === 'family-site' ? join(base, 'family') : prefix === 'demo-site' ? join(base, 'demo') : prefix ? join(base, 'journeys') : out;
   // The example's site at the root answers an unknown path with its 404.html; a prefixed site gets plain text.
   const notFound = () => {
     if (prefix || !atRoot) return response.writeHead(404).end('Not found');
