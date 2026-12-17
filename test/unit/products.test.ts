@@ -92,7 +92,7 @@ test('Family map that is the software map', () => {
 test('Typo on a system', () => {
   const result = warnings(note(system(), 'stackledger/channels', 'npm'));
   expect(result).toMatchObject([{ field: 'metadata.annotations["stackledger/channels"]' }]);
-  for (const key of ['stackledger/channel', 'stackledger/spdx', 'stackledger/marketplace']) expect(result[0]!.message).toContain(key);
+  for (const key of ['stackledger/channel', 'stackledger/spdx', 'stackledger/marketplace', 'stackledger/processes']) expect(result[0]!.message).toContain(key);
 });
 test('Family key on a system', () => { expect(warnings(note(system(), 'stackledger/map', 'family'))).toMatchObject([{ field: 'metadata.annotations["stackledger/map"]' }]); });
 test('Other annotations are left alone', () => { expect(check(note(system(), 'backstage.io/source-location', 'x')).problems).toEqual([]); });

@@ -1,15 +1,15 @@
 ## 1. Catalogue
 
-- [ ] 1.1 The `Process` kind (schema, pairs, `Served`, views, counts):
+- [x] 1.1 The `Process` kind (schema, pairs, `Served`, views, counts):
   - catalogue: "Supported kinds" (all five), "Process fields" (all six);
   - catalogue-views: "Processes in the views" (both);
   - validate-command: "Counts" (all three: Process counted as a document).
   - catalogue: "Fields outside the format" (all six: Typo in a process), "Processes are scanned" (one).
   - Tests: new `test/unit/processes.test.ts`, `test/unit/views.test.ts` (unit), `test/integration/output.test.ts` (integration).
-- [ ] 1.2 Source, steps and uses:
+- [x] 1.2 Source, steps and uses:
   - "Process source" (all three), "Process steps" (all eight), "What a step uses" (all four); validate-command "Skills for named maps" (Process use not found).
   - Test: `test/unit/processes.test.ts` (unit).
-- [ ] 1.3 The annotation:
+- [x] 1.3 The annotation:
   - "Processes annotation" (all three), "Discovery annotations" (all four), "Annotations of products" (both).
   - Tests: `test/unit/processes.test.ts`, `test/unit/products.test.ts` (unit).
 

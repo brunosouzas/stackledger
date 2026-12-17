@@ -2,7 +2,7 @@
 import { test, expect } from 'vitest';
 import { applyView, resolveHidden, type ViewName } from '../../src/views.js';
 import { buildGraph, findItems, itemDetail, impact, gaps, lookup, type Item } from '../../src/graph.js';
-import { component, licence, system, domain, settings, check, checkFiles, set } from './helpers.js';
+import { component, licence, system, domain, process, settings, check, checkFiles, set } from './helpers.js';
 type Checked = ReturnType<typeof check>;
 const view = (result: Checked, name: ViewName = 'staff') => applyView(result.served, name, resolveHidden(result));
 const details = (result: Checked, name: ViewName = 'staff') => view(result, name).licences[0]!.spec.licence ?? {};
@@ -78,3 +78,11 @@ test('Full view', () => {
   expect(result.systems[0]!.metadata.annotations).toEqual({ 'stackledger/spdx': 'Apache-2.0' });
 });
 test('Staff view', () => { const result = view(check(system(), domain())); expect(result.systems).toEqual([]); expect(result.domains).toEqual([]); });
+
+// Processes in the views
+test('Full view holds the processes', () => {
+ const result = view(check(process()), 'full');
+ expect(result.processes).toHaveLength(1);
+ expect(result.processes[0]!.spec.steps).toEqual([{ name: 'Write' }, { name: 'Review' }]);
+});
+test('Staff view holds no process', () => { expect(view(check(process(), component())).processes).toEqual([]); });
