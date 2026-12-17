@@ -14,7 +14,7 @@ Every URL SHALL be relative to the file that holds it and resolve inside its sit
 ## ADDED Requirements
 
 ### Requirement: Not-found page URLs
-Each URL of `404.html` in an attribute "No external requests" names, `xlink:href` or a `srcset` candidate SHALL be a fragment of the page or one `/` and a path resolved against the site folder whose `..` segments do not climb above it, read after HTML decoding with tab, line feed and carriage return removed and `\` counted as `/`. A relative path, a scheme or a second slash SHALL fail the build before publication.
+Each URL of `404.html` in an attribute "No external requests" names, `xlink:href` or a `srcset` candidate SHALL be a fragment of the page or one `/` and a path resolved against the site folder whose `..` segments do not climb above it, read after HTML decoding with tab, line feed and carriage return removed and `\` counted as `/`. A relative path, a scheme or a second leading slash (a protocol-relative URL) SHALL fail the build before publication.
 
 #### Scenario: Root-absolute in the not-found page
 - **WHEN** the site is built from the example

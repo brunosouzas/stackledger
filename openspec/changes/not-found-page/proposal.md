@@ -28,7 +28,7 @@ None.
 
 ## Implicit requirements
 
-- **Errors and invalid input:** requirement. A relative path, a scheme or a protocol-relative URL in `404.html`, or a root-absolute path that climbs out of the site, fails the build before publication, as any other bad URL does.
+- **Errors and invalid input:** requirement. The bad-URL cases of `404.html` are the error scenarios of "Not-found page URLs"; "Not-found page at the root" only states why and what the docs say, so its one scenario is the docs check. A relative path, a scheme or a protocol-relative URL in `404.html`, or a root-absolute path that climbs out of the site, fails the build before publication, as any other bad URL does.
 - **Limits:** n/a: one fixed page with no catalogue data but the site title.
 - **Repetition and idempotency:** n/a: the page depends only on the site title and the version, already covered by "Deterministic build".
 - **Concurrency:** n/a: nothing shared at run time.
