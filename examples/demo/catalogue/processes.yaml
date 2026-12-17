@@ -1,0 +1,54 @@
+# The demo's processes (the Processes division): how a Loomwork change and a Loomwork integration reach their users,
+# as flat steps with a gate where a person decides, and the software and skills each step uses. The prose of a process
+# stays at its source: a skill, or a page of the handbook. Two of the three Loomwork products follow one (the annotation
+# stackledger/processes on their System); the skills product follows none, which the coverage on /processes/ shows.
+# All fictitious, and the link uses an example.com host only.
+apiVersion: stackledger/v1alpha1
+kind: Process
+metadata:
+  name: deliver-change
+  title: Deliver a change
+spec:
+  owner: group:loomwork
+  lifecycle: active
+  summary: How a change to a Loomwork tool goes from an idea to production, with a person deciding at the merge and at the release.
+  source: skill:release:ship
+  steps:
+    - name: Plan
+      uses: [component:linear]
+    - name: Specify
+      uses: [skill:engineering:spec]
+    - name: Build
+      uses: [skill:engineering:build, component:github]
+    - name: Review
+      gate: { role: group:loomwork, decides: merge }
+      uses: [agent:engineering:reviewer, component:github]
+    - name: Check
+      uses: [component:actions]
+    - name: Release
+      gate: { role: group:loomwork, decides: release }
+      uses: [skill:release:ship]
+    - name: Deploy
+      uses: [component:vercel]
+---
+apiVersion: stackledger/v1alpha1
+kind: Process
+metadata:
+  name: deliver-integration
+  title: Deliver an integration
+spec:
+  owner: group:loomwork
+  lifecycle: active
+  summary: How a connector goes from its contract to the repository that publishes it, tested before a person approves the release.
+  source: https://wiki.example.com/loomwork/integration-handbook
+  steps:
+    - name: Write the contract
+      uses: [skill:mule:contract]
+    - name: Test
+      uses: [skill:mule:munit, component:northwind-build-runner]
+    - name: Review
+      gate: { role: group:loomwork, decides: merge }
+      uses: [agent:engineering:reviewer, component:github]
+    - name: Publish
+      gate: { role: group:loomwork, decides: production }
+      uses: [skill:release:ship]

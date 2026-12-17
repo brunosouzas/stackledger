@@ -3,7 +3,7 @@
 # software map. A station of a family line is software (component:) or a skill item (skill:, agent:).
 # The Domain is the family and each System a product (the Products division): the components are the parts of a
 # product (spec.system), and a product may name where it ships, the licence it is published under and the Claude
-# Code marketplace it ships. All fictitious, and the links use example.com hosts only.
+# Code marketplace it ships, and the processes it follows (processes.yaml; the skills product follows none, on purpose). All fictitious, and the links use example.com hosts only.
 apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
@@ -77,6 +77,7 @@ metadata:
   annotations:
     stackledger/channel: npm
     stackledger/spdx: Apache-2.0
+    stackledger/processes: deliver-change
   links:
     - url: https://git.example.com/loomwork/loomwork-cli
       title: Source
@@ -96,6 +97,7 @@ metadata:
   annotations:
     stackledger/channel: maven-central
     stackledger/spdx: Apache-2.0
+    stackledger/processes: deliver-integration
   links:
     - url: https://git.example.com/loomwork/loomwork-connectors
       title: Source

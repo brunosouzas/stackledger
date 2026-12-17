@@ -75,7 +75,7 @@ After step 3, `<out>` holds the previous build byte for byte; the build tests fo
 
 ## Pages
 
-The site has these pages, every field of the catalogue shown, with the Reports page and the calendar file always there. The header is a tab bar ([ADR 14](adr/0014-the-site-is-a-workbench.md)): stackledger's Signature and the site title (`spec.site.title`, default `stackledger`), which open the home page, then one tab per division that has data: **Overview** (the home), **Software** (the pages below, opening `/map/`) and, with a skill set, **Skills** ([its pages](skills.md#what-the-site-shows), opening `/skill-map/` when the skills map draws a line, else `/skills/`) and, when the catalogue has a valid `System`, **Products** ([its pages](#products)), then the theme switch. The tab of the page's division is marked. Each division has its own menu under the bar: Map, Maps (only with a named map), List, Journeys and Reports for Software; Map (only when the skills map draws a line), List and Rules for Skills; Products has pages of its own and no menu.
+The site has these pages, every field of the catalogue shown, with the Reports page and the calendar file always there. The header is a tab bar ([ADR 14](adr/0014-the-site-is-a-workbench.md)): stackledger's Signature and the site title (`spec.site.title`, default `stackledger`), which open the home page, then one tab per division that has data: **Overview** (the home), **Software** (the pages below, opening `/map/`) and, with a skill set, **Skills** ([its pages](skills.md#what-the-site-shows), opening `/skill-map/` when the skills map draws a line, else `/skills/`) and, when the catalogue has a valid `System`, **Products** ([its pages](#products)) and, when it has a valid `Process`, **Processes** ([its pages](#processes)), then the theme switch. The tab of the page's division is marked. Each division has its own menu under the bar: Map, Maps (only with a named map), List, Journeys and Reports for Software; Map (only when the skills map draws a line), List and Rules for Skills; Products and Processes have pages of their own and no menu.
 
 | Page | Path | Shows |
 | --- | --- | --- |
@@ -89,6 +89,8 @@ The site has these pages, every field of the catalogue shown, with the Reports p
 | Journeys | `/journeys/` | Every drawn line in line order, with badge, title and number of stops. |
 | Journey | `/journeys/<name>/` | A strip diagram of the line's stops in order, with the badges of other lines at interchanges, and the same stops and lines as text links. |
 | Reports | `/reports/` | Renewals in the next 90 days, overdue renewals and unknown dates; recurring cost per month and per year for each currency, with the number of incomplete licences; the same totals by owner, by payer and by zone; one-off costs, planned purchases and incomplete licences; a link to `renewals.ics`. Each licence links to its page. The rules are in [docs/reports.md](reports.md). |
+| Processes | `/processes/` | Only with a valid `Process`: a grid of modules (processes, gates, coverage). |
+| Process | `/processes/<name>/` | The title, lifecycle badge, owner, summary and source (a link in a new tab, or the skill's page); the path drawn as a flow, with the steps as a list under it; the gates; the software the steps use, with how many items depend on each; the skills they use; and the followers. |
 | Products | `/products/` | Only with a valid `System`: a grid of modules (families, products, channels, published under) with the home's column counts, the last one spanning the rest of its row. |
 | Product | `/products/<name>/` | The system's title, description and owner; its family, channels and `Published under`; its links; its parts (the components that name it in `spec.system`, with type and lifecycle); and, when it names a marketplace the skill set holds, the plugins with their skills, playbooks and agents, each linking its page. |
 | Family | `/families/<name>/` | The domain's title, description, owner and links; its products with their channels; and, when `stackledger/map` names a named map, that map drawn as `/maps/<name>/` draws it, with a link to it. |
@@ -109,6 +111,7 @@ The home's modules sit in one grid: 4 columns from 1024 pixels, 2 from 640, 1 be
 | What software is there? | Always | The numbers of components, licences and drawn journeys. Links Map, List, Journeys and Reports. |
 | What skills are there? | A skill set | The numbers of skills, playbooks, agents and rules, then of journeys and marketplaces. Links Map (only when the skills map draws a line), List and Rules. |
 | What do we build? | A valid `System` | The numbers of products and families and the first five products by name, each linking its page. Links `/products/`. |
+| How do we work? | A valid `Process` | The numbers of processes and of gaps and the first five processes by name; its state is "All declared" (healthy) or "<n> gaps" (transitional). Links `/processes/`. |
 | Where else? | `spec.site.home.links` | The links with `icon` as a row of icons (no title text, no description), then the others as a list (title, description, URL), each group in the order given; every link opens in a new tab, and says so to screen readers (see the security rules below). |
 
 Without JavaScript every page still works as a document: the whole map, both legends and the full, unfiltered table are shown; only zoom, filters and search need the page scripts.
@@ -120,6 +123,16 @@ The Products division reads the Backstage kinds `System` (a product) and `Domain
 The joins: a component page names its product; the software list gains a Product column when some component has one; a skill, playbook or agent page of a marketplace that a product ships says `Shipped by` with the product's title. The home gets a module, "What do we build?", with the numbers of products and families, the first five products and a link to `/products/`.
 
 **Links on item pages.** `metadata.links` of a component, licence, product or family is shown under `Links` on its own page, each link with its title (or its URL's host) and, when its `icon` is one of the home link icons, that icon. Every link opens in a new tab with `rel="noopener noreferrer"`; its accessible name ends with " (opens in a new tab)". See the security rules below for what the build allows.
+
+### Processes
+
+The Processes division reads the `Process` kind ([the catalogue format](catalogue-format.md#processes)). With at least one valid process the site has the Processes tab, `/processes/` and a page per process under `/processes/<name>/`; without one, none exist. The tab has no menu under the bar.
+
+`/processes/` is a grid of modules with the home's column counts: the processes (title and summary), the gates (each gate with its process, step and role, left out when there is none) and the coverage, "Declared in the catalogue": products that declare no process, active processes with no follower and followers of a deprecated process, or "Every product declares a process".
+
+**The path** on a process page is a flow drawn by signwright from the steps: one lane, four steps to a row, a gate shown with the decision icon. Each process has four drawings (wide and standing, light and dark) and the page shows one by width (from 1024 pixels) and theme. A step name is drawn as text with its backticks replaced by quotes. A flow signwright refuses is replaced by the list of steps, and the build report says `Process <name>: drawn as a list: <problem>`.
+
+The joins: component and product pages say `Follows` and name each process; component and skill pages say `Used in` with the step and the process. A process source link is allowed by the URL scan only on that process's own page.
 
 ### Look and settings
 
