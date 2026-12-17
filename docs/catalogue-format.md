@@ -96,7 +96,7 @@ A reference is `kind:name` or `kind:namespace/name`. Kinds and target names matc
 | `stackledger/npm` | Global npm package name | Exactly |
 | `stackledger/pipx` | pipx package name | Lower case, each run of `-`, `_` and `.` read as one `-` |
 
-One more key is not a discovery source: `stackledger/journeys` names the skill journeys a component follows, as a list of journey names (the `metadata.name` of a `Line` of the skills map file, compared ignoring ASCII case). `stackledger drift` never reads it. See [Projects and their journeys](skills.md#projects-and-their-journeys).
+Two more keys are not discovery sources. `stackledger/processes` names the [processes](#processes) a component follows. `stackledger/journeys` names the skill journeys a component follows, as a list of journey names (the `metadata.name` of a `Line` of the skills map file, compared ignoring ASCII case). `stackledger drift` never reads it. See [Projects and their journeys](skills.md#projects-and-their-journeys).
 
 The other direction is declared in the skills, not here: a `SKILL.md` names the components it needs in `metadata.stackledger-software`, and `stackledger validate` warns about a name the catalogue lacks when it reads the skills. See [Skills and software](skills.md#skills-and-software).
 
@@ -267,6 +267,7 @@ Every other Backstage field (`spec.type`, `spec.providesApis`…) is accepted an
 | `stackledger/channel` | `System` | Where the product ships: one to 10 distinct identifiers of lowercase letters, digits and hyphens, separated by commas (`npm, maven-central`); a repeated one counts once |
 | `stackledger/spdx` | `System` | The licence it is published under, an SPDX expression of at most 100 characters: IDs of letters, digits, `.`, `-`, `+` and `:` (so `LicenseRef-Loom` fits), joined by upper-case `AND`, `OR` or `WITH`, with balanced parentheses. The IDs are not looked up in the SPDX list |
 | `stackledger/marketplace` | `System` | The name of the Claude Code plugin marketplace it ships, in the form of a marketplace name (lowercase letters and digits with single hyphens; upper case accepted). It joins the product to the [skill set](skills.md): the product page lists the plugins and the skill pages say `Shipped by` |
+| `stackledger/processes` | `System` (and `Component`) | The processes it follows; see [Processes](#processes) |
 | `stackledger/map` | `Domain` | The family's [named map](#named-maps), ignoring case. It must exist and have `spec.lines` |
 
 A malformed value is an **error** on the annotation, and so is a `stackledger/map` that names no named map. Any other `stackledger/` key on these kinds is a warning on the key, naming the keys its kind allows. When `validate` reads a skill set (`--skills` or `spec.skills.folders`), a `stackledger/marketplace` that names no marketplace of the set is one **warning**; without a skill set it is not checked. `stackledger build` with a skill set counts that warning too.
@@ -308,7 +309,7 @@ spec:
 
 Any other field is an error, and the document goes through the secret scan. A process with an error is not served: no page, no follower and no coverage line.
 
-A follower declares the process with the annotation `stackledger/processes` on a `Component` or a `System`: one or more process names separated by commas. An empty value, a repeated name or a name that matches no valid process is a **warning**. The annotation is read on those two kinds only.
+A follower declares the process with the annotation `stackledger/processes` on a `Component` or a `System`: one or more process names separated by commas, compared with each process's `metadata.name` ignoring ASCII case. An empty value, a repeated name or a name that matches no valid process is a **warning**. The annotation is read on those two kinds only.
 
 The site computes **coverage** from them and does not store it: products that follow no process, active processes nobody follows, and followers of a deprecated process. It is labelled "Declared in the catalogue", because the catalogue says what is declared, not what happens. The `staff` view holds no process.
 

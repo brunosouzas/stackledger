@@ -127,3 +127,21 @@ describe('Process names and order, ties', () => {
   });
 });
 
+describe('Process coverage, order of followers', () => {
+  test('Followers of deprecated processes by item, then process', () => {
+    const found = data(named('beta', 'deprecated', 'beta'), named('alpha', 'deprecated', 'Alpha'),
+      note(set(component('zed'), 'metadata.title', 'Zed'), 'beta, alpha'), note(set(component('abe'), 'metadata.title', 'Abe'), 'beta, alpha'));
+    expect(found.coverage.filter(entry => entry.kind === 'follower').map(entry => entry.kind === 'follower' ? `${entry.item.title} ${entry.process.title}` : ''))
+      .toEqual(['Abe Alpha', 'Abe beta', 'Zed Alpha', 'Zed beta']);
+  });
+});
+
+describe('Process page content, impact', () => {
+  test('A truncated impact is marked', () => {
+    const catalogue = check(component('github'), set(process('deliver-change'), 'spec.steps', [{ name: 'A', uses: ['component:github'] }, { name: 'B' }]));
+    const dependants = Array.from({ length: 500 }, (_, i) => ({ ref: `component:default/c${i}`, depth: 1 }));
+    const built = buildProcesses({ catalogue, owners: new Map(), components: [{ slug: 'github', impact: { dependants, lines: [], truncated: true } }] as never });
+    expect(built!.data.processes[0]!.software[0]).toMatchObject({ impact: 500, truncated: true });
+  });
+});
+
